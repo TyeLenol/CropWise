@@ -23,7 +23,7 @@ export function RotationFinance({report,sessionId}:{report:RotationReport;sessio
    try{const r=await api<MarketResponse>(`/api/markets?crop=${query(c.name)}&limit=150`);return [c.id,r.records.filter(p=>kg(p.unit))] as const;}
    catch{return [c.id,[] as Price[]] as const;}}));if(!canceled)setPrices(Object.fromEntries(datasets));}
    void load();return()=>{canceled=true}},[sessionId,report.options]);
- function edit(id:string,patch:Partial<FarmerInput>){setResult(null);setInputs(all=>({...all,[id]:{yieldKgPerHa:'',costGhsPerHa:'',priceIndex:'',...(all[id]||{}),...patch}}))}
+ function edit(id:string,patch:Partial<FarmerInput>){setResult(null);setInputs(all=>({...all,[id]:{...(all[id]||{yieldKgPerHa:'',costGhsPerHa:'',priceIndex:''}),...patch}}))}
  async function calculate(){setError('');setResult(null);const areaN=Number(area);if(!Number.isFinite(areaN)||areaN<=0){setError('Enter the size of the land in hectares to compare income scenarios.');return;}
   const assumptions:Record<string,unknown>={};
   for(const crop of cropRows){const i=inputs[crop.id];if(!i?.yieldKgPerHa||!i?.costGhsPerHa||i.priceIndex==='')continue;
