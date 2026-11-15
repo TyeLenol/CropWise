@@ -380,3 +380,4 @@ function Choice({
     </button>
   );
 }
+function Choice({selected,icon,title,copy,onClick}:{selected:boolean;icon:ReactNode;title:string;copy:string;onClick:()=>void}){return <button type="button" className={`plan-choice ${selected?'selected':''}`} aria-pressed={selected} onClick={onClick}><span>{icon}</span><div><strong>{title}</strong><small>{copy}</small></div>{selected&&<i><Check/></i>}</button>;}

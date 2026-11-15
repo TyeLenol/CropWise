@@ -234,6 +234,20 @@ async def initialize_farm_context(payload: FarmContextRequest):
             payload.selectedCrops, report['seasons']['seasons'], report['period'], report['primary_source'])
     except (farm_profile.FarmProfileError, climate.ClimateDataError) as exc:
         raise HTTPException(422, str(exc))
+
+@app.patch('/api/mapped-farms/{farm_id}/boundary')
+def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.update_boundary(x_cropwise_session, farm_id, payload.coordinates)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+@app.get('/api/mapped-farms/{farm_id}/summary')
+def mapped_farm_summary(farm_id: str, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.farm_summary(x_cropwise_session, farm_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
     except services.ProviderUnavailable as exc:
         raise HTTPException(503, f'Cannot verify growing seasons from NASA: {exc}')
 

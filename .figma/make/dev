@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# FastAPI backend on 8000 (Vite proxies /api to it); stop it when this script exits.
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 &
+trap 'kill $! 2>/dev/null || true' EXIT
+cd web
+exec npx vite --host 0.0.0.0 --port "$PORT" --strictPort
