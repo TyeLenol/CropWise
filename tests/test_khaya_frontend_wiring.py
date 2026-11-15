@@ -10,8 +10,10 @@ def test_proxy_only_from_frontend():
         assert 'Ocp-Apim-Subscription-Key' not in src
         assert 'developer-api.khaya.ai' not in src
     assert '/api/language/speak' in speech and '/api/language/speak' in gate
-    assert '/api/language/translate-batch' in translation
-    assert 'localStorage' in translation
+    # Demo translation must never trigger expensive, failing API requests.
+    assert '/api/language/translate-batch' not in translation
+    assert "onState(language==='en'?'english':'demo')" in translation
+    assert 'const LABELS:' in gate
 
 
 def test_backend_loads_private_env():
