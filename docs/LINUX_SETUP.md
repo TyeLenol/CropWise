@@ -80,3 +80,17 @@ A passing Python suite does **not** prove the React bundle or live external APIs
 For a *trusted local Wi-Fi only*, to expose FastAPI beyond loopback use `CROPWISE_HOST=0.0.0.0 ./cropwise.sh backend`, and visit `http://YOUR-LAN-IP:5173` on the phone. This prototype lacks production authentication; do not put it on the public internet without security work.
 
 Key remaining work: independent Farm 1 / Farm 2 records and plans, agronomy/perennial validation, reviewed Twi/Ga/Ewe translations and TTS, real live NASA/MoFA tests, accessible device testing, deployment and user account/security design.
+
+## Khaya test works but the app says "not configured"
+
+The CLI test starts a fresh Python process; a previously running backend may have loaded `.env` before your key was entered. The latest CropWise version rereads the Khaya key from the private root `.env` as needed.
+
+After `git pull origin main`, open these URLs or compare them using `curl`:
+
+```bash
+curl -s http://127.0.0.1:8000/api/language/status
+curl -s http://localhost:5173/api/language/status
+```
+
+When using the private root `.env`, both should say `"configured": true`, `"backendEnvExists": true`, and `"keySource": "backend .env"`. The safe `backendEnvFile` field reveals only which path the backend inspected, never your key. If both report false, confirm the key is in the **project root** `.env` (not `web/.env` or `.env.example`). If the two status results differ, stop the old backend on port 8000 and restart **this repository** with `./cropwise.sh backend`. Do not share actual keys or paste `.env` in chat.
+
