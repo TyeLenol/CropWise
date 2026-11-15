@@ -90,14 +90,15 @@ def _eligible(crop_id, slot, by_season):
     if not c or _is_extended(c):
         return False
     result = by_season.get(slot['seasonId'], {}).get(crop_id)
-    return bool(result and result['fits_season'] and result['score'] >= RULES['min_crop_suitability'])
+    return bool(result and result['fits_season'] and isinstance(result.get('score'),(int,float))
+                and result['score'] >= RULES['min_crop_suitability'])
 
 
 def _candidate_pool(profile, slots, by_season):
     exclusions = {e['crop'] for e in profile.get('exclude') or []}
     must = list(profile['mustGrow'])
     all_ids = sorted(set(must))
-    # Only add nitrogen-fixing legumes when required for soil-health sequencing.
+    # Consider legumes for diversity; actual N fixation is NOT measured or guaranteed.
     need_fixers = any(CATALOG[i]['nitrogen_role'] == 'heavy feeder' for i in must if i in CATALOG) or (
         bool(profile['history']) and CATALOG.get(profile['history'][0]['crop'], {}).get('nitrogen_role') == 'heavy feeder')
     if need_fixers and not any(CATALOG[i]['nitrogen_role'] == 'fixer' for i in must):
@@ -365,6 +366,7 @@ def _soil_index(items):
 def _warnings(profile, excluded_cycles, pool, climate_report):
     warnings = [
         'Crop requirements and scores from Stage 3 are prototype assumptions, not locally validated agronomic prescriptions.',
+        'Legumes do not guarantee nitrogen fixation, reduced fertilizer needs or higher yields; soil and management conditions matter.',
         'NASA POWER monthly means are regional climate estimates, not measured farm soil, crop pathogens, or sowing-date forecasts.',
         'Confirm the season windows, varieties and disease control with a local extension officer.',
     ]
