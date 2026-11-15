@@ -166,6 +166,42 @@ export function SettingsPage({
         </div>
       </section>
 
+      {/* Project Overview for Judges & Reviewers */}
+      <section className="home-card">
+        <div className="section-head-simple">
+          <div className="flex items-center gap-2">
+            <Globe size={20} className="text-leaf" />
+            <h2>NASA Space Apps 2026</h2>
+          </div>
+        </div>
+        <p className="text-sm text-ink-soft mb-3">
+          Explore the project story, satellite data sources, and evidence breakdown.
+        </p>
+        <a
+          href="/landing"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            textDecoration: 'none',
+            background: 'var(--brand, #1b4d2e)',
+            color: '#ffffff',
+            padding: '12px 20px',
+            borderRadius: '10px',
+            fontSize: '0.92rem',
+            fontWeight: 600,
+            width: '100%',
+            boxSizing: 'border-box',
+            transition: 'opacity 0.2s'
+          }}
+        >
+          View Landing Page & Project Story
+        </a>
+      </section>
+
       {/* Farm Data & Privacy */}
       <section className="home-card">
         <div className="section-head-simple">

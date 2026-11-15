@@ -3,6 +3,7 @@ import {ArrowLeft,CloudSun,MapPin,NotebookPen,Sprout,SwitchCamera,ArrowRight,Lay
 import {api,query} from '../api';
 import type {MappedFarm} from './FarmMapPage';
 import {Button,Loading,Status} from '../components/UI';
+import {useT} from '../i18n';
 
 type Summary = {
   farm: MappedFarm;
@@ -40,6 +41,7 @@ export function FarmDetailPage({
   onEdit: () => void;
   onBoundary: () => void;
 }) {
+  const t = useT();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
@@ -80,7 +82,7 @@ export function FarmDetailPage({
     return (
       <main className="farm-detail">
         <Button kind="outline" onClick={onBack}>
-          <ArrowLeft /> My farms
+          <ArrowLeft /> {t('myFarms')}
         </Button>
         <Status type="error" onRetry={() => void load()}>
           {error}
@@ -92,7 +94,7 @@ export function FarmDetailPage({
     return (
       <main className="farm-detail">
         <Button kind="outline" onClick={onBack}>
-          <ArrowLeft /> My farms
+          <ArrowLeft /> {t('myFarms')}
         </Button>
         <Loading label={`Loading ${farm.name}…`} />
       </main>
@@ -104,37 +106,36 @@ export function FarmDetailPage({
   return (
     <main className="farm-detail">
       <button className="detail-back" onClick={onBack}>
-        <ArrowLeft size={18} /> My farms
+        <ArrowLeft size={18} /> {t('myFarms')}
       </button>
 
       {/* Prominent Questionnaire Incomplete Warning */}
       {!isComplete && (
         <section className="farm-detail-pending-banner">
           <div>
-            <h3>🌱 Questionnaire not finished</h3>
+            <h3>🌱 {t('questionnairePending')}</h3>
             <p>
-              Answer the crop and soil questionnaire to generate planting advisories and rotation plans for{' '}
-              {summary.farm.name}.
+              {t('questionnairePendingDesc', { name: summary.farm.name })}
             </p>
           </div>
           <Button onClick={onEdit}>
-            <NotebookPen size={18} /> Complete Farm Questionnaire <ArrowRight size={16} />
+            <NotebookPen size={18} /> {t('completeQuestionnaire')} <ArrowRight size={16} />
           </Button>
         </section>
       )}
 
       <section className="farm-detail-hero">
-        <span className="eyebrow">FARM WORKSPACE</span>
+        <span className="eyebrow">{t('farmWorkspace')}</span>
         <h1>{summary.farm.name}</h1>
         <p>
           <MapPin size={16} />
           {summary.farm.hasBoundary
-            ? `${summary.farm.areaHectares?.toFixed(2)} hectares with boundary`
-            : `${summary.farm.latitude.toFixed(4)}, ${summary.farm.longitude.toFixed(4)} · Pinned location`}
+            ? t('hectaresWithBoundary', { area: summary.farm.areaHectares?.toFixed(2) || '' })
+            : `${summary.farm.latitude.toFixed(4)}, ${summary.farm.longitude.toFixed(4)} · ${t('pinnedLocation')}`}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
           <Button onClick={onSwitch}>
-            <SwitchCamera size={17} /> Switch to this farm
+            <SwitchCamera size={17} /> {t('switchFarmAction')}
           </Button>
           <button
             type="button"
@@ -142,7 +143,7 @@ export function FarmDetailPage({
             onClick={onBoundary}
             style={{ background: '#ffffff22', color: '#fff', borderColor: '#ffffff55' }}
           >
-            <Layers size={17} /> {summary.farm.hasBoundary ? 'View & adjust pins on map' : 'Draw farm boundary'}
+            <Layers size={17} /> {summary.farm.hasBoundary ? t('adjustBoundary') : t('drawBoundary')}
           </button>
         </div>
       </section>
@@ -151,35 +152,35 @@ export function FarmDetailPage({
         <article>
           <CloudSun size={24} />
           <div>
-            <span>Local weather</span>
+            <span>{t('localWeather')}</span>
             <strong>
               {weather?.current.temperatureC === null || weather?.current.temperatureC === undefined
                 ? 'Unavailable'
                 : `${Math.round(weather.current.temperatureC)}°C`}
             </strong>
-            <small>{weather?.advisory.title || 'Weather update loading'}</small>
+            <small>{weather?.advisory.title || t('weatherLoading')}</small>
           </div>
         </article>
 
         <article>
           <Droplets size={24} />
           <div>
-            <span>Soil moisture</span>
+            <span>{t('soilMoistureSurface')}</span>
             <strong>
               {soilMoisture !== null
-                ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? 'Good moisture' : 'Dry'})`
-                : 'Adequate'}
+                ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? t('good') : t('dry')})`
+                : t('adequate')}
             </strong>
-            <small>Surface root-zone estimate</small>
+            <small>{t('surfaceRootEstimate')}</small>
           </div>
         </article>
 
         <article>
           <Sprout size={24} />
           <div>
-            <span>Current field</span>
+            <span>{t('currentField')}</span>
             <strong>
-              {profile?.currentCropName || (profile?.currentState === 'empty' ? 'Field ready' : 'Not set')}
+              {profile?.currentCropName || (profile?.currentState === 'empty' ? t('fieldReady') : t('notSet'))}
             </strong>
             <small>{profile?.soilType ? `${profile.soilType} soil` : 'Soil not specified'}</small>
           </div>
@@ -189,10 +190,10 @@ export function FarmDetailPage({
       <section className="home-card">
         <div className="section-head-simple">
           <h2>
-            <NotebookPen size={20} /> Farm Profile
+            <NotebookPen size={20} /> {t('profileTitle')}
           </h2>
           <button className="quiet-action" onClick={onEdit}>
-            {profile ? 'Edit questionnaire' : 'Start questionnaire'}
+            {profile ? t('editQuestionnaire') : t('startQuestionnaire')}
           </button>
         </div>
         {profile ? (
@@ -201,10 +202,10 @@ export function FarmDetailPage({
               <strong>Crops:</strong> {profile.selectedCrops.join(', ')}
             </p>
             <p>
-              <strong>Previous crop:</strong> {profile.lastCropName || 'Not set'}
+              <strong>Previous crop:</strong> {profile.lastCropName || t('notSet')}
             </p>
             <p>
-              <strong>Water access:</strong> {profile.water ? profile.water.replaceAll('_', ' ') : 'Rain-fed'}
+              <strong>{t('waterAccess')}:</strong> {profile.water ? profile.water.replaceAll('_', ' ') : t('rainFed')}
             </p>
           </div>
         ) : (
@@ -214,7 +215,7 @@ export function FarmDetailPage({
 
       <section className="home-card">
         <div className="section-head-simple">
-          <h2>Planting plan</h2>
+          <h2>{t('cropPlantingPlan')}</h2>
         </div>
         {plan ? (
           <p>

@@ -43,6 +43,15 @@ def react_service_worker():
     return FileResponse(worker, media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
 
 
+@app.get("/landing", include_in_schema=False)
+@app.get("/about", include_in_schema=False)
+def landing_page():
+    landing = ROOT / "Landing page.html"
+    if landing.is_file():
+        return FileResponse(landing)
+    return RedirectResponse(url="/")
+
+
 @app.get("/cropwise-icon.svg", include_in_schema=False)
 def cropwise_icon():
     icon = REACT_DIST / "cropwise-icon.svg"

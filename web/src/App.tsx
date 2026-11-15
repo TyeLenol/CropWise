@@ -551,7 +551,7 @@ export default function App(){
                     title="Listen to page guidance"
                   >
                     {speaking ? <VolumeX size={17}/> : <Volume2 size={17}/>}
-                    <span>{speaking ? 'Stop' : 'Listen'}</span>
+                    <span>{speaking ? tr('stop') : tr('listen')}</span>
                   </button>
                 </div>
               </div>
@@ -565,7 +565,7 @@ export default function App(){
                   <div className="farm-switcher-header">
                     <div className="farm-switcher-title">
                       <MapPin size={22} color="#15803D"/>
-                      <h2>My Farms</h2>
+                      <h2>{tr('myFarms')}</h2>
                     </div>
                     <button type="button" className="farm-switcher-close" onClick={()=>setSwitcherOpen(false)} aria-label="Close farm switcher">
                       <X size={18}/>
@@ -590,12 +590,12 @@ export default function App(){
                           <div className="farm-item-left">
                             <strong>{f.name}</strong>
                             <small>
-                              {f.hasBoundary&&f.areaHectares?`Approx. ${f.areaHectares.toFixed(1)} ha · Boundary drawn`:'Location pin saved'}
+                              {f.hasBoundary&&f.areaHectares?`Approx. ${f.areaHectares.toFixed(1)} ha · ${tr('boundaryDrawn')}`:tr('locationPinSaved')}
                               {f.lastCropName?` · Last crop: ${f.lastCropName}`:''}
                             </small>
                           </div>
                           {isSelected ? (
-                            <span className="farm-item-badge"><Check size={14}/> Active</span>
+                            <span className="farm-item-badge"><Check size={14}/> {tr('activeBadge')}</span>
                           ) : (
                             <ChevronRight size={18} color="#6B7280"/>
                           )}
@@ -610,7 +610,7 @@ export default function App(){
                     onClick={beginAdditionalFarm}
                   >
                     <Plus size={18}/>
-                    <span>Add New Farm</span>
+                    <span>{tr('addNewFarm')}</span>
                   </button>
                 </div>
               </div>

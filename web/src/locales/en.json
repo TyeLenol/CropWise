@@ -259,5 +259,22 @@
   "boundaryDrawn": "Boundary drawn",
   "locationPinSaved": "Location pin saved",
   "drawAdjustBoundary": "Draw / adjust boundary",
-  "switchFarmAction": "Switch to this farm"
+  "switchFarmAction": "Switch to this farm",
+  "farmWorkspace": "FARM WORKSPACE",
+  "questionnairePending": "Questionnaire not finished",
+  "questionnairePendingDesc": "Answer the crop and soil questionnaire to generate planting advisories and rotation plans for {{name}}.",
+  "completeQuestionnaire": "Complete Farm Questionnaire",
+  "editQuestionnaire": "Edit questionnaire",
+  "startQuestionnaire": "Start questionnaire",
+  "localWeather": "Local weather",
+  "weatherLoading": "Weather update loading",
+  "soilMoistureSurface": "Soil moisture",
+  "surfaceRootEstimate": "Surface root-zone estimate",
+  "currentField": "Current field",
+  "fieldReady": "Field ready",
+  "notSet": "Not set",
+  "drawBoundary": "Draw farm boundary",
+  "adjustBoundary": "View & adjust pins on map",
+  "pinnedLocation": "Pinned location",
+  "hectaresWithBoundary": "{{area}} hectares with boundary"
 }
