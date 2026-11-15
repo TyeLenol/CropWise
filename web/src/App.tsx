@@ -98,6 +98,12 @@ export default function App(){
   const toggleContrast=()=>setContrast(v=>{localStorage.setItem('cropwise.high-contrast',String(!v));return !v;});
   const toggleReduceMotion=()=>setReduceMotion(v=>{localStorage.setItem('cropwise.reduce-motion',String(!v));return !v;});
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('cw-high-contrast', contrast);
+    document.documentElement.classList.toggle('cw-large-text', largeText);
+    document.documentElement.classList.toggle('cw-reduce-motion', reduceMotion);
+  }, [contrast, largeText, reduceMotion]);
+
   const [step,setStep]=useState(()=>isReallyFinalized()?Math.max(1,Math.min(5,Number(read(keys.step,1))||1)):1);
   const [location,setLocation]=useState<Location|null>(()=>{
     const loc=read<Location|null>(keys.location,legacySession<Location|null>('cropwise.stage1.location',null));
