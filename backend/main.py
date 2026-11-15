@@ -234,6 +234,8 @@ async def initialize_farm_context(payload: FarmContextRequest):
             payload.selectedCrops, report['seasons']['seasons'], report['period'], report['primary_source'])
     except (farm_profile.FarmProfileError, climate.ClimateDataError) as exc:
         raise HTTPException(422, str(exc))
+    except services.ProviderUnavailable as exc:
+        raise HTTPException(503, str(exc))
 
 @app.patch('/api/mapped-farms/{farm_id}/boundary')
 def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
