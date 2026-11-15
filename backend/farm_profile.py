@@ -228,6 +228,7 @@ def validate(profile, context, final=False):
     optional_value(soil.get('drainage'),DRAINAGE,'Drainage')
     p['soil'] = {'type':soil.get('type'), 'drainage':soil.get('drainage')}
     optional_value(p.get('water'),WATER,'Water')
+    p['water']=p.get('water')  # Keep draft's unknown water choice explicit; never assume irrigation.
     months = p.get('irrigationMonths')
     if months is not None and (not isinstance(months,list) or len(months)!=len(set(map(str,months))) or any(type(m) is not int or m<1 or m>12 for m in months)):
         raise FarmProfileError('Irrigation months must be month numbers 1 through 12, without duplicates.')
@@ -290,6 +291,9 @@ def validate(profile, context, final=False):
 def save(session_id, profile, finalize=False):
     row=get(session_id)
     parsed=validate(profile,row['context'],final=finalize)
+    # Reopening a completed farm must not invalidate its saved rotation plan.
+    if parsed == row['farmProfile'] and bool(finalize) == row['completed']:
+        return row
     now=datetime.now(timezone.utc).isoformat()
     with db() as con:
         con.execute('UPDATE farm_profiles SET profile_json=?, completed=?, updated_at=? WHERE session_id=?',
