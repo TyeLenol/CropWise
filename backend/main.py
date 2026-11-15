@@ -24,6 +24,15 @@ app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), 
 
 @app.get("/", include_in_schema=False)
 def home():
+    landing = ROOT / "Landing page.html"
+    if landing.is_file():
+        return FileResponse(landing)
+    return FileResponse(REACT_DIST / "index.html" if (REACT_DIST / "index.html").is_file() else FRONTEND / "index.html")
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/", include_in_schema=False)
+def app_home():
     return FileResponse(REACT_DIST / "index.html" if (REACT_DIST / "index.html").is_file() else FRONTEND / "index.html")
 
 
@@ -56,8 +65,68 @@ def landing_page():
 def cropwise_icon():
     icon = REACT_DIST / "cropwise-icon.svg"
     if not icon.exists():
+        icon = ROOT / "web" / "public" / "cropwise-icon.svg"
+    if not icon.exists():
         raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
     return FileResponse(icon)
+
+
+@app.get("/agronex_link.png", include_in_schema=False)
+def agronex_link():
+    img = ROOT / "agronex_link.png"
+    if not img.exists():
+        img = REACT_DIST / "agronex_link.png"
+    if not img.exists():
+        raise HTTPException(status_code=404, detail="agronex_link.png not found")
+    return FileResponse(img, media_type="image/png")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_ico():
+    fav = ROOT / "favicon_io(1)" / "favicon.ico"
+    if not fav.exists():
+        fav = REACT_DIST / "favicon.ico"
+    if fav.exists():
+        return FileResponse(fav, media_type="image/x-icon")
+    raise HTTPException(status_code=404, detail="favicon not found")
+
+
+@app.get("/favicon-{size}.png", include_in_schema=False)
+def favicon_size(size: str):
+    filename = f"favicon-{size}.png"
+    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
+        f = d / filename
+        if f.is_file():
+            return FileResponse(f, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Favicon not found")
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def apple_touch_icon():
+    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
+        f = d / "apple-touch-icon.png"
+        if f.is_file():
+            return FileResponse(f, media_type="image/png")
+    raise HTTPException(status_code=404, detail="apple-touch-icon not found")
+
+
+@app.get("/android-chrome-{size}.png", include_in_schema=False)
+def android_chrome(size: str):
+    filename = f"android-chrome-{size}.png"
+    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
+        f = d / filename
+        if f.is_file():
+            return FileResponse(f, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Icon not found")
+
+
+@app.get("/site.webmanifest", include_in_schema=False)
+def site_manifest():
+    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
+        f = d / "site.webmanifest"
+        if f.is_file():
+            return FileResponse(f, media_type="application/manifest+json")
+    raise HTTPException(status_code=404, detail="site.webmanifest not found")
 
 
 @app.get("/icon-192.png", include_in_schema=False)
@@ -364,7 +433,7 @@ def rotation_pdf(payload: RotationPdfRequest):
             raise rotation.RotationError('That plan was not found.')
         raw = rotation.pdf_bytes(saved, option)
         return Response(content=raw,media_type='application/pdf',
-                        headers={'Content-Disposition':'attachment; filename="CropWise_Rotation_Plan.pdf"'})
+                        headers={'Content-Disposition':'attachment; filename="Agronex_Rotation_Plan.pdf"'})
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
 

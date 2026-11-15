@@ -1,7 +1,7 @@
 import {useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
-import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2} from 'lucide-react';
+import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'lucide-react';
 import type {RotationReport,RotationOption,FarmProfile,CatalogCrop} from '../types';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
@@ -158,6 +158,29 @@ export function RotationPage({
 
       {report && current && !loading && (
         <>
+          {/* Helpful alternative alert card when alternative plans are suggested */}
+          {((report as unknown as {isAlternative?: boolean}).isAlternative) && (
+            <div
+              className="home-card"
+              style={{
+                background: '#FDF8E7',
+                border: '1.5px solid #F3CA65',
+                padding: '16px 20px',
+                borderRadius: '14px',
+                marginBottom: '16px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#8A5800', fontWeight: 700, fontSize: '1.05rem' }}>
+                <span style={{ fontSize: '1.3rem' }}>💡</span>
+                <span>Recommended Alternative Plans for Your Farm</span>
+              </div>
+              <p style={{ margin: '8px 0 0', color: '#6A4300', fontSize: '0.92rem', lineHeight: 1.55 }}>
+                {((report as unknown as {alternativeNotice?: string}).alternativeNotice) ||
+                  'Your original crop choices could not safely alternate on their own due to family gap and nitrogen balance rules. To save you time, Agronex generated these certified alternative planting plans pairing your crops with soil-restoring legumes.'}
+              </p>
+            </div>
+          )}
+
           {/* Strategy selector only shown during initial setup when user is comparing */}
           {!isSavedPlan && (
             <section className="home-card choices-featured">
@@ -304,19 +327,24 @@ export function RotationPage({
             {moreFinance && <RotationFinance report={report} sessionId={sessionId} />}
           </details>
 
-          {/* Setup CTA only shown during initial setup */}
-          {!isSavedPlan && (
-            <div className="plan-save-cta" style={{ marginTop: '20px' }}>
-              <Button onClick={savePlanAndGoHome} disabled={busy}>
+          {/* Bottom Actions Bar: Back on left, Choose this plan on right, on the same line */}
+          <div className="form-actions plan-form-actions">
+            <Button
+              kind="outline"
+              className={`plan-back-btn ${isSavedPlan ? 'full-width' : ''}`}
+              onClick={onBack}
+            >
+              <ArrowLeft size={18} /> {t('back') || 'Back'}
+            </Button>
+            {!isSavedPlan && (
+              <Button
+                className="plan-choose-btn"
+                onClick={savePlanAndGoHome}
+                disabled={busy}
+              >
                 <CheckCircle2 size={18} /> {t('chooseThisPlan')}
               </Button>
-            </div>
-          )}
-
-          <div className="form-actions" style={{ marginTop: '16px' }}>
-            <Button kind="outline" onClick={onBack}>
-              {t('backButton')}
-            </Button>
+            )}
           </div>
         </>
       )}

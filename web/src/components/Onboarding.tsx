@@ -32,7 +32,10 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
   <main className="onboarding">
    <section className="onboarding-shell" style={{backgroundColor:'rgba(248, 250, 245, 0.95)',boxShadow:'none',backdropFilter:'blur(4px)'}}>
     <div className="onboarding-top">
-      <span className="ob-logo"><Leaf size={18}/><b>agronex.</b></span>
+      <span className="ob-logo" style={{display:'inline-flex',alignItems:'center',gap:'8px'}}>
+        <img src="/agronex_link.png" alt="Agronex" style={{height:'24px',width:'auto',borderRadius:'4px',objectFit:'contain'}} />
+        <b>agronex.</b>
+      </span>
     </div>
     <div className="ob-progress" aria-label={`Onboarding step ${step+1} of 2`}>
       {[0,1].map(n=><i key={n} className={n<=step?'done':''}/>)}
@@ -69,12 +72,12 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
     {/* Actions: On Screen 1 has Back to Language; Screen 2 is spaced comfortably lower */}
     <div className="ob-actions" style={{marginTop:'clamp(28px, 6vh, 52px)',paddingTop:'12px'}}>
       {step>0 ? (
-        <button type="button" className="ob-back" onClick={()=>setStep(n=>n-1)}>
-          <ArrowLeft size={16}/> Back
+        <button type="button" className="ob-back" onClick={()=>setStep(n=>n-1)} style={{display:'inline-flex',alignItems:'center',gap:'8px'}}>
+          <ArrowLeft size={18}/> <span>Back</span>
         </button>
       ) : onBackToLanguage ? (
-        <button type="button" className="ob-back" onClick={onBackToLanguage} title="Change language">
-          <ArrowLeft size={16}/> Language
+        <button type="button" className="ob-back" onClick={onBackToLanguage} title="Change language" style={{display:'inline-flex',alignItems:'center',gap:'8px'}}>
+          <ArrowLeft size={18}/> <span>Language</span>
         </button>
       ) : (
         <span/>

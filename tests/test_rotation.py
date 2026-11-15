@@ -194,3 +194,27 @@ def test_unsaved_unvalidated_addition_cannot_be_inserted(case):
     assert r.status_code==200
     assert not r.json()['valid']
     assert any('not an allowed' in e for e in r.json()['errors'])
+
+
+def test_no_valid_plan_provides_actionable_alternatives(case):
+    # User selects two crops from same family that conflict with history
+    # Under old logic this would throw 422 'No valid rotation was found'.
+    # Under new logic, it provides recommended alternative plans with isAlternative=True!
+    p = profile()
+    p['mustGrow'] = ['maize', 'sorghum']
+    p['horizonYears'] = 2  # 4 seasons
+    saved = save(case, p)
+    res = generate(case)
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data.get('isAlternative') is True
+    assert data.get('alternativeNotice') is not None
+    assert len(data['options']) >= 1
+    # Check that the alternative sequence is agronomically valid
+    for opt in data['options']:
+        assert opt.get('isAlternative') is True
+        assert len(opt['seasons']) == 4
+        # First season must break history family gap (history was maize)
+        assert opt['seasons'][0]['family'] != 'Poaceae'
+
+

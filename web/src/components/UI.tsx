@@ -1,6 +1,6 @@
-import type {ReactNode} from 'react';
+import type {ReactNode, CSSProperties} from 'react';
 import {ArrowLeft,ArrowRight,CheckCircle2,AlertTriangle,LoaderCircle,Leaf,RefreshCw} from 'lucide-react';
-export function Button({children,onClick,disabled=false,kind='primary',type='button',className=''}:{children:ReactNode;onClick?:()=>void|Promise<void>;disabled?:boolean;kind?:'primary'|'secondary'|'outline'|'danger';type?:'button'|'submit';className?:string}){return <button type={type} onClick={onClick} disabled={disabled} className={`cw-btn cw-${kind} ${className}`}>{children}</button>}
+export function Button({children,onClick,disabled=false,kind='primary',type='button',className='',style}:{children:ReactNode;onClick?:()=>void|Promise<void>;disabled?:boolean;kind?:'primary'|'secondary'|'outline'|'danger';type?:'button'|'submit';className?:string;style?:CSSProperties}){return <button type={type} onClick={onClick} disabled={disabled} className={`cw-btn cw-${kind} ${className}`} style={style}>{children}</button>}
 export function Panel({children,className=''}:{children:ReactNode;className?:string}){return <section className={`cw-panel ${className}`}>{children}</section>}
 export function Eyebrow({children}:{children:ReactNode}){return <div className="eyebrow">{children}</div>}
 export function Status({children,type='info',onRetry}:{children:ReactNode;type?:'info'|'success'|'error'|'warn';onRetry?:()=>void}){return <div role={type==='error'?'alert':'status'} className={`cw-status ${type}`}>{type==='success'?<CheckCircle2 size={19}/>:type==='error'||type==='warn'?<AlertTriangle size={19}/>:<Leaf size={19}/>}<span>{children}</span>{onRetry&&<button type="button" onClick={onRetry} className="status-retry"><RefreshCw size={15}/>Retry</button>}</div>}

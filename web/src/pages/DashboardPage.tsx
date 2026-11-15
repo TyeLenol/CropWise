@@ -128,9 +128,6 @@ export function DashboardPage({
     }
   }
 
-  const [advisoryTitle, setAdvisoryTitle] = useState('');
-  const [advisoryMsg, setAdvisoryMsg] = useState('');
-
   useEffect(() => {
     void load();
     if (location) {
@@ -144,29 +141,6 @@ export function DashboardPage({
     }
   }, [location?.latitude, location?.longitude]);
 
-  useEffect(() => {
-    const rawTitle = weather?.advisory?.title || t('todaysFieldNote');
-    const rawMsg = weather?.advisory?.message || t('healthyHarvestDecisions');
-    setAdvisoryTitle(rawTitle);
-    setAdvisoryMsg(rawMsg);
-
-    if (language && language !== 'en' && weather?.advisory) {
-      void fetch('/api/language/translate-batch', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({texts: [rawTitle, rawMsg], language})
-      })
-        .then(r => r.json())
-        .then(data => {
-          if (data && data.translations) {
-            if (data.translations[rawTitle]) setAdvisoryTitle(data.translations[rawTitle]);
-            if (data.translations[rawMsg]) setAdvisoryMsg(data.translations[rawMsg]);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [weather?.advisory?.title, weather?.advisory?.message, language]);
-
   async function speak() {
     if (speaking) {
       if (audioRef.current) {
@@ -178,14 +152,30 @@ export function DashboardPage({
       return;
     }
 
-    const title = advisoryTitle || weather?.advisory?.title || t('todaysFieldNote');
-    const msg = advisoryMsg || weather?.advisory?.message || t('healthyHarvestDecisions');
-    const textToRead = `${title}. ${msg}`;
+    const title = weather?.advisory?.title || t('todaysFieldNote');
+    const msg = weather?.advisory?.message || t('healthyHarvestDecisions');
+    let textToRead = `${title}. ${msg}`;
 
     setSpeaking(true);
 
     try {
       const targetLang = language || 'en';
+      if (targetLang !== 'en') {
+        try {
+          const transRes = await fetch('/api/language/translate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text: textToRead.slice(0, 300), language: targetLang})
+          });
+          if (transRes.ok) {
+            const transData = await transRes.json();
+            if (transData.translation) textToRead = transData.translation;
+          }
+        } catch {
+          // Keep text
+        }
+      }
+
       // Khaya TTS v2 synthesis
       const res = await fetch('/api/language/speak', {
         method: 'POST',
@@ -367,8 +357,8 @@ export function DashboardPage({
               </button>
             </div>
             <div className="eco-advisory-body">
-              <h2>{advisoryTitle || weather?.advisory.title || t('todaysFieldNote')}</h2>
-              <p>{advisoryMsg || weather?.advisory.message || t('healthyHarvestDecisions')}</p>
+              <h2>{weather?.advisory.title || 'Preparing your local guidance'}</h2>
+              <p>{weather?.advisory.message || 'We are checking the weather around your farm.'}</p>
             </div>
           </section>
 

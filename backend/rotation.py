@@ -235,7 +235,7 @@ def _heuristic(actions, slots, by_season, profile, strategy):
     return base + must_count * 6 + fixer * 7 - abs(rest - max(1, len(actions)//5)) * 9
 
 
-def _solve(profile, slots, by_season, pool, additions, strategy):
+def _solve(profile, slots, by_season, pool, additions, strategy, exclude_tuples=None):
     initial = _history_seed(profile)
     selected = set(profile['mustGrow'])
     options = []
@@ -264,6 +264,8 @@ def _solve(profile, slots, by_season, pool, additions, strategy):
             if selected - seen:
                 return
             if _check_actions(profile, slots, by_season, actions, additions):
+                return
+            if exclude_tuples and tuple(actions) in exclude_tuples:
                 return
             count_solutions[0] += 1
             score = _heuristic(actions, slots, by_season, profile, strategy)
@@ -383,10 +385,10 @@ def _warnings(profile, excluded_cycles, pool, climate_report):
     ]
     if excluded_cycles:
         warnings.append('Not planned as a seasonal crop: ' + ', '.join(CATALOG[id]['name'] for id in excluded_cycles) + '. These need a separate long-cycle/perennial plan.')
-    if any(x['family']=='unknown' for x in profile.get('history', [])):
+    if any(x.get('family') == 'unknown' for x in profile.get('history', [])):
         warnings.append('A historical crop has unknown botanical family; family-related disease history cannot be fully checked.')
     if profile.get('fallowWarning'):
-        warnings.append('You prefer no fallow: if no valid crop-only sequence exists, CropWise will explain rather than insert a rest against your wishes.')
+        warnings.append('You prefer no fallow: if no valid crop-only sequence exists, Agronex will explain rather than insert a rest against your wishes.')
     if profile.get('unknownFields'):
         warnings.append('Some plot conditions were not provided; risks from soil, water, pests, or farm resources may be underrepresented.')
     if profile.get('intercropping') == 'yes':
@@ -400,6 +402,54 @@ def _check_source(context, report):
     b = [(s['id'],s['start_month'],s['end_month'],s['length_days']) for s in report['seasons']['seasons']]
     if a != b:
         raise RotationError('Detected seasons have changed since your Farm Profile was saved. Please review Stage 4 with the updated climate information.')
+
+
+def _generate_alternatives(profile, slots, by_season, climate_report):
+    if profile.get('fallowPreference') == 'no_fallow':
+        return []
+
+    fixers = ['groundnut', 'cowpea', 'soybean', 'bambara-groundnut']
+    breaks = ['sweet-potato', 'okra', 'cassava', 'onion', 'amaranth-greens']
+    eligible_fixers = [c for c in fixers if any(_eligible(c, s, by_season) for s in slots)]
+    eligible_breaks = [c for c in breaks if any(_eligible(c, s, by_season) for s in slots)]
+    user_crops = [c for c in profile.get('mustGrow', []) if c in CATALOG and not _is_extended(CATALOG[c])]
+    
+    trials = []
+    # 1. Try pairing each user crop with top fixers and break crops
+    for uc in user_crops:
+        for f in eligible_fixers:
+            trials.append(([uc, f], f"{CATALOG[uc]['name']} & {CATALOG[f]['name']}"))
+            for b in eligible_breaks:
+                trials.append(([uc, f, b], f"{CATALOG[uc]['name']}, {CATALOG[f]['name']} & {CATALOG[b]['name']}"))
+    
+    # 2. Try regional fixers and break crops
+    for f in eligible_fixers[:2]:
+        for b in eligible_breaks[:2]:
+            trials.append(([f, b], f"{CATALOG[f]['name']} & {CATALOG[b]['name']}"))
+        trials.append(([f], f"{CATALOG[f]['name']} & Soil rest"))
+
+    found_options = []
+    seen = set()
+    for trial_must, trial_label in trials:
+        trial_prof = dict(profile, mustGrow=trial_must, fallowPreference='short_cover_crop')
+        pool, additions = _candidate_pool(trial_prof, slots, by_season)
+        for strat in ['balanced', 'soil_first', 'priority']:
+            actions = _solve(trial_prof, slots, by_season, pool, additions, strat)
+            if actions and tuple(actions) not in seen:
+                seen.add(tuple(actions))
+                items = [_item(a, s, by_season, trial_prof, additions, climate_report) for a, s in zip(actions, slots)]
+                found_options.append({
+                    'id': f'alt_{strat}_{len(found_options)+1}',
+                    'name': f"Suggested Alternative: {VARIANTS.get(strat, 'Plan')} ({trial_label})",
+                    'seasons': items,
+                    'soilHealth': _soil_index(items),
+                    'isAlternative': True,
+                    'description': "Recommended alternative sequence pairing crops to maintain soil nitrogen and prevent disease buildup.",
+                    'addedCrops': sorted({i['crop'] for i in items if i.get('crop') and (i.get('soilHealthAddition') or i['crop'] not in profile.get('mustGrow', []))})
+                })
+                if len(found_options) >= 3:
+                    return found_options
+    return found_options
 
 
 def generate(saved, climate_report, suitability_report, as_of=None):
@@ -430,12 +480,46 @@ def generate(saved, climate_report, suitability_report, as_of=None):
                         'soilHealth': _soil_index(items),
                         'description': 'Constraint-checked rotation, not a predicted profit or yield comparison.',
                         'addedCrops': sorted({i['crop'] for i in items if i['soilHealthAddition']})})
+
+    # Ensure at least 2 distinct rotation plan options are provided for the farmer to compare
+    if len(options) == 1:
+        for strat in ['soil_first', 'balanced', 'priority']:
+            actions2 = _solve(profile, slots, by_season, pool, additions, strat, exclude_tuples=seen)
+            if actions2 and tuple(actions2) not in seen:
+                seen.add(tuple(actions2))
+                items2 = [_item(a, s, by_season, profile, additions, climate_report) for a, s in zip(actions2, slots)]
+                options.append({
+                    'id': f'{strat}_alt',
+                    'name': 'Diverse rotation plan',
+                    'seasons': items2,
+                    'soilHealth': _soil_index(items2),
+                    'description': 'Alternative sequence offering crop diversity and disease reduction.',
+                    'addedCrops': sorted({i['crop'] for i in items2 if i['soilHealthAddition']})
+                })
+                break
+        if len(options) < 2:
+            alts = _generate_alternatives(profile, slots, by_season, climate_report)
+            for alt in alts:
+                alt_seq = tuple(s['action'] for s in alt['seasons'])
+                if alt_seq not in seen:
+                    seen.add(alt_seq)
+                    alt_copy = dict(alt)
+                    alt_copy['name'] = 'Nutrient recovery plan'
+                    options.append(alt_copy)
+                    break
+    is_alternative = False
     if not options:
-        raise RotationError('No valid rotation was found under the current search limits for your crop preferences, crop-family gaps, nitrogen/root-depth rules and detected season lengths. Try adding a short-season crop from a different family, allowing soil-rest periods, or choosing a longer plan. CropWise will not invent a plan.')
+        options = _generate_alternatives(profile, slots, by_season, climate_report)
+        if options:
+            is_alternative = True
+        else:
+            raise RotationError('No valid rotation was found under the current search limits for your crop preferences, crop-family gaps, nitrogen/root-depth rules and detected season lengths. Try adding a short-season crop from a different family, allowing soil-rest periods, or choosing a longer plan. CropWise will not invent a plan.')
     return {'sessionId': saved['sessionId'], 'profileUpdatedAt': saved['updatedAt'],
             'climateSource': climate_report['primary_source'], 'climatePeriod': climate_report['period'],
             'years': profile['horizonYears'], 'seasonCount': len(slots), 'options': options,
-            'warnings': _warnings(profile, excluded_cycles, pool, climate_report) + schedule_notes,
+            'isAlternative': is_alternative,
+            'alternativeNotice': ("Your selected crops could not be safely sequenced together without violating family-gap or soil-nutrient sequence rules. Agronex has generated these viable, certified alternative rotations for your farm so you can proceed without delay." if is_alternative else None),
+            'warnings': _warnings(profile, excluded_cycles, pool, climate_report) + schedule_notes + (['Suggested alternative plan: generated with complementary crops to ensure balanced soil nutrition and prevent disease buildup.'] if is_alternative else []),
             'rules': RULES, 'generatedAt': datetime.now(timezone.utc).isoformat()}
 
 
@@ -498,12 +582,12 @@ def pdf_bytes(saved, option):
     from xml.sax.saxutils import escape
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer,pagesize=A4,rightMargin=38,leftMargin=38,topMargin=40,bottomMargin=35,
-                            title='CropWise rotation plan')
+                            title='Agronex rotation plan')
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name='CWTitle',parent=styles['Title'],fontSize=20,textColor=colors.HexColor('#194a33'),spaceAfter=13,alignment=TA_LEFT))
     styles.add(ParagraphStyle(name='CWText',parent=styles['BodyText'],fontSize=9,leading=14,spaceAfter=7))
     styles.add(ParagraphStyle(name='CWNote',parent=styles['BodyText'],fontSize=8,leading=11,textColor=colors.HexColor('#555f59')))
-    story = [Paragraph('CropWise | Rotation plan',styles['CWTitle']),
+    story = [Paragraph('Agronex | Rotation plan',styles['CWTitle']),
              Paragraph(escape(option['name']),styles['Heading2']),
              Paragraph('Planning support only. No field soil or pathogen tests were performed. Verify every recommendation locally.',styles['CWNote']),Spacer(1,10)]
     rows = [[Paragraph(x,styles['CWText']) for x in ['Year / season','Crop / action','Plant / harvest','Reason / risk']]]

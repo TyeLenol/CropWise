@@ -331,14 +331,14 @@ export function FarmPage({
 
       {error && <Status type="error">{error}</Status>}
 
-      <footer className="plan-flow-footer">
-        <button type="button" onClick={() => (current === 0 ? onBack() : setScreen(0))}>
+      <div className="form-actions" style={{ marginTop: '24px' }}>
+        <Button kind="outline" onClick={() => (current === 0 ? onBack() : setScreen(0))}>
           <ArrowLeft size={18} /> {t('back') || 'Back'}
-        </button>
+        </Button>
         <Button disabled={current === 0 ? !fieldReady : !prioritiesReady} onClick={next}>
           {current === 1 ? 'Create my plan' : 'Continue'} <ArrowRight size={18} />
         </Button>
-      </footer>
+      </div>
 
       <p className="plan-autosave">
         <MapPin size={15} /> {saveState}. Your plan stays private to this device.
@@ -372,11 +372,6 @@ function Choice({
         <strong>{title}</strong>
         <small>{copy}</small>
       </div>
-      {selected && (
-        <i>
-          <Check size={16} />
-        </i>
-      )}
     </button>
   );
 }

@@ -233,7 +233,7 @@ def build_report(climate_report, soil, irrigation):
     if not detected:
         return {"period": climate_report["period"], "source": climate_report["primary_source"],
                 "seasons": [], "data_status": CATALOG["metadata"]["status"],
-                "warning": "No dependable rain-fed growing window; CropWise cannot rank crops for this location."}
+                "warning": "No dependable rain-fed growing window; Agronex cannot rank crops for this location."}
     result = []
     for season in detected:
         options = [crop_season_score(c, season, climate_report["monthly"], soil, irrigation)
