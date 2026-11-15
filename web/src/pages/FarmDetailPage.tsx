@@ -1,8 +1,9 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeft,CloudSun,MapPin,NotebookPen,Sprout,SwitchCamera,ArrowRight,Layers,Droplets} from 'lucide-react';
+import {ArrowLeft,CloudSun,MapPin,NotebookPen,Sprout,SwitchCamera,ArrowRight,Layers,Droplets,Trash2} from 'lucide-react';
 import {api,query} from '../api';
 import type {MappedFarm} from './FarmMapPage';
 import {Button,Loading,Status} from '../components/UI';
+import {ConfirmModal} from '../components/ConfirmModal';
 import {useT} from '../i18n';
 
 type Summary = {
@@ -33,19 +34,36 @@ export function FarmDetailPage({
   onBack,
   onSwitch,
   onEdit,
-  onBoundary
+  onBoundary,
+  onDelete
 }: {
   farm: MappedFarm;
   onBack: () => void;
   onSwitch: () => void;
   onEdit: () => void;
   onBoundary: () => void;
+  onDelete?: (farmId: string) => Promise<void>;
 }) {
   const t = useT();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  async function handleDelete() {
+    if (!onDelete) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await onDelete(farm.id);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete farm.');
+      setDeleting(false);
+    }
+  }
 
   async function load() {
     setError('');
@@ -188,12 +206,16 @@ export function FarmDetailPage({
       </section>
 
       <section className="home-card">
-        <div className="section-head-simple">
+        <div className="section-head-simple" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 10 }}>
           <h2>
             <NotebookPen size={20} /> {t('profileTitle')}
           </h2>
-          <button className="quiet-action" onClick={onEdit}>
-            {profile ? t('editQuestionnaire') : t('startQuestionnaire')}
+          <button
+            className="quiet-action"
+            onClick={onEdit}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0, marginLeft: 'auto', fontWeight: 800 }}
+          >
+            {profile ? (t('editFarm') || 'Edit farm') : t('startQuestionnaire')}
           </button>
         </div>
         {profile ? (
@@ -225,6 +247,48 @@ export function FarmDetailPage({
           <p>No plan has been created for this farm yet. Complete the farm questionnaire above.</p>
         )}
       </section>
+
+      {/* Delete Farm Section */}
+      <section className="home-card" style={{ border: '1px solid #fecaca', background: '#fffafa', marginTop: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <strong style={{ color: '#991b1b', fontSize: '1rem', display: 'block' }}>{t('deleteFarm') || 'Delete farm'}</strong>
+            <small style={{ color: '#7f1d1d' }}>Permanently remove {summary.farm.name} and all its crop rotation plans.</small>
+          </div>
+          <Button
+            kind="danger"
+            onClick={() => setShowDeleteModal(true)}
+            disabled={deleting}
+          >
+            <Trash2 size={16} /> {t('deleteFarm') || 'Delete farm'}
+          </Button>
+        </div>
+      </section>
+
+      {/* Confirmation Modal */}
+      <ConfirmModal
+        open={showDeleteModal}
+        title={`Delete ${summary.farm.name}?`}
+        message={
+          <>
+            <p style={{ margin: 0 }}>
+              Are you sure you want to delete <strong>{summary.farm.name}</strong>?
+            </p>
+            <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)', fontSize: '0.88rem' }}>
+              All field boundaries, soil records, and saved planting plans for this farm will be permanently deleted.
+            </p>
+            {deleteError && (
+              <p style={{ color: 'var(--danger)', marginTop: 8, fontSize: '0.88rem' }}>
+                {deleteError}
+              </p>
+            )}
+          </>
+        }
+        confirmLabel={t('deleteFarm') || 'Delete farm'}
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => !deleting && setShowDeleteModal(false)}
+      />
     </main>
   );
 }

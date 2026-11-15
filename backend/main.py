@@ -81,6 +81,15 @@ def agronex_link():
     return FileResponse(img, media_type="image/png")
 
 
+@app.get("/agronex-app-screen.jpg", include_in_schema=False)
+def agronex_app_screen():
+    for d in [ROOT, REACT_DIST, ROOT / "web" / "public"]:
+        f = d / "agronex-app-screen.jpg"
+        if f.is_file():
+            return FileResponse(f, media_type="image/jpeg")
+    raise HTTPException(status_code=404, detail="agronex-app-screen.jpg not found")
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon_ico():
     fav = ROOT / "favicon_io(1)" / "favicon.ico"

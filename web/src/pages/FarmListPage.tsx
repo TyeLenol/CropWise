@@ -1,7 +1,9 @@
 import {useT} from '../i18n';
-import {MapPin,Plus,ChevronRight,Layers,Compass,ArrowRight} from 'lucide-react';
+import {useState} from 'react';
+import {MapPin,Plus,ChevronRight,Layers,Compass,ArrowRight,Trash2} from 'lucide-react';
 import type {MappedFarm} from './FarmMapPage';
 import {Button} from '../components/UI';
+import {ConfirmModal} from '../components/ConfirmModal';
 
 export function FarmListPage({
   farms,
@@ -9,7 +11,8 @@ export function FarmListPage({
   onSelectFarm,
   onAddFarm,
   onOpenMap,
-  onLocationSetup
+  onLocationSetup,
+  onDeleteFarm
 }: {
   farms: MappedFarm[];
   activeFarmId?: string | null;
@@ -17,8 +20,26 @@ export function FarmListPage({
   onAddFarm: () => void;
   onOpenMap: () => void;
   onLocationSetup: () => void;
+  onDeleteFarm?: (farmId: string) => Promise<void>;
 }) {
   const t = useT();
+  const [farmToDelete, setFarmToDelete] = useState<MappedFarm | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  async function handleConfirmDelete() {
+    if (!farmToDelete || !onDeleteFarm) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await onDeleteFarm(farmToDelete.id);
+      setFarmToDelete(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete farm.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="farm-list-page">
@@ -65,6 +86,31 @@ export function FarmListPage({
                   </small>
                 </div>
 
+                <button
+                  type="button"
+                  className="farm-delete-btn"
+                  title="Delete farm"
+                  aria-label={`Delete ${f.name}`}
+                  onClick={e => {
+                    e.stopPropagation();
+                    setFarmToDelete(f);
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 0,
+                    padding: '8px',
+                    color: '#9ca3af',
+                    cursor: 'pointer',
+                    borderRadius: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: 4
+                  }}
+                >
+                  <Trash2 size={18} />
+                </button>
+
                 <div className="farm-tile-arrow">
                   <ChevronRight size={20} />
                 </div>
@@ -86,6 +132,31 @@ export function FarmListPage({
           </div>
         </section>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        open={!!farmToDelete}
+        title={`Delete ${farmToDelete?.name}?`}
+        message={
+          <>
+            <p style={{ margin: 0 }}>
+              Are you sure you want to delete <strong>{farmToDelete?.name}</strong>?
+            </p>
+            <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)', fontSize: '0.88rem' }}>
+              All field boundaries, soil records, and saved planting plans for this farm will be permanently deleted.
+            </p>
+            {deleteError && (
+              <p style={{ color: 'var(--danger)', marginTop: 8, fontSize: '0.88rem' }}>
+                {deleteError}
+              </p>
+            )}
+          </>
+        }
+        confirmLabel={t('deleteFarm') || 'Delete farm'}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => !deleting && setFarmToDelete(null)}
+      />
 
       {/* Satellite boundary map direct access button */}
       <div style={{ marginTop: 24, textAlign: 'center' }}>

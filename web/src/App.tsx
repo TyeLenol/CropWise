@@ -369,9 +369,42 @@ export default function App(){
     go(1);
   }
 
+  const handleDeleteFarm = async (farmId: string) => {
+    try {
+      await api(`/api/mapped-farms/${query(farmId)}`, {
+        method: 'DELETE',
+        headers: mapAuth()
+      });
+      const updated = await loadFarmsList();
+      if (activeFarmId === farmId) {
+        if (updated.length > 0) {
+          const next = updated[0];
+          const loc: Location = { latitude: next.latitude, longitude: next.longitude, label: next.name, source: 'switch active' };
+          void activateMappedFarm(loc, next);
+        } else {
+          setActiveFarmId(null);
+          setActiveFarmName('');
+          localStorage.removeItem(ACTIVE_FARM_KEY);
+          localStorage.removeItem(ACTIVE_FARM_KEY + '.name');
+        }
+      }
+      setDetailFarm(null);
+      setView('farms');
+    } catch (err) {
+      console.error('Failed to delete farm:', err);
+      throw err;
+    }
+  };
+
   const onSelectLocation=(l:Location)=>{
     setLocation(l);store(keys.location,l);
   };
+
+  useEffect(()=>{
+    if(step===3 && location && !cropReport && !cropBusy){
+      void fetchCrops(location, soil, irrigation);
+    }
+  },[step, location, cropReport, cropBusy, soil, irrigation, fetchCrops]);
 
   useEffect(()=>{store(keys.selected,selected)},[selected]);
   useEffect(()=>{store(keys.screen,farmScreen)},[farmScreen]);
@@ -669,6 +702,7 @@ export default function App(){
                   onAddFarm={beginAdditionalFarm}
                   onOpenMap={() => setView('farm-map')}
                   onLocationSetup={() => go(1)}
+                  onDeleteFarm={handleDeleteFarm}
                 />
               ) : view==='farm-map' ? (
                 <FarmMapPage
@@ -692,13 +726,15 @@ export default function App(){
                   onEdit={()=>{
                     const loc:Location={latitude:detailFarm.latitude,longitude:detailFarm.longitude,label:detailFarm.name,source:'farm detail'};
                     void activateMappedFarm(loc,detailFarm,()=>{
-                      if(selected.length>=2)go(4);else void openCrops();
+                      void fetchCrops(loc, soil, irrigation);
+                      go(4);
                     });
                   }}
                   onBoundary={()=>{
                     const loc:Location={latitude:detailFarm.latitude,longitude:detailFarm.longitude,label:detailFarm.name,source:'farm detail'};
                     void activateMappedFarm(loc,detailFarm,()=>setView('farm-map'));
                   }}
+                  onDelete={handleDeleteFarm}
                 />
               ) : view==='market' ? (
                 <MarketPage
@@ -808,7 +844,7 @@ export default function App(){
                           setScreen={setFarmScreen}
                           saveState={farmBusy?'Working…':saveLabel}
                           onFinalize={finalizeFarm}
-                          onBack={()=>go(3)}
+                          onBack={()=>void openCrops()}
                           onSaveNow={saveNow}
                           error={farmError}
                         />
@@ -817,7 +853,7 @@ export default function App(){
                       ) : (
                         <div className="stack">
                           <Status type="warn">{farmError||'Please select at least two crops before starting your Farm Profile.'}</Status>
-                          <Button kind="outline" onClick={()=>go(3)}>Go to crop selection</Button>
+                          <Button kind="outline" onClick={()=>void openCrops()}>Go to crop selection</Button>
                         </div>
                       )
                     )}
