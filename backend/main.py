@@ -106,12 +106,16 @@ async def suitability(payload: SuitabilityRequest):
         raise HTTPException(status_code=422, detail=f"Cannot score this location: {exc}")
 
 # Mobile-first farm monitoring: separate from existing NASA and rotation logic.
-from backend import farm_monitor
+from backend import farm_monitor, farm_profile
 from fastapi import Header
 
 class MappedFarmRequest(BaseModel):
     name: str
     coordinates: list[list[float]]
+    existingPlannerSessionId: str | None = None
+
+class LinkMappedPlannerRequest(BaseModel):
+    plannerSessionId: str
 
 @app.get('/api/weather')
 async def weather(lat: float, lon: float):
@@ -132,8 +136,15 @@ def mapped_farms(x_cropwise_session: str = Header(...)):
 @app.post('/api/mapped-farms')
 def new_mapped_farm(payload: MappedFarmRequest, x_cropwise_session: str = Header(...)):
     try:
-        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates)
-    except ValueError as exc:
+        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.existingPlannerSessionId)
+    except (ValueError, farm_profile.FarmProfileError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+@app.patch('/api/mapped-farms/{farm_id}/planner')
+def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.link_planner(x_cropwise_session, farm_id, payload.plannerSessionId)
+    except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 @app.delete('/api/mapped-farms/{farm_id}')
