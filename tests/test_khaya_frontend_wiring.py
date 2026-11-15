@@ -13,7 +13,9 @@ def test_proxy_only_from_frontend():
     # Demo translation must never trigger expensive, failing API requests.
     assert '/api/language/translate-batch' not in translation
     assert "onState(language==='en'?'english':'demo')" in translation
-    assert 'const LABELS:' in gate
+    assert "import {text} from '../i18n'" in gate
+    assert "I18nProvider" in (ROOT/'web/src/App.tsx').read_text()
+    assert (ROOT/'web/src/locales/en.json').exists()
 
 
 def test_backend_loads_private_env():
