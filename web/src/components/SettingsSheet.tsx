@@ -1,0 +1,25 @@
+import {useEffect,useRef,useState} from 'react';
+import {Accessibility,Database,Languages,MapPin,RefreshCw,RotateCcw,ShieldCheck,X} from 'lucide-react';
+import {api} from '../api';
+import {AccessibilityBar} from './AccessibilityBar';
+import type {LanguageChoice} from './LanguageGate';
+import type {TranslationState} from './LiveTranslation';
+
+type IntegrationStatus=Record<string,{status:string;source?:string;note?:string;lastImportedAt?:string|null}>;
+type Props={language:LanguageChoice;onLanguage:(language:LanguageChoice)=>void;largeText:boolean;onLargeText:()=>void;contrast:boolean;onContrast:()=>void;reduceMotion:boolean;onReduceMotion:()=>void;translationState:TranslationState;location:string|null;onClose:()=>void;onReset:()=>void};
+const label=(key:string)=>({weatherForecast:'Weather forecast',modelSoilMoisture:'Soil moisture model',nasaPOWER:'Climate history',ghanaMarkets:'Ghana market records',language:'Language & voice'}[key]||key);
+const ready=(status:string)=>['implemented','configured','records_available','khaya_configured'].includes(status);
+export function SettingsSheet({language,onLanguage,largeText,onLargeText,contrast,onContrast,reduceMotion,onReduceMotion,translationState,location,onClose,onReset}:Props){
+ const close=useRef<HTMLButtonElement>(null);const [services,setServices]=useState<IntegrationStatus|null>(null);const [serviceError,setServiceError]=useState('');
+ async function refresh(){setServiceError('');try{setServices(await api<IntegrationStatus>('/api/integration-status',{},12000));}catch{setServiceError('Service status is unavailable. Your saved farm information is still on this device.');}}
+ useEffect(()=>{close.current?.focus();void refresh();},[]);
+ return <div className="settings-scrim" role="presentation" onMouseDown={onClose}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onMouseDown={event=>event.stopPropagation()}><div className="settings-grab" aria-hidden="true"/>
+  <header><div className="settings-title"><span><Accessibility size={20}/></span><div><p>YOUR CROPWISE SPACE</p><h2 id="settings-title">Settings</h2></div></div><button ref={close} type="button" className="settings-close" aria-label="Close settings" onClick={onClose}><X size={21}/></button></header>
+  <section className="settings-section"><div className="settings-section-title"><Languages size={17}/><div><h3>Language and listening</h3><p>Choose how CropWise speaks and reads.</p></div></div><AccessibilityBar language={language} onLanguage={onLanguage} largeText={largeText} onLargeText={onLargeText} contrast={contrast} onContrast={onContrast} translationState={translationState}/></section>
+  <section className="settings-section"><div className="settings-section-title"><ShieldCheck size={17}/><div><h3>Reading outdoors</h3><p>Make the interface easier to use in bright light.</p></div></div><div className="settings-toggles"><SettingToggle active={contrast} onClick={onContrast} title="High contrast" copy="Sharper edges and clearer colour separation."/><SettingToggle active={largeText} onClick={onLargeText} title="Larger text" copy="More comfortable labels and guidance."/><SettingToggle active={reduceMotion} onClick={onReduceMotion} title="Reduce motion" copy="Use calm, still transitions."/></div></section>
+  <section className="settings-section"><div className="settings-section-title"><Database size={17}/><div><h3>Data services</h3><p>See what is helping power your advice.</p></div><button className="settings-refresh" onClick={()=>void refresh()} aria-label="Refresh service status"><RefreshCw size={16}/></button></div>{services?<div className="service-list">{Object.entries(services).filter(([key])=>['weatherForecast','modelSoilMoisture','nasaPOWER','ghanaMarkets','language'].includes(key)).map(([key,value])=><div className="service-row" key={key}><i className={ready(value.status)?'ready':'limited'} aria-hidden="true"/><span><strong>{label(key)}</strong><small>{value.source||value.note||value.status.replaceAll('_',' ')}</small></span><b>{ready(value.status)?'Ready':'Limited'}</b></div>)}</div>:<p className="settings-status">{serviceError||'Checking available services…'}</p>}</section>
+  <section className="settings-section"><div className="settings-section-title"><MapPin size={17}/><div><h3>Farm and device</h3><p>Your draft stays in this browser unless you reset it.</p></div></div><div className="device-summary"><span>Current farm</span><strong>{location||'No location chosen yet'}</strong></div><button className="settings-reset" onClick={onReset}><RotateCcw size={17}/> Reset local farm data</button></section>
+  <button type="button" className="settings-done" onClick={onClose}>Done</button>
+ </section></div>;
+}
+function SettingToggle({active,onClick,title,copy}:{active:boolean;onClick:()=>void;title:string;copy:string}){return <button type="button" className="settings-toggle" aria-pressed={active} onClick={onClick}><span><strong>{title}</strong><small>{copy}</small></span><b>{active?'On':'Off'}</b></button>;}
