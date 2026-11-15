@@ -105,4 +105,6 @@ The `.gitignore` excludes `.env` secrets, virtual environments, databases, downl
 - [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md): new NASA integration setup.
 - [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md): new Ghana market-price setup.
 
+If Khaya tests work but the app reports not configured, compare the backend and Vite-proxied `/api/language/status` responses using the [Linux troubleshooting guide](docs/LINUX_SETUP.md#khaya-test-works-but-the-app-says-not-configured). The backend rereads the private Khaya key as needed.
+
 **Priority before presenting to farmers:** Run `npm run build` on Linux, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.
