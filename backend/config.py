@@ -45,3 +45,28 @@ def khaya_monthly_limit() -> int:
         return max(0, int(raw))
     except (ValueError, TypeError):
         return 90
+
+
+def get_data_dir() -> Path:
+    target = ROOT / 'data'
+    if os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
+        target = Path('/tmp/cropwise_data')
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        test_file = target / '.write_test'
+        test_file.touch()
+        test_file.unlink()
+    except (OSError, PermissionError):
+        target = Path('/tmp/cropwise_data')
+        target.mkdir(parents=True, exist_ok=True)
+
+    if target != ROOT / 'data' and (ROOT / 'data').is_dir():
+        import shutil
+        for seed_file in (ROOT / 'data').glob('*.sqlite3'):
+            dest = target / seed_file.name
+            if not dest.exists():
+                try:
+                    shutil.copy2(seed_file, dest)
+                except Exception:
+                    pass
+    return target
