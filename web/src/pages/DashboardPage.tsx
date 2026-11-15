@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {EvidencePanel} from '../components/EvidencePanel';
 import {api,query} from '../api';
+import {useT} from '../i18n';
 import type {Location,Climate,RotationReport} from '../types';
 import {Button,Status} from '../components/UI';
 
@@ -89,6 +90,7 @@ export function DashboardPage({
  const [error,setError]=useState('');
  const [showEvidence,setShowEvidence]=useState(false);
  const [speaking,setSpeaking]=useState(false);
+ const t=useT();
 
  async function load(){
   if(!location)return;
@@ -247,7 +249,7 @@ export function DashboardPage({
        </span>
       </div>
       <span className="forecast-time-note">
-       Updated {weather?.updatedAt||'8:00 AM'} • Forecast
+       {t('rainAmount',{amount:number(weather?.days?.[0]?.rainMm)})} · Updated {weather?.updatedAt||'8:00 AM'}
       </span>
      </div>
     </div>
