@@ -135,3 +135,17 @@ python tools/translation_audit.py
 Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ewe and inspect Home, My Farms, Location, Crop selection, five-question Farm Profile, and Rotation Plan. The local phrase packs work without network connectivity after the app has loaded, but NASA/weather requests and Khaya speech still need internet; the complete npm build must be verified on your machine.
 
 **Language availability:** Only English, Asante Twi and Ewe appear in the app. Ga was removed from the interface because its phrase pack was too incomplete for the demonstration. Earlier saved `ga` preferences are reset to the language-selection screen.
+
+## Farmer-friendly UI language and design
+
+The farmer-facing English copy uses plain, friendly questions and short instructions. No em dashes, inflated product claims or developer setup commentary are intended on farmer screens. Scientific limitations remain available next to the relevant result or under its details.
+
+Design conventions are recorded in [the CropWise design guide](docs/CROPWISE_DESIGN_GUIDE.md). It draws on the open-source [Taste Skill](https://github.com/Leonxlnx/taste-skill), but the updated wording and touch-target styling have already been applied directly to CropWise.
+
+The official third-party skill is optional for your **local coding agent**, not required to run this application. To install it after reviewing the project, use `bash tools/install_taste_skill.sh` with Node.js 22+. This executes the upstream `npx skills add` installer only after you confirm. It does not modify or improve the deployed app by itself.
+
+To verify after pulling:
+```bash
+./cropwise.sh test
+./cropwise.sh build
+```
