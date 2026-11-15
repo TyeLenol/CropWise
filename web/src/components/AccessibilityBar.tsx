@@ -5,7 +5,7 @@ import {LANGUAGES} from './LanguageGate';
 import type {LanguageChoice} from './LanguageGate';
 import type {TranslationState} from './LiveTranslation';
 
-const englishLabel=(l:LanguageChoice)=>l==='tw'?'Asante Twi':l==='ga'?'Ga':l==='ee'?'Ewe':'English';
+const englishLabel=(l:LanguageChoice)=>l==='tw'?'Asante Twi':l==='ee'?'Ewe':'English';
 function getCurrentScreenText():string{
  const root=document.querySelector('.stage-content')||document.querySelector('.main-wrap');
  if(!root)return '';
