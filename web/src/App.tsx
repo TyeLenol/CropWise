@@ -16,11 +16,13 @@ import {LiveTranslation} from './components/LiveTranslation';
 import type {TranslationState} from './components/LiveTranslation';
 import {DashboardPage} from './pages/DashboardPage';
 import {FarmMapPage} from './pages/FarmMapPage';
+import type {MappedFarm} from './pages/FarmMapPage';
 
 const STEPS=['Location','Growing seasons','Crops','Farm details','My plan'];
 const nextSeason=(seasons:Array<{id:number;start_month:number}>):number|null=>{if(!seasons.length)return null;const current=new Date().getMonth()+1;return [...seasons].sort((a,b)=>(((a.start_month-current+12)%12)||12)-(((b.start_month-current+12)%12)||12))[0].id;};
 const legacySession=<T,>(key:string,fallback:T):T=>{try{const raw=sessionStorage.getItem(key);return raw?JSON.parse(raw) as T:fallback;}catch{return fallback;}};
 const ICONS=[MapPin,CloudSun,Sprout,ClipboardList,CalendarDays];
+const ACTIVE_FARM_KEY='cropwise.active-mapped-farm';
 function errorText(e:unknown){return e instanceof Error?e.message:String(e);}
 export default function App(){
  const [language,setLanguage]=useState<LanguageChoice|null>(()=>{const value=localStorage.getItem('cropwise.language');return ['en','tw','ga','ee'].includes(value||'')?value as LanguageChoice:null;});
@@ -43,6 +45,8 @@ export default function App(){
  const [selected,setSelected]=useState<string[]>(()=>read<string[]>(keys.selected,legacySession<string[]>('cropwise.stage3.shortlist',[])));
  const [catalog,setCatalog]=useState<CatalogCrop[]>([]);
  const [sessionId,setSessionId]=useState(()=>localStorage.getItem(keys.session)||'');
+ const [activeFarmId,setActiveFarmId]=useState<string|null>(()=>localStorage.getItem(ACTIVE_FARM_KEY));
+ const [activeFarmName,setActiveFarmName]=useState<string>(()=>localStorage.getItem(ACTIVE_FARM_KEY+'.name')||'');
  const [saved,setSaved]=useState<SavedProfile|null>(null),[profile,setProfile]=useState<FarmProfile|null>(null),[farmScreen,setFarmScreen]=useState(()=>read(keys.screen,0));
  const [farmBusy,setFarmBusy]=useState(false),[farmError,setFarmError]=useState(''),[saveLabel,setSaveLabel]=useState('Ready');
  const [rotation,setRotation]=useState<RotationReport|null>(null),[planBusy,setPlanBusy]=useState(false),[planError,setPlanError]=useState('');
@@ -50,7 +54,7 @@ export default function App(){
  const draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const pendingDraft=useRef<Promise<SavedProfile>|null>(null);
  const go=(s:number)=>{setView('wizard');store('cropwise.react.view','wizard');setStep(s);store(keys.step,s);setMenu(false);window.scrollTo({top:0,behavior:'smooth'});};
- const onSelectLocation=(l:Location)=>{if(!sameLocation(location,l)){setClimate(null);setCropReport(null);setSaved(null);setProfile(null);setRotation(null);setSelected([]);store(keys.selected,[]);setSessionId('');localStorage.removeItem(keys.session);localStorage.removeItem(keys.draft);}setLocation(l);store(keys.location,l);};
+ const onSelectLocation=(l:Location)=>{if(!sameLocation(location,l)){setActiveFarmId(null);setActiveFarmName('');localStorage.removeItem(ACTIVE_FARM_KEY);localStorage.removeItem(ACTIVE_FARM_KEY+'.name');setClimate(null);setCropReport(null);setSaved(null);setProfile(null);setRotation(null);setSelected([]);store(keys.selected,[]);setSessionId('');localStorage.removeItem(keys.session);localStorage.removeItem(keys.draft);}setLocation(l);store(keys.location,l);};
  useEffect(()=>{store(keys.selected,selected)},[selected]);useEffect(()=>{store(keys.screen,farmScreen)},[farmScreen]);useEffect(()=>{store('cropwise.react.soil',soil)},[soil]);useEffect(()=>{store('cropwise.react.irrigation',irrigation)},[irrigation]);
  useEffect(()=>{api<{crops:CatalogCrop[]}>('/api/crops').then(r=>setCatalog(r.crops)).catch(e=>console.warn('Crop catalog unavailable:',e));},[]);
  const fetchClimate=useCallback(async(l:Location)=>{const token=++requestToken.current;setClimateBusy(true);setClimateError('');try{const r=await api<Climate>(`/api/climate?lat=${query(l.latitude)}&lon=${query(l.longitude)}`);if(token===requestToken.current){setClimate(r);return r;}}catch(e){if(token===requestToken.current){setClimateError(errorText(e));setClimate(null);}}finally{if(token===requestToken.current)setClimateBusy(false);}return null;},[]);
@@ -63,10 +67,59 @@ export default function App(){
  useEffect(()=>{if(!profile||!sessionId)return;if(skipAutoSave.current){skipAutoSave.current=false;return;}store(keys.draft,{sessionId,profile});setSaveLabel('Saving…');const timer=setTimeout(()=>{const operation=saveProfile(profile,false);pendingDraft.current=operation;operation.then(r=>{setSaved(r);setSaveLabel('Saved');setFarmError('');}).catch(e=>{setSaveLabel('Saved on device');setFarmError(`Could not save to the server: ${errorText(e)}. Your browser still has a draft.`);}).finally(()=>{if(pendingDraft.current===operation)pendingDraft.current=null;});},650);draftTimer.current=timer;return()=>{clearTimeout(timer);if(draftTimer.current===timer)draftTimer.current=null;};},[profile,sessionId,saveProfile]);
  const updateProfile=(p:FarmProfile)=>{skipAutoSave.current=false;setProfile(p);setSaved(prev=>prev?{...prev,completed:false}:prev);setRotation(null);};
  async function restoreFarm(id:string){try{const r=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);setSaved(r);setSessionId(id);setSaveLabel('Answers restored');if(!location){const l:Location={...r.context.location,label:null,source:'saved farm'};setLocation(l);store(keys.location,l);}setSelected(r.context.selectedCrops);let draft=read<{sessionId:string;profile:FarmProfile}|null>(keys.draft,null);skipAutoSave.current=true;setProfile(r.completed?r.farmProfile||startProfile(r.context.selectedCrops,nextSeason(r.context.seasons)):draft?.sessionId===id?draft.profile:r.farmProfile||startProfile(r.context.selectedCrops,nextSeason(r.context.seasons)));return r;}catch{setSaveLabel('Could not restore saved session');return null;}}
- useEffect(()=>{const id=localStorage.getItem(keys.session);if(id){void restoreFarm(id).then(r=>{if(!r&&step>3)go(3);else if(r&&step===5){void openPlan(id);}else if(r&&step===2){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchClimate(l);}else if(r&&step===3){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchCrops(l,soil,irrigation);}});}else if(step>=4){if(view==='wizard')go(1);}else if(step===2&&location){void fetchClimate(location);}else if(step===3&&location){void fetchCrops(location,soil,irrigation);}},[]); // initial restoration only
+ useEffect(()=>{const id=localStorage.getItem(keys.session);if(id){void restoreFarm(id).then(r=>{if(r?.completed&&view!=='wizard'){void api<RotationReport>(`/api/rotation?session_id=${query(id)}`).then(setRotation).catch(()=>{});}if(!r&&step>3)go(3);else if(r&&step===5){void openPlan(id);}else if(r&&step===2){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchClimate(l);}else if(r&&step===3){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchCrops(l,soil,irrigation);}});}else if(step>=4){if(view==='wizard')go(1);}else if(step===2&&location){void fetchClimate(location);}else if(step===3&&location){void fetchCrops(location,soil,irrigation);}},[]); // initial restoration only
+ async function activateMappedFarm(l:Location,f:MappedFarm){
+  setFarmError('');
+  // Finish outgoing farm's unsaved draft BEFORE switching session identities.
+  try{
+   if(draftTimer.current){clearTimeout(draftTimer.current);draftTimer.current=null;}
+   if(pendingDraft.current)await pendingDraft.current;
+   if(profile && sessionId && saved && !saved.completed)await saveProfile(profile,false,sessionId);
+  }catch(e){setFarmError(`Could not save the previous farm: ${errorText(e)}. Try again before switching.`);return;}
+  requestToken.current++;
+  skipAutoSave.current=true;
+  setActiveFarmId(f.id);setActiveFarmName(f.name);
+  localStorage.setItem(ACTIVE_FARM_KEY,f.id);localStorage.setItem(ACTIVE_FARM_KEY+'.name',f.name);
+  setClimate(null);setCropReport(null);setRotation(null);setSelected([]);store(keys.selected,[]);
+  setSaved(null);setProfile(null);setFarmScreen(0);
+  setSessionId(f.plannerSessionId);localStorage.setItem(keys.session,f.plannerSessionId);
+  setSoil('unknown');setIrrigation(false);
+  setLocation(l);store(keys.location,l);
+  localStorage.removeItem(keys.draft);
+  try{
+   const record=await api<SavedProfile>(`/api/farm-profile?session_id=${query(f.plannerSessionId)}`);
+   setSaved(record);setSelected(record.context.selectedCrops);
+   skipAutoSave.current=true;
+   setProfile(record.farmProfile||startProfile(record.context.selectedCrops,nextSeason(record.context.seasons)));
+   const farmSoil=record.farmProfile?.soil?.type;
+   setSoil(farmSoil||'unknown');setIrrigation(record.farmProfile?.water==='some_irrigation'||record.farmProfile?.water==='full_irrigation');
+   setSaveLabel(record.completed?'Plan saved for this farm':'Draft restored for this farm');
+   if(record.completed){
+    try{const storedPlan=await api<RotationReport>(`/api/rotation?session_id=${query(f.plannerSessionId)}`);setRotation(storedPlan);}
+    catch{/* A changed profile can invalidate only this farm's old plan. The user may regenerate it. */}
+   }
+  }catch(e){
+   if(!(e instanceof Error && 'status' in e && (e as Error & {status?:number}).status===404)){
+     setFarmError(`Farm details could not be restored: ${errorText(e)}`);
+   }else setSaveLabel('Start a plan for this farm');
+  }
+  goHome();
+ }
  async function openFarm(){if(!location){setFarmError('Select your farm location first.');go(1);return;}if(selected.length<2){setCropError('Choose at least two crops.');go(3);return;}
  setFarmBusy(true);setFarmError('');try{let id=sessionId;let r:SavedProfile|null=null;const selectionMatches=saved?.context?.selectedCrops&&[...selected].sort().join('|')===[...saved.context.selectedCrops].sort().join('|');
- if(!id||!sameLocation(saved?.context.location||null,location)||!selectionMatches){id=crypto.randomUUID();skipAutoSave.current=true;const created=await post<SavedProfile>('/api/farm-profile/context',{sessionId:id,latitude:location.latitude,longitude:location.longitude,selectedCrops:selected});r=created;setSaved(created);setSessionId(id);localStorage.setItem(keys.session,id);setProfile(startProfile(selected,nextSeason(created.context.seasons)));setFarmScreen(0);localStorage.removeItem(keys.draft);}
+ if(!id||!saved||!sameLocation(saved?.context.location||null,location)||!selectionMatches){
+  const previousId=id;
+  id=activeFarmId && !saved && id ? id : crypto.randomUUID();
+  skipAutoSave.current=true;
+  const created=await post<SavedProfile>('/api/farm-profile/context',{sessionId:id,latitude:location.latitude,longitude:location.longitude,selectedCrops:selected});
+  if(activeFarmId && id!==previousId){
+   const token=localStorage.getItem('cropwise.anonymous.map.session');
+   if(!token)throw new Error('Farm map session missing. Reopen My Farms.');
+   await api(`/api/mapped-farms/${query(activeFarmId)}/planner`,{method:'PATCH',headers:{'X-CropWise-Session':token},body:JSON.stringify({plannerSessionId:id})});
+  }
+  r=created;setSaved(created);setSessionId(id);localStorage.setItem(keys.session,id);
+  setProfile(startProfile(selected,nextSeason(created.context.seasons)));setFarmScreen(0);localStorage.removeItem(keys.draft);
+ }
  else if(!profile)r=await restoreFarm(id);
  if((r||saved||profile)&&id)go(4);
  }catch(e){setFarmError(errorText(e));}finally{setFarmBusy(false);}}
@@ -80,8 +133,8 @@ export default function App(){
  <header className="app-header"><div className="header-inner"><button className="brand" onClick={goHome} aria-label="CropWise home"><span className="brand-icon">✳</span><strong>cropwise<span>.</span></strong></button><div className="header-actions"><span className="earth-data"><span className="live-dot"/> Farming guidance</span><div className="section-menu-wrap"><button aria-expanded={menu} aria-controls="sections-menu" onClick={()=>setMenu(v=>!v)} className="menu-toggle">{menu?<X size={17}/>:<Menu size={17}/>} Sections <ChevronDown size={14}/></button>{menu&&<div id="sections-menu" className="section-menu" role="navigation" aria-label="Go to app section">{STEPS.map((name,i)=>{const Icon=ICONS[i];const accessible=i===0||i===1&&!!location||i===2&&!!location||i===3&&(!!saved||selected.length>=2)||i===4&&profileReady;return <button key={name} disabled={!accessible} className={step===i+1?'selected':''} onClick={()=>{void navigate(i+1);setMenu(false);}}><Icon size={18}/><span>{name}</span><small>{step===i+1?'Here':accessible?'Open':'Locked'}</small></button>})}</div>}</div></div></div></header>
  <AccessibilityBar language={language} onLanguage={changeLanguage} largeText={largeText} onLargeText={changeLargeText} contrast={contrast} onContrast={changeContrast} translationState={translationState}/>
  {language!=='en'&&<div className="translation-notice" role="status" data-no-translate>{translationState==='setup'?'Khaya is not configured. Add your key to the backend .env file to translate this page.':translationState==='error'?'Some English text remains because translation is unavailable. Check Khaya service and your request allowance.':translationState==='demo'?'Demo language pack: some labels are translated. Farming advice remains in English until reviewed.':translationState==='ready'?'Translated · Review important advice locally.':'Loading language…'}</div>}
- <main className="main-wrap"><div className="screen-switch" aria-label="Main sections"><button className={view==='home'?'active':''} onClick={goHome}><House size={17}/> {tr('home')}</button><button className={view==='farms'?'active':''} onClick={goMap}><MapPin size={17}/> {tr('farms')}</button><button className={view==='wizard'?'active':''} onClick={()=>go(step)}><Sprout size={17}/> {tr('plans')}</button></div>
- {view==='home'?<DashboardPage location={location} climate={climate} rotation={rotation} onLocation={()=>go(1)} onMap={goMap} onClimate={()=>void navigate(2)} onCrops={()=>void navigate(3)} onPlan={()=>void navigate(5)}/>:view==='farms'?<FarmMapPage location={location} onLocation={()=>go(1)} onUseLocation={l=>{onSelectLocation(l);goHome();}}/>:<>
+ <main className="main-wrap">{activeFarmId&&<div className="active-farm-banner"><MapPin size={17}/><span>Working on <strong>{activeFarmName||'selected farm'}</strong></span><button type="button" onClick={goMap}>Switch farm</button></div>}<div className="screen-switch" aria-label="Main sections"><button className={view==='home'?'active':''} onClick={goHome}><House size={17}/> {tr('home')}</button><button className={view==='farms'?'active':''} onClick={goMap}><MapPin size={17}/> {tr('farms')}</button><button className={view==='wizard'?'active':''} onClick={()=>go(step)}><Sprout size={17}/> {tr('plans')}</button></div>
+ {view==='home'?<DashboardPage location={location} climate={climate} rotation={rotation} onLocation={()=>go(1)} onMap={goMap} onClimate={()=>void navigate(2)} onCrops={()=>void navigate(3)} onPlan={()=>void navigate(5)}/>:view==='farms'?<FarmMapPage location={location} onLocation={()=>go(1)} activeFarmId={activeFarmId} existingPlannerSessionId={saved&&!activeFarmId?sessionId:null} onUseLocation={(l,f)=>{void activateMappedFarm(l,f)}}/>:<>
  <div className="wizard-card"><div className="wizard-top"><div><span className="eyebrow">YOUR FARM, YOUR FUTURE</span><h2>{['Find your farm.','Growing seasons.','Choose your crops.','A few quick choices.','Your planting plan.'][step-1]}</h2></div><div className="step-label">STEP <strong>0{step}</strong> / 05</div></div><div className="main-progress"><div style={{width:`${step*20}%`}}/></div><nav className="stage-nav" aria-label="Progress">{STEPS.map((name,i)=>{const Icon=ICONS[i];return <button key={name} onClick={()=>void navigate(i+1)} className={step===i+1?'current':step>i+1?'done':''} aria-current={step===i+1?'step':undefined}><span className="stage-index">{step>i+1?'✓':i+1}</span><span className="stage-name">{name}</span></button>})}</nav></div>
  <div className="stage-content">{step===1&&<LocationPage location={location} onSelect={onSelectLocation} onNext={()=>void openCrops()}/>} {step===2&&<ClimatePage climate={climate} location={location} loading={climateBusy} error={climateError} onBack={()=>go(1)} onNext={()=>void openCrops()} onRetry={()=>location&&void fetchClimate(location)}/>} {step===3&&<CropsPage report={cropReport} loading={cropBusy} error={cropError} selected={selected} onToggle={toggleCrop} onBack={()=>go(2)} onNext={()=>void openFarm()} onRetry={()=>location&&void fetchCrops(location,soil,irrigation)} soil={soil} setSoil={setSoil} irrigation={irrigation} setIrrigation={setIrrigation} onRecalculate={()=>location&&void fetchCrops(location,soil,irrigation)}/>} {step===4&&(saved&&profile? <FarmPage saved={saved} profile={profile} onChange={updateProfile} catalog={catalog} screen={farmScreen} setScreen={setFarmScreen} saveState={farmBusy?'Working…':saveLabel} onFinalize={finalizeFarm} onBack={()=>go(3)} onSaveNow={saveNow} error={farmError}/>:farmBusy?<Loading label="Loading your saved Farm Profile…"/>:<div className="stack"><Status type="warn">{farmError||'Please select at least two crops before starting your Farm Profile.'}</Status><Button kind="outline" onClick={()=>go(3)}>Go to crop selection</Button></div>)} {step===5&&<RotationPage report={rotation} profile={profile} loading={planBusy} error={planError} onBack={()=>go(4)} onGenerate={()=>void regenerate()} onUpdate={setRotation} sessionId={sessionId} catalog={catalog}/>}</div></>}
  </main><nav className="cw-bottom-nav" aria-label="Main mobile navigation"><button onClick={goHome} aria-current={view==='home'?'page':undefined}><House size={22}/>{tr('home')}</button><button onClick={goMap} aria-current={view==='farms'?'page':undefined}><MapPin size={22}/>{tr('farms')}</button><button onClick={()=>void navigate(5)} aria-current={view==='wizard'&&step===5?'page':undefined}><Sprout size={22}/>{tr('plans')}</button><button onClick={goAlerts}><CloudSun size={22}/>{tr('alerts')}</button></nav>
