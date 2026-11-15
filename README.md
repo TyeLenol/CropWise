@@ -23,52 +23,44 @@ This repository is the **source of truth** for the CropWise React + FastAPI demo
 
 **Not yet claimable as fully working end to end:** native-validated Twi/Ga/Ewe translations and audio, automatic push notifications, real pathogen detection, verified Ghana crop yield ranges, trustworthy predicted future crop prices, crop-specific water-stress diagnosis, full perennial modelling, a cloud-hosted multi-account service, and a genuine live NASA/MoFA test in this development environment.
 
-## Run on Windows (simplest)
+## Run on Linux (recommended)
 
-1. Clone this repository once using `git clone https://github.com/TyeLenol/CropWise.git`, then open that folder in VS Code (the one containing `requirements.txt`). For future updates, run `git pull origin main`.
-2. Create your virtual environment only **once** (skip if it already exists):
+Clone once; from the root of the project run:
 
-   ```powershell
-   python -m venv .venv
-   ```
+```bash
+git clone https://github.com/TyeLenol/CropWise.git
+cd CropWise
+./cropwise.sh setup
+```
 
-3. Install backend packages once:
+For **development**, start two terminals, each in the `CropWise` root:
 
-   ```powershell
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
+```bash
+# Terminal 1: FastAPI API on port 8000
+./cropwise.sh backend
 
-4. Double-click **`BUILD_REACT.bat`** to install the frontend packages and build React (requires Node.js and internet for npm). Or from PowerShell:
+# Terminal 2: React/Vite on port 5173
+./cropwise.sh frontend
+```
 
-   ```powershell
-   cd web
-   npm install
-   npm run build
-   cd ..
-   ```
+Then open **http://localhost:5173**. Manually, the frontend command is exactly `cd web && npm run dev`. Vite proxies `/api` to FastAPI.
 
-5. Double-click **`START_CROPWISE.bat`** to start the server and open `http://127.0.0.1:8000`.
+To build for FastAPI to serve the React frontend on **http://127.0.0.1:8000**, use `./cropwise.sh build` followed by `./cropwise.sh backend`. Keys can be entered in private `.env` later.
 
-   Equivalent PowerShell command:
-
-   ```powershell
-   .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
-   ```
-
-No new `.venv` is needed on subsequent launches. Simply start the server. If no React build exists, `/` serves the included previous HTML interface, and React-specific features require the build.
+Read **[Linux Setup](docs/LINUX_SETUP.md)** for troubleshooting, keys, phone testing and next steps. The old `.bat` launchers are Windows-only.
 
 ### Tests
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
+```bash
+./cropwise.sh test
+cd web && npm run typecheck && npm run build
 ```
 
 The package was verified with **121 Python tests** in this execution environment. React TSX source syntax checks passed. **A complete npm production build could not be run here because the npm registry is unreachable from this environment.** The actual build must be tested on your computer.
 
 ### Enable real NASA SMAP and GPM
 
-See **[`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md)**. This step needs you to authorize a Google Earth Engine project and set `CROPWISE_EE_PROJECT` in your PowerShell terminal. SMAP and GPM are honest about missing credentials, observations, quality flags and dates. **Do not upload your secrets to ChatGPT, Claude, or GitHub.**
+See **[`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md)**. This step needs you to authorize a Google Earth Engine project and set `CROPWISE_EE_PROJECT` in your backend environment or private `.env` file. SMAP and GPM are honest about missing credentials, observations, quality flags and dates. **Do not upload your secrets to ChatGPT, Claude, or GitHub.**
 
 ### Enable Ghana market data
 
@@ -113,4 +105,4 @@ The `.gitignore` excludes `.env` secrets, virtual environments, databases, downl
 - [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md): new NASA integration setup.
 - [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md): new Ghana market-price setup.
 
-**Priority before presenting to farmers:** Run `npm run build` on Windows, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.
+**Priority before presenting to farmers:** Run `npm run build` on Linux, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.

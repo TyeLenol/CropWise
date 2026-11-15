@@ -7,7 +7,7 @@ from backend import khaya
 import os
 print('\nCropWise — connection checklist')
 print('--------------------------------')
-print('Private .env file:', 'found' if (config.ROOT/'.env').is_file() else 'missing (run SETUP_KEYS.bat)')
+print('Private .env file:', 'found' if (config.ROOT/'.env').is_file() else 'missing (copy .env.example to .env or run ./cropwise.sh setup)')
 print('Khaya translation + TTS:', 'key configured (not yet tested)' if config.khaya_key() else 'needs key')
 print('NASA POWER:', 'no key required')
 print('Open-Meteo:', 'no key required')

@@ -1,6 +1,22 @@
 # CropWise — Khaya Translation and Text-to-Speech setup
 
-## Start here (Windows)
+## Start here (Linux)
+
+Use [Linux Setup](LINUX_SETUP.md). From the root folder:
+
+```bash
+./cropwise.sh setup
+# add your secret to .env whenever you're ready
+./cropwise.sh check
+./cropwise.sh test-khaya
+# Start two terminals:
+./cropwise.sh backend
+./cropwise.sh frontend
+```
+
+Open **http://localhost:5173** in development. This works without Khaya credentials for non-Khaya features; translation and audio need a key when ready.
+
+## Windows setup (legacy)
 
 This is a **demo** implementation using the API specification you supplied: Khaya Translation v2 and Khaya Text-to-Speech v2. No real subscription keys are included in the ZIP.
 

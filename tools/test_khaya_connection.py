@@ -8,7 +8,7 @@ from backend import config,khaya
 
 async def main():
     if not config.khaya_key():
-        print('Khaya key missing. Double-click SETUP_KEYS.bat first.');return 1
+        print('Khaya key missing. Set CROPWISE_KHAYA_SUBSCRIPTION_KEY in your private .env first.');return 1
     print('Testing a short English-to-Twi translation and Twi speech (up to 2 calls)...')
     try:
         result=await khaya.translate('Welcome to CropWise.','tw')

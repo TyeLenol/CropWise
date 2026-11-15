@@ -2,7 +2,7 @@
 
 React + TypeScript + Tailwind CSS + Vite. Existing FastAPI backend stays the source of truth for climate, scoring, Farm Profile validation and rotation planning. **No mock NASA data is used in production.**
 
-See the root `README_REACT.md` for Windows installation, development, build, safety notes, and verification commands.
+See the root `README_REACT.md` and `docs/LINUX_SETUP.md` for Linux installation, development, build, safety notes, and verification commands.
 
 - `src/App.tsx` — five-stage navigation, API requests, local progress state and profile draft persistence.
 - `src/pages/` — React versions of the five stages; no agricultural scoring takes place in the browser.
