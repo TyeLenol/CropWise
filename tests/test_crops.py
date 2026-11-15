@@ -43,21 +43,23 @@ def test_both_seasons_are_scored_no_hardcoded_nasa_values():
     report = crops.build_report(fixture_report(), "loam", False)
     assert len(report["seasons"]) == 2
     assert all(len(s["crops"]) == 60 for s in report["seasons"])
-    assert all(0 <= c["score"] <= 100 for s in report["seasons"] for c in s["crops"])
+    assert all(c["score"] is None or 0 <= c["score"] <= 100 for s in report["seasons"] for c in s["crops"])
+    assert all((c["score"] is None) == (c["screening_status"] == "multi_season_not_ranked")
+               for s in report["seasons"] for c in s["crops"])
     assert report["source"] == "test_fixture"
     assert "unvalidated" in report["data_status"]
 
 
-def test_long_crop_cannot_fit_short_season_and_is_poor():
+def test_crop_outlasting_one_season_is_unranked_not_bad_land():
     report = crops.build_report(fixture_report(), "loam", False)
     short = report["seasons"][1]
     maize = next(c for c in short["crops"] if c["name"] == "Maize")
     assert short["length_days"] == 91
     assert maize["cycle_days"] == 110
     assert not maize["fits_season"]
-    assert maize["suitability"] == "Poor"
-    assert maize["score"] <= 39
-    assert "Needs" in maize["reasons"][0]
+    assert maize["suitability"] == "Needs longer assessment"
+    assert maize["score"] is None
+    assert "Not ranked" in maize["reasons"][0]
 
 
 def test_soil_penalty_and_irrigation_behave_transparently():
@@ -67,7 +69,7 @@ def test_soil_penalty_and_irrigation_behave_transparently():
     on_loam = crops.crop_season_score(maize, season, report["monthly"], "loam", False)
     on_sandy = crops.crop_season_score(maize, season, report["monthly"], "sandy", False)
     assert on_loam["score"] >= on_sandy["score"]
-    dry_season = dict(season, months=[3, 4], length_days=61)
+    dry_season = dict(season, months=[3, 4, 5], length_days=92)
     dry_monthly = [{**row, "PRECTOTCORR": 3} for row in report["monthly"]]
     irrigated = crops.crop_season_score(get_profile("Mung bean"), dry_season, dry_monthly, "loam", True)
     not_irrigated = crops.crop_season_score(get_profile("Mung bean"), dry_season, dry_monthly, "loam", False)
@@ -157,3 +159,27 @@ def test_extremely_dry_cycle_cannot_be_ranked_good_without_known_water():
     assert no_irrigation["suitability"] == "Poor"
     assert irrigation_unknown["score"] <= 49  # still cannot assume a water volume
     assert "verified irrigation" in " ".join(no_irrigation["reasons"]).lower()
+
+
+def test_cocoa_and_cassava_are_not_falsely_ranked_poor():
+    result=crops.build_report(fixture_report(),'unknown',False)
+    for season in result['seasons']:
+        for crop_id in ('cocoa','cassava','plantain'):
+            item=next(c for c in season['crops'] if c['id']==crop_id)
+            assert item['score'] is None
+            assert item['screening_status']=='multi_season_not_ranked'
+            assert item['suitability']=='Needs longer assessment'
+            assert item['historical_annual_rainfall_mm'] is not None
+            assert 'Not ranked' in item['reasons'][0]
+    cocoa=next(c for c in result['seasons'][0]['crops'] if c['id']=='cocoa')
+    cassava=next(c for c in result['seasons'][0]['crops'] if c['id']=='cassava')
+    assert cocoa['reference_checked'] and 'frontiersin.org' in cocoa['reference_url']
+    assert cassava['reference_checked'] and 'fao.org' in cassava['reference_url']
+
+
+def test_short_cycle_remains_a_provisional_numeric_screen():
+    result=crops.build_report(fixture_report(),'loam',False)
+    maize=next(c for c in result['seasons'][0]['crops'] if c['id']=='maize')
+    assert maize['fits_season'] and isinstance(maize['score'],int)
+    assert maize['screening_status']=='preliminary_seasonal_match'
+    assert 'not validated' in result['warning'].lower()
