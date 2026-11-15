@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ArrowLeft,Languages,MapPin,RotateCcw,ShieldCheck,CheckCircle2,Globe} from 'lucide-react';
 import {Button,Status} from '../components/UI';
+import {ConfirmModal} from '../components/ConfirmModal';
 import type {LanguageChoice} from '../components/LanguageGate';
 
 export function SettingsPage({
@@ -26,7 +27,7 @@ export function SettingsPage({
   reduceMotion?: boolean;
   onToggleReduceMotion?: () => void;
   location?: unknown;
-  onResetSession?: () => void;
+  onResetSession?: (skipConfirm?: boolean) => void;
 }) {
   const [internalLargeText, setInternalLargeText] = useState(() => localStorage.getItem('cropwise.large-text') === 'true');
   const [internalContrast, setInternalContrast] = useState(() => localStorage.getItem('cropwise.high-contrast') === 'true');
@@ -35,6 +36,7 @@ export function SettingsPage({
     () => (localStorage.getItem('cropwise.language') as LanguageChoice) || 'en'
   );
   const [resetDone, setResetDone] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const largeText = parentLargeText !== undefined ? parentLargeText : internalLargeText;
   const contrast = parentContrast !== undefined ? parentContrast : internalContrast;
@@ -83,10 +85,11 @@ export function SettingsPage({
     }
   };
 
-  const handleReset = () => {
+  const handleConfirmReset = () => {
+    setShowResetModal(false);
     if (onResetSession) {
-      onResetSession();
-    } else if (window.confirm('Reset all saved farm profiles, crop plans and cached data on this device?')) {
+      onResetSession(true);
+    } else {
       localStorage.clear();
       setResetDone(true);
       setTimeout(() => (window.location.href = '/'), 1200);
@@ -213,10 +216,34 @@ export function SettingsPage({
         <p className="text-sm text-ink-soft mb-3">
           Your farm plans and boundary pins are stored entirely on this device.
         </p>
-        <button type="button" className="settings-reset" onClick={handleReset}>
+        <button
+          type="button"
+          className="settings-reset"
+          onClick={() => setShowResetModal(true)}
+          aria-haspopup="dialog"
+        >
           <RotateCcw size={17} /> Reset all local farm data
         </button>
       </section>
+
+      {/* Modern Accessible Confirmation Modal */}
+      <ConfirmModal
+        open={showResetModal}
+        title="Reset all local farm data?"
+        message={
+          <>
+            <p style={{ margin: 0 }}>
+              Are you sure you want to reset all saved farm profiles, crop plans, and cached data on this device?
+            </p>
+            <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)', fontSize: '0.88rem' }}>
+              This will restore Agronex to its initial setup state. This action cannot be undone.
+            </p>
+          </>
+        }
+        confirmLabel="Reset all data"
+        onConfirm={handleConfirmReset}
+        onCancel={() => setShowResetModal(false)}
+      />
     </div>
   );
 }

@@ -259,6 +259,7 @@ export function FarmDetailPage({
             kind="danger"
             onClick={() => setShowDeleteModal(true)}
             disabled={deleting}
+            className="delete-farm-trigger-btn"
           >
             <Trash2 size={16} /> {t('deleteFarm') || 'Delete farm'}
           </Button>

@@ -204,8 +204,8 @@ export default function App(){
     }
   };
 
-  const resetLocalData=()=>{
-    if(!window.confirm('Reset all saved farms, plans and local preferences on this device? This cannot be undone.'))return;
+  const resetLocalData=(skipConfirm=false)=>{
+    if(!skipConfirm && !window.confirm('Reset all saved farms, plans and local preferences on this device? This cannot be undone.'))return;
     Object.keys(localStorage).filter(k=>k.startsWith('cropwise.')).forEach(k=>localStorage.removeItem(k));
     window.location.reload();
   };

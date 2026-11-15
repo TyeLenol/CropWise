@@ -141,6 +141,18 @@ export function DashboardPage({
     }
   }, [location?.latitude, location?.longitude]);
 
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   async function speak() {
     if (speaking) {
       if (audioRef.current) {

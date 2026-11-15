@@ -153,6 +153,8 @@ export function CropsPage({
             <div className="crop-category-tabs" role="tablist" aria-label="Crop Categories">
               <button
                 type="button"
+                role="tab"
+                aria-selected={catFilter==='all'}
                 className={`crop-cat-tab ${catFilter==='all'?'active':''}`}
                 onClick={()=>setCatFilter('all')}
               >
@@ -160,6 +162,8 @@ export function CropsPage({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={catFilter==='legume'}
                 className={`crop-cat-tab ${catFilter==='legume'?'active':''}`}
                 onClick={()=>setCatFilter('legume')}
               >
@@ -167,6 +171,8 @@ export function CropsPage({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={catFilter==='cereal'}
                 className={`crop-cat-tab ${catFilter==='cereal'?'active':''}`}
                 onClick={()=>setCatFilter('cereal')}
               >
@@ -174,6 +180,8 @@ export function CropsPage({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={catFilter==='tuber'}
                 className={`crop-cat-tab ${catFilter==='tuber'?'active':''}`}
                 onClick={()=>setCatFilter('tuber')}
               >
@@ -181,6 +189,8 @@ export function CropsPage({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={catFilter==='vegetable'}
                 className={`crop-cat-tab ${catFilter==='vegetable'?'active':''}`}
                 onClick={()=>setCatFilter('vegetable')}
               >

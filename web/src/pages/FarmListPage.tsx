@@ -65,7 +65,12 @@ export function FarmListPage({
                 onClick={() => onSelectFarm(f)}
                 role="button"
                 tabIndex={0}
-                onKeyDown={e => e.key === 'Enter' && onSelectFarm(f)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectFarm(f);
+                  }
+                }}
               >
                 <div className="farm-tile-icon-box">
                   <MapPin size={22} className={isActive ? 'icon-active' : ''} />
@@ -89,8 +94,9 @@ export function FarmListPage({
                 <button
                   type="button"
                   className="farm-delete-btn"
-                  title="Delete farm"
+                  title={`Delete ${f.name}`}
                   aria-label={`Delete ${f.name}`}
+                  aria-haspopup="dialog"
                   onClick={e => {
                     e.stopPropagation();
                     setFarmToDelete(f);

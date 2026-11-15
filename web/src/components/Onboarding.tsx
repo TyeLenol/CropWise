@@ -55,7 +55,7 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
          <button type="button" aria-pressed={contrast} onClick={onContrast}>
            <Contrast/><span><strong>High contrast</strong><small>Stronger edges and colour separation</small></span><b>{contrast?'On':'Off'}</b>
          </button>
-         <button type="button" onClick={speak}>
+         <button type="button" onClick={speak} aria-label="Listen to guidance aloud">
            <Play/><span><strong>Listen to guidance</strong><small>Hear important information aloud</small></span><b>Try</b>
          </button>
        </div>
@@ -72,11 +72,11 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
     {/* Actions: On Screen 1 has Back to Language; Screen 2 is spaced comfortably lower */}
     <div className="ob-actions" style={{marginTop:'clamp(28px, 6vh, 52px)',paddingTop:'12px'}}>
       {step>0 ? (
-        <button type="button" className="ob-back" onClick={()=>setStep(n=>n-1)} style={{display:'inline-flex',alignItems:'center',gap:'8px'}}>
+        <button type="button" className="ob-back" onClick={()=>setStep(n=>n-1)} style={{display:'inline-flex',alignItems:'center',gap:'8px'}} aria-label="Back to previous screen">
           <ArrowLeft size={18}/> <span>Back</span>
         </button>
       ) : onBackToLanguage ? (
-        <button type="button" className="ob-back" onClick={onBackToLanguage} title="Change language" style={{display:'inline-flex',alignItems:'center',gap:'8px'}}>
+        <button type="button" className="ob-back" onClick={onBackToLanguage} title="Change language" style={{display:'inline-flex',alignItems:'center',gap:'8px'}} aria-label="Back to language selection">
           <ArrowLeft size={18}/> <span>Language</span>
         </button>
       ) : (
