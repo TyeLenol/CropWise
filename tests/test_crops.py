@@ -173,7 +173,7 @@ def test_cocoa_and_cassava_are_not_falsely_ranked_poor():
             assert 'Not ranked' in item['reasons'][0]
     cocoa=next(c for c in result['seasons'][0]['crops'] if c['id']=='cocoa')
     cassava=next(c for c in result['seasons'][0]['crops'] if c['id']=='cassava')
-    assert cocoa['reference_checked'] and 'frontiersin.org' in cocoa['reference_url']
+    assert cocoa['reference_checked'] and 'icco.org' in cocoa['reference_url']
     assert cassava['reference_checked'] and 'fao.org' in cassava['reference_url']
 
 
