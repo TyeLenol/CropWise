@@ -1,149 +1,201 @@
-# 🌱 Agronex — Ghana Farmer-First Evidence Integration (15 November 2026)
+<p align="center">
+  <img src="docs/images/farm-from-above.jpg" alt="Illustration: satellite-style farmland with a five-pin field boundary" width="100%">
+</p>
 
-**Mobile-first, language-first NASA Space Apps student demo.** Keep farmer judgment in charge. This is a decision-support prototype, not a guarantee of yield, market returns, irrigation need, or pathogen diagnosis.
+<h1 align="center">Agronex</h1>
 
-## What is implemented
+<p align="center"><b>Your farm, seen from space. Explained in your language.</b></p>
 
-| Feature | Actual status | Source / limitations |
-|---|---|---|
-| Five-stage workflow: location, climate, crops, profile, rotation | Kept; automated tests pass | NASA POWER + existing algorithms; crop thresholds still preliminary |
-| Daily-use dashboard, 7-day weather | Implemented; live service test remains | Open-Meteo model forecast (not NASA observations) |
-| Farm boundaries from draggable pins | Implemented | Leaflet + satellite basemap; area approximate; no legal survey |
-| Language-first selection, large text, high contrast, English speech | Implemented | English, Asante Twi and Ewe are offered; untranslated critical advice remains in English |
-| NASA SMAP regional topsoil moisture | **Code connected; requires Earth Engine authentication** | Real 9-km SMAP observations, quality flag checked, no fake fallback |
-| NASA GPM previous-day regional rainfall | **Code connected; requires same Earth Engine access** | IMERG V07; checks sample coverage and observation date |
-| Modelled regional surface soil moisture | Implemented; live service test remains | Open-Meteo top 0–1 cm model **not SMAP and not a field sensor** |
-| Ghana MoFA market-price CSV | **Backend importer, source refresh and UI connected** | Official downloadable 2025 CSV; network + actual schema validation still required |
-| Optional income scenario | Implemented | ONLY stored genuine GHS/kg price + farmer-entered yield, cost, area |
-| Per-rotation income scenario comparison | Implemented | Shows **incomplete** when a crop or rest period has missing evidence |
-| Past crop history alongside multiple rotation options | Implemented | Baseline is farmer-entered history, not invented historical yield |
-| Cocoa / long-cycle caveat | UI safeguard added | Raw Stage 3 scores remain experimental; long-cycle crops explicitly **not comparable** to single rainy-season crops |
+<p align="center">
+  NASA satellite data, local weather and real market prices, turned into plain planting advice<br>
+  for Ghana's rain-fed farmers, in English, Asante Twi and Ewe, read aloud if you like.
+</p>
 
-**Not yet claimable as fully working end to end:** native-validated Twi/Ewe translations and audio, automatic push notifications, real pathogen detection, verified Ghana crop yield ranges, trustworthy predicted future crop prices, crop-specific water-stress diagnosis, full perennial modelling, a cloud-hosted multi-account service, and a genuine live NASA/MoFA test in this development environment.
+<p align="center">
+  <img alt="NASA Space Apps 2026" src="https://img.shields.io/badge/NASA%20Space%20Apps-2026-0B3D91">
+  <img alt="Track" src="https://img.shields.io/badge/Track-Adapting%20Farms%20with%20NASA%20Data-2E7D4F">
+  <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-009688">
+  <img alt="React" src="https://img.shields.io/badge/React-TypeScript-1F5F99">
+</p>
 
-## Run on Windows (simplest)
+<p align="center">
+  <a href="https://agronex-farmers-choice.vercel.app/"><b>Project site</b></a> ·
+  <a href="#run-it-in-five-minutes">Run it</a> ·
+  <a href="#the-honest-part">The honest part</a>
+</p>
 
-1. Extract the ZIP. In VS Code, **open the folder containing `requirements.txt`**.
-2. Create your virtual environment only **once** (skip if it already exists):
+<p align="center"><sub>Images on this page are illustrations of each kind of data, not real readings.</sub></p>
 
-   ```powershell
-   python -m venv .venv
-   ```
+---
 
-3. Install backend packages once:
+## The problem
 
-   ```powershell
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
+Only about 3% of Ghana's cultivated land is irrigated ([World Bank, via B&FT Online](https://thebftonline.com/?p=193315)). Most farmers live on the rain, and the rain is getting harder to read. Plant too early and a false start can sink the seed. Plant the same crop on the same plot every year and the soil gives out. Advice exists, but it is often in English, behind a screen, or built for a different climate.
 
-4. Double-click **`BUILD_REACT.bat`** to install the frontend packages and build React (requires Node.js and internet for npm). Or from PowerShell:
+## The idea
 
-   ```powershell
-   cd web
-   npm install
-   npm run build
-   cd ..
-   ```
+Agronex is a morning check for your farm. A farmer opens it on a phone and sees what the weather is likely to do, what the satellites say about soil and rain, what to plant next, and what the market recorded. They can then see whether the plan could pay. It speaks their language, it reads aloud, and it needs no sign-up.
 
-5. Double-click **`START_Agronex.bat`** to start the server and open `http://127.0.0.1:8000`.
+It doesn't fight the climate. It reads it, then helps the farmer choose crops and rotations that fit.
 
-   Equivalent PowerShell command:
+## What a farmer gets
 
-   ```powershell
-   .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
-   ```
+| The question | What Agronex shows |
+|---|---|
+| **Is it time to plant?** | Your rainy seasons from NASA's climate record, including mid-season dry spells, plus a seven-day forecast and a plain-language alert. |
+| **Did it rain, or is the soil dry?** | Regional satellite soil moisture and the previous day's rainfall, each with its observation date. |
+| **What goes in after my maize?** | Multi-season rotation plans, such as maize then cowpea, that bring nitrogen back and avoid repeating a crop family. Compare plans, swap a crop, download a PDF. |
+| **What will it sell for?** | Recorded Ghana MoFA prices with dates, and an income scenario built from your own yield, area and costs. |
+| **My English is not strong.** | Asante Twi and Ewe, large text, high contrast, and a Listen button that reads the screen aloud. |
+| **Where exactly is my field?** | Drop pins on a satellite map. Agronex estimates the area and keeps a separate plan for each farm. |
 
-No new `.venv` is needed on subsequent launches. Simply start the server. If no React build exists, `/` serves the included previous HTML interface, and React-specific features require the build.
+## See it
 
-### Tests
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/soil-moisture-cells.png" alt="Illustration of soil moisture cells from dry to wet with one cell outlined">
+      <br><b>How wet is the ground?</b><br>
+      <sub>NASA SMAP soil moisture arrives in cells about 9 km wide. Your farm sits in one, and the app shows the date it was observed.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/rainfall-cells.png" alt="Illustration of rainfall cells with a band of heavier rain and one cell outlined">
+      <br><b>Did it rain?</b><br>
+      <sub>NASA GPM IMERG rainfall for the previous complete day, with a coverage check before any total is shown.</sub>
+    </td>
+  </tr>
+</table>
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
+## How it works
+
+```mermaid
+flowchart LR
+    A[Find your farm<br>GPS, town or map pins] --> B[NASA POWER<br>rainy seasons]
+    B --> C[Crop fit<br>weather vs growing window]
+    C --> D[Five questions<br>about your farm]
+    D --> E[Rotation plans<br>checked by the server]
+    F[Forecast, SMAP, GPM] --> G[Daily check]
+    H[Ghana MoFA prices] --> I[Income scenario]
+    E --> I
 ```
 
-The package was verified with **104 Python tests** in this execution environment. React TSX source syntax checks passed. **A complete npm production build could not be run here because the npm registry is unreachable from this environment.** The actual build must be tested on your computer.
+1. **Find your farm.** GPS or a town search, with optional boundary pins. Area is estimated geodesically. Invalid self-crossing shapes are rejected.
+2. **Detect the seasons.** Rainy seasons come from the rainfall curve itself, not fixed calendar months, so one or two seasons and mid-season dips are found from the data.
+3. **Score the crops.** Each crop is compared with local temperature and water against its growing window. Long-cycle crops such as cocoa are flagged as not comparable instead of being ranked poorly.
+4. **Plan the rotation.** A server-side constraint solver builds at least two valid options where they exist. If fewer valid plans exist, fewer are shown. Plans are never padded.
+5. **Add the evidence.** Forecast, satellite soil moisture, satellite rainfall and recorded prices sit beside the plan, each labelled with its source.
 
-### Enable real NASA SMAP and GPM
+## Why Agronex is different
 
-See **[`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md)**. This step needs you to authorize a Google Earth Engine project and set `Agronex_EE_PROJECT` in your PowerShell terminal. SMAP and GPM are honest about missing credentials, observations, quality flags and dates. **Do not upload your secrets to ChatGPT, Claude, or GitHub.**
+- **Evidence over guesses.** Three NASA datasets (POWER, SMAP, GPM IMERG) sit beside an Open-Meteo forecast and recorded MoFA prices. Every reading names its source and date.
+- **Language first.** Twi and Ewe, read-aloud, large text and high contrast are part of the core experience, not an afterthought.
+- **Rotation, not just a crop picker.** Most tools stop at "grow this". Agronex plans the season after next, because soil health is how a farm stays productive.
+- **Money-aware.** A crop that grows well but cannot sell helps no one, so plans sit beside recorded prices and an income scenario the farmer fills in.
+- **Honest by design.** It says "not available" instead of inventing a number. It never presents a 9 km satellite cell as a sensor in your field, and it never tells anyone to irrigate.
+- **No sign-up.** Anonymous by default. No passwords, no accounts.
 
-### Enable Ghana market data
+## The honest part
 
-See **[`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md)**. The Home dashboard can attempt the official MoFA CSV refresh, limited to once per week. If MoFA blocks automated retrieval, download the genuine CSV manually and run `tools/import_mofa_prices.py`. The importer will *reject* an unfamiliar source format rather than guess crop, market, units or prices.
+Agronex is a student prototype built for NASA Space Apps. It supports a farmer's judgment and does not replace it. It does not guarantee yield, market returns or irrigation need, and it does not diagnose disease.
 
-### Check integration statuses
+| Source | What it gives | What it is not |
+|---|---|---|
+| NASA POWER | Historical regional climate patterns | Current weather or soil measurements for a plot |
+| NASA SMAP | Quality-filtered regional surface soil moisture, about 9 km | A field sensor or root-zone data |
+| NASA GPM IMERG | Estimated regional rainfall, previous complete day | A rain gauge in your field |
+| Open-Meteo | Numerical forecasts and a modelled topsoil estimate | NASA satellite observations |
+| Ghana MoFA | Dated retail and wholesale price records | Today's price or a price forecast |
 
-While the backend is running: `http://127.0.0.1:8000/api/integration-status`.
+- Crop suitability scores use unvalidated prototype thresholds. They compare options and do not predict harvests.
+- Income figures use dated prices and numbers the farmer enters. They are scenarios, not forecasts.
+- Twi and Ewe are draft translations that native speakers have not reviewed. Missing phrases fall back to English, and safety-critical advice stays in English until reviewed.
+- SMAP and GPM need Google Earth Engine authentication. MoFA prices need a network refresh or a manual import.
 
-Relevant API endpoints:
+**Not yet claimed:** native-validated Twi and Ewe text and audio, push notifications, disease detection, verified Ghana crop yield ranges, price forecasting, crop-specific water-stress diagnosis, full perennial modelling, and a cloud-hosted multi-account service.
 
-- `GET /api/markets?crop=maize&market=Kumasi`
-- `POST /api/markets/refresh`
-- `GET /api/satellite?lat=6.6885&lon=-1.6244` (requires Earth Engine)
-- `GET /api/model-soil?lat=6.6885&lon=-1.6244` (Open-Meteo; regional model)
-- `POST /api/markets/gross-margin` (verified price + farmer assumptions)
-- `POST /api/rotation/finance` (saved plan + farmer assumptions)
-- All existing `/api/climate`, `/api/suitability`, `/api/farm-profile`, `/api/rotation` endpoints remain available.
+## Run it in five minutes
 
-### Saved data & privacy
+You need Python 3 and Node.js, plus internet for `npm install` and live data.
 
-SQLite `.sqlite3` files are created in `data/` when first used; the ZIP contains **no users' stored farms or profiles**. Copy your old `data/farm_profiles.sqlite3` and `data/mapped_farms.sqlite3` into the corresponding new `data/` directory **while both servers are stopped**, after backing them up. This is a demo with anonymous browser sessions, not accounts or secure long-term user storage.
+**Windows**
 
-The `.gitignore` excludes virtual environments, databases, downloaded private datasets, and Earth Engine credential files.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd web
+npm install
+npm run build
+cd ..
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
+```
 
-## Evidence and scientific integrity
+Open http://127.0.0.1:8000. The batch files `BUILD_REACT.bat` and `START_Agronex.bat` run the same steps.
 
-- NASA POWER: historical regional climate patterns, not current weather or plot soil measurements.
-- GPM IMERG: estimated regional rainfall, not a field rain gauge; daily coverage must be complete enough to show a total.
-- SMAP: quality-filtered regional *surface* moisture, not root-zone field irrigation data.
-- Open-Meteo: numerical weather forecast/model products, separate from NASA satellites.
-- MoFA: dated retail/wholesale market records; may be old and need local verification.
-- Income calculations: user-entered yield and costs, and dated verified market-price observation; not future profitability forecasts.
-- Crop suitability scores: **unvalidated prototype thresholds**. Long-cycle crops are flagged as requiring a separate model, not ranked as Poor just because they exceed a rainy-season window.
-- Farmer must choose between multiple constraint-checked rotations where available; the solver does not guarantee three distinct feasible options for every shortlist.
-
-## Handoff and official sources
-
-- [`docs/PROJECT_HANDOFF.md`](docs/PROJECT_HANDOFF.md): your full project design and priorities.
-- [`docs/NASA_RESOURCES.md`](docs/NASA_RESOURCES.md): challenge data links.
-- [`docs/DATA_CONNECTIONS.md`](docs/DATA_CONNECTIONS.md): previous integration research.
-- [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md): new NASA integration setup.
-- [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md): new Ghana market-price setup.
-
-**Priority before presenting to farmers:** Run `npm run build` on Windows, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.
-
-
-## Offline-first Twi and Ewe interface translations (demo)
-
-The farmer-facing React screens use **bundled local JSON messages** and a lightweight React context in `web/src/i18n.tsx`. This change makes navigation/buttons, the quick farm form, crop and planting-plan headings, and data labels update instantly after language selection. The `rainAmount`, `matchingCrops`, `selectedCrops`, and other templates insert *actual numeric values* without any translation API or paid billing. **No climate/rainfall/crop values change when language changes.**
-
-The English catalogue has 184 reusable message keys. Asante Twi and Ewe have extensive **draft** candidates (not reviewed). Ga has a small set of lexical/bilingual drafts from community-dictionary research; the other keys automatically fall back to English. The app does **not** claim 80% linguistic accuracy, complete translation, or native-speaker verification. Important agricultural advice, rotation cautions and provider error messages remain in their original English until reviewed. Khaya TTS works separately and requires its own key/connectivity.
-
-To review the phrases, open `web/src/locales/*.json`; keep placeholders (`{{amount}}`, `{{count}}`) unchanged. See `web/src/locales/README.md` and run `python tools/translation_audit.py`. Ga is intentionally hidden from the language picker. Sources for initial glossary research include [Twi agricultural words](https://www.learnentry.com/english-twi/vocabulary/agriculture-in-twi/), [SpeakGa community dictionary](https://speakga.org/ga-words), and [Ewe phrases](https://www.omniglot.com/language/phrases/ewe.php). These support only some terms, not every drafted sentence.
+**Linux and macOS**
 
 ```bash
-git pull origin main
-python tools/translation_audit.py
 ./Agronex.sh test
 ./Agronex.sh build
 ./Agronex.sh backend
 ```
 
-Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ewe and inspect Home, My Farms, Location, Crop selection, five-question Farm Profile, and Rotation Plan. The local phrase packs work without network connectivity after the app has loaded, but NASA/weather requests and Khaya speech still need internet; the complete npm build must be verified on your machine.
+**Tests**
 
-**Language availability:** Only English, Asante Twi and Ewe appear in the app. Ga was removed from the interface because its phrase pack was too incomplete for the demonstration. Earlier saved `ga` preferences are reset to the language-selection screen.
-
-## Farmer-friendly UI language and design
-
-The farmer-facing English copy uses plain, friendly questions and short instructions. No em dashes, inflated product claims or developer setup commentary are intended on farmer screens. Scientific limitations remain available next to the relevant result or under its details.
-
-Design conventions are recorded in [the Agronex design guide](docs/Agronex_DESIGN_GUIDE.md). It draws on the open-source [Taste Skill](https://github.com/Leonxlnx/taste-skill), but the updated wording and touch-target styling have already been applied directly to Agronex.
-
-The official third-party skill is optional for your **local coding agent**, not required to run this application. To install it after reviewing the project, use `bash tools/install_taste_skill.sh` with Node.js 22+. This executes the upstream `npx skills add` installer only after you confirm. It does not modify or improve the deployed app by itself.
-
-To verify after pulling:
 ```bash
-./Agronex.sh test
-./Agronex.sh build
+python -m pytest -q
+python tools/translation_audit.py
 ```
+
+<details>
+<summary><b>Turn on real NASA satellite data</b></summary>
+
+Authorize a Google Earth Engine project and set `Agronex_EE_PROJECT` in your terminal. See [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md). Never commit credentials. The `.gitignore` already excludes Earth Engine credential files, databases and virtual environments.
+</details>
+
+<details>
+<summary><b>Turn on Ghana market prices</b></summary>
+
+The dashboard can refresh the official MoFA CSV, limited to once a week. If MoFA blocks automated retrieval, download the CSV and run `tools/import_mofa_prices.py`. The importer rejects an unfamiliar format instead of guessing crops, markets, units or prices. See [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md).
+</details>
+
+<details>
+<summary><b>API reference</b></summary>
+
+Check status at `GET /api/integration-status`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/markets?crop=maize&market=Kumasi` | Recorded market prices |
+| `POST /api/markets/refresh` | Refresh MoFA data |
+| `GET /api/satellite?lat=6.6885&lon=-1.6244` | SMAP and GPM context (needs Earth Engine) |
+| `GET /api/model-soil?lat=6.6885&lon=-1.6244` | Modelled topsoil moisture |
+| `POST /api/markets/gross-margin` | Income scenario from a stored price and your numbers |
+| `POST /api/rotation/finance` | Compare saved plans with your assumptions |
+| `/api/climate`, `/api/suitability`, `/api/farm-profile`, `/api/rotation` | The five-stage workflow |
+</details>
+
+<details>
+<summary><b>Help translate</b></summary>
+
+Find the key in `web/src/locales/en.json`, add the same key to the Twi or Ewe file, keep placeholders such as `{{amount}}` and `{{count}}` unchanged, have a native speaker check it, then run `python tools/translation_audit.py`. The language packs are bundled, so switching language works without a connection once the app has loaded. See `web/src/locales/README.md`.
+</details>
+
+<details>
+<summary><b>Privacy and saved data</b></summary>
+
+Farms and profiles are tied to an anonymous browser session and stored in local SQLite files under `data/`. This is a demo, not secure long-term storage, and the repository ships with no user data. To move old data, back up `data/farm_profiles.sqlite3` and `data/mapped_farms.sqlite3`, stop both servers, then copy them into the new `data/` folder.
+</details>
+
+## Built with
+
+Python, FastAPI, SQLite and pytest on the backend. React, TypeScript, Vite, Tailwind CSS 4, Recharts and Leaflet on the frontend, as a Progressive Web App. Google Earth Engine for satellite processing, and Khaya AI for Twi and Ewe speech.
+
+## What comes next
+
+1. Native-speaker review of Twi and Ewe text and audio, starting with the warnings.
+2. Agronomist-validated crop thresholds, and a proper model for long-cycle crops such as cocoa.
+3. Rain and dry-spell alerts that reach the farmer first.
+
+## Acknowledgements
+
+NASA POWER (Langley Research Center), NASA SMAP, NASA GPM IMERG, Google Earth Engine, Open-Meteo, the Ghana Ministry of Food and Agriculture (SRID), Khaya AI, Leaflet, OpenStreetMap and Esri imagery tiles.
