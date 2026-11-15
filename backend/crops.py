@@ -14,6 +14,18 @@ CONFIG = json.loads((ROOT / "data" / "scoring.json").read_text(encoding="utf-8")
 
 CATEGORIES = {"cereals", "legumes", "roots and tubers", "vegetables", "cash and spices"}
 SOILS = {"unknown", "sandy", "loam", "clay"}
+# Long-lived crops cannot be evaluated with only one season's precipitation.
+# These categories are decision-support *scope* gates, not new crop thresholds.
+PERENNIAL_CROPS = {'cocoa', 'coffee-arabica', 'banana', 'plantain', 'pineapple', 'sugarcane'}
+REFERENCE_GUIDANCE = {
+ 'cocoa': ('Ghana COCOBOD and Ghana cocoa research describe an approximately 1,500–2,000 mm annual rainfall preference, with distribution and dry-season length important. This is NOT a plot-level suitability finding.',
+           'https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2020.00028/full'),
+ 'cassava': ('FAO reports that cassava generally prefers about 1,000–1,500 mm of well-distributed annual rain; drainage, cultivar and harvest period matter. One rainy season cannot judge its full cycle.',
+             'https://www.fao.org/4/y2413e/y2413e07.htm'),
+ 'maize': ('Ghana planting guidance is agro-ecological-zone and variety specific; regional monthly historical means cannot determine an exact planting day.',
+           'https://www.mofa.gov.gh/site/images/pdf/production_guides/GUIDE_TO_MAIZE_PRODUCTION.pdf'),
+}
+
 
 
 def validate_catalog():
@@ -176,6 +188,20 @@ def crop_season_score(crop, season, monthly, soil="unknown", irrigation=False):
         best["score"] = min(best["score"], 39)
         label = "Poor"
         notes.append("Monthly mean minimum temperatures flag possible frost exposure; this crop is not listed as frost-tolerant. Actual frosts require local verification.")
+    # An off-season crop or perennial is *not* evidence of unsuitable land.
+    # Do not emit a deceptive numerical rank for a duration we did not model.
+    long_cycle = crop['id'] in PERENNIAL_CROPS or cycle > len(days)
+    annual_rain = None
+    if len(monthly) == 12 and all(isinstance(row.get('PRECTOTCORR'), (int,float)) and
+                                   math.isfinite(row['PRECTOTCORR']) and row['PRECTOTCORR'] >= 0 for row in monthly):
+        annual_rain = round(sum(row['PRECTOTCORR'] for row in monthly),1)
+    guidance = REFERENCE_GUIDANCE.get(crop['id'])
+    if guidance:
+        notes.append(guidance[0])
+    if long_cycle:
+        notes.insert(0, 'Not ranked: the crop needs a longer assessment than this single detected rainy season. This does not mean the land is poor for the crop.')
+        if annual_rain is not None:
+            notes.append(f'Historical regional annual rain is about {annual_rain:.0f} mm; its distribution and plot conditions still need checking.')
     return {
         "id": crop["id"], "name": crop["name"], "category": crop["category"],
         "family": crop["family"], "cycle_days": cycle,
@@ -183,7 +209,12 @@ def crop_season_score(crop, season, monthly, soil="unknown", irrigation=False):
         "drought_tolerance": crop["drought_tolerance"],
         "preferred_soils": crop["preferred_soils"],
         "common_pests_diseases": crop["common_pests_diseases"],
-        "score": best["score"], "suitability": label,
+        "score": None if long_cycle else best["score"],
+        "suitability": "Needs longer assessment" if long_cycle else label,
+        "screening_status": "multi_season_not_ranked" if long_cycle else "preliminary_seasonal_match",
+        "reference_checked": bool(guidance), "reference_url": guidance[1] if guidance else None,
+        "historical_annual_rainfall_mm": annual_rain if long_cycle else None,
+        "model_limitations": ["No soil test", "No cultivar/seed variety", "Regional monthly averages, not a forecast"],
         "factors": {k: best[k] for k in ("temperature_fit", "rainfall_fit", "soil_fit", "cycle_fit")},
         "fits_season": best["fits_season"],
         "estimated_cycle_rainfall_mm": best["estimated_cycle_rainfall_mm"],
@@ -207,7 +238,8 @@ def build_report(climate_report, soil, irrigation):
     for season in detected:
         options = [crop_season_score(c, season, climate_report["monthly"], soil, irrigation)
                    for c in CATALOG["crops"]]
-        options.sort(key=lambda c: (-c["score"], c["name"]))
+        # Put unranked long-cycle candidates last, without inventing a zero score.
+        options.sort(key=lambda c: (c["score"] is None, -(c["score"] or 0), c["name"]))
         result.append({"id": season["id"], "label": season["label"],
                        "months": season["months"], "length_days": season["length_days"],
                        "start_name": season["start_name"], "end_name": season["end_name"],
@@ -220,4 +252,8 @@ def build_report(climate_report, soil, irrigation):
                         "inspired by FAO EcoCrop descriptors, not independently verified FAO crop records. "
                         "NASA monthly climate is regional-scale and does not measure field soil quality. "
                         "Rainfall during each crop cycle is estimated from monthly averages, not forecast. "
-                        "Confirm recommendations and exact sowing dates with an agricultural extension officer.")}
+                        "Long-cycle crops are not ranked by this short-season model. "
+                        "FAO/EcoCrop descriptors and selected Ghana crop guides are reference context only; "
+                        "our numerical thresholds for the 60 crops are NOT validated. "
+                        "Confirm planting choices, varieties, field drainage, and sowing dates with an agricultural extension officer.")}
+
