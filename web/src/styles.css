@@ -219,3 +219,27 @@ body{background:#f6f9f3;color:var(--farm-ink)}
 
 /* Keep the active farm visible and make switching easy on narrow phones. */
 .active-farm-banner{display:flex;align-items:center;gap:9px;padding:11px 15px;background:#ecf7ef;border:1px solid #d4e9db;border-radius:14px;margin-bottom:12px;color:#20513a;font-size:13px}.active-farm-banner button{margin-left:auto;border:0;background:#1f7547;color:white;padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer}.selected-farm-card{outline:2px solid #287b4b;background:#f2faf4!important}
+
+/* Taste-informed, farmer-first finishing pass. No new runtime dependencies. */
+:root{--cw-ink:#183c2c;--cw-green:#176840;--cw-ring:#168354;--cw-border:#e1eae3}
+.farmer-home,.farmer-profile,.farm-map-page,.stage-content{color:var(--cw-ink)}
+.farmer-hero,.farmer-feature-card,.farmer-action-card,.farmer-question,.crop-tile{box-shadow:0 5px 18px rgba(23,64,39,.055)}
+.farmer-hero{border-radius:24px}
+.farmer-feature-card,.farmer-action-card,.farmer-question,.crop-tile{border-color:var(--cw-border)}
+.farmer-question .choice,.crop-tile .select-crop,.farmer-quick-actions button,.farmer-shortcuts button,.language-main-choice,.language-preview,.cw-bottom-nav button{min-height:44px}
+.farmer-question .choice{transition:background-color .15s,border-color .15s,transform .15s}
+.farmer-question .choice:hover:not(:disabled){background:#eef8ef;border-color:#9bc9a7}
+.farmer-question .choice:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cw-ring);outline-offset:3px}
+.farmer-question-head h2,.section-header h2,.farmer-advice h2{line-height:1.2;letter-spacing:-.015em}
+.farmer-question .farmer-helper,.farmer-footnote,.farmer-expert p{line-height:1.65}
+.farmer-feature-card p,.farmer-hero p,.farmer-question p{max-width:65ch}
+@media(max-width:600px){
+ .farmer-hero{border-radius:20px}
+ .farmer-question,.farmer-feature-card,.farmer-action-card{border-radius:18px}
+ .farmer-form-footer .cw-btn{min-height:48px}
+ .farmer-question .choice{min-height:56px}
+}
+@media(prefers-reduced-motion:reduce){
+ .farmer-question .choice{transition:none!important;transform:none!important}
+}
