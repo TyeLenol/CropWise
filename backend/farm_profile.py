@@ -288,8 +288,14 @@ def validate(profile, context, final=False):
     return p
 
 
-def save(session_id, profile, finalize=False):
-    row=get(session_id)
+def save(session_id, profile, finalize=False, context=None):
+    try:
+        row=get(session_id)
+    except FarmProfileError:
+        if context:
+            rehydrate(session_id, context, profile, completed=finalize)
+            return get(session_id)
+        raise
     parsed=validate(profile,row['context'],final=finalize)
     # Reopening a completed farm must not invalidate its saved rotation plan.
     if parsed == row['farmProfile'] and bool(finalize) == row['completed']:
@@ -299,3 +305,36 @@ def save(session_id, profile, finalize=False):
         con.execute('UPDATE farm_profiles SET profile_json=?, completed=?, updated_at=? WHERE session_id=?',
                     (json.dumps(parsed),int(finalize),now,session_id))
     return get(session_id)
+
+
+def rehydrate(session_id, context, profile=None, completed=False):
+    """Reconstitutes a farm session in database from client-stored context and profile.
+    Ensures zero session loss on serverless cold starts or server restarts.
+    """
+    if not valid_session_id(session_id):
+        raise FarmProfileError('Invalid session ID.')
+    if not isinstance(context, dict) or 'location' not in context or 'selectedCrops' not in context:
+        raise FarmProfileError('Invalid farm context.')
+    parsed_profile = None
+    if profile:
+        try:
+            parsed_profile = validate(profile, context, final=bool(completed))
+        except FarmProfileError:
+            try:
+                parsed_profile = validate(profile, context, final=False)
+            except Exception:
+                parsed_profile = profile
+    now = datetime.now(timezone.utc).isoformat()
+    with db() as con:
+        con.execute(
+            '''INSERT INTO farm_profiles(session_id, context_json, profile_json, completed, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(session_id) DO UPDATE SET
+               context_json=excluded.context_json,
+               profile_json=COALESCE(excluded.profile_json, farm_profiles.profile_json),
+               completed=MAX(farm_profiles.completed, excluded.completed),
+               updated_at=excluded.updated_at''',
+            (session_id, json.dumps(context), json.dumps(parsed_profile) if parsed_profile else None, int(completed), now)
+        )
+    return get(session_id)
+

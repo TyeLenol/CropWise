@@ -5,6 +5,7 @@ import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'luc
 import type {RotationReport,RotationOption,FarmProfile,CatalogCrop} from '../types';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
+import {storeSavedRotation} from '../storage';
 
 const ICONS: Record<string, string> = {
   maize: '🌽',
@@ -65,7 +66,12 @@ export function RotationPage({
   onSavePlanAndGoHome?: () => void;
   isSavedPlan?: boolean;
 }) {
-  const [chosen, setChosen] = useState(() => localStorage.getItem('Agronex.chosen.strategy.' + sessionId) || '');
+  const [chosen, setChosen] = useState(() =>
+    localStorage.getItem('Agronex.chosen.strategy.' + sessionId) ||
+    localStorage.getItem('cropwise.chosen.strategy.' + sessionId) ||
+    localStorage.getItem('Agronex.chosen.strategy') ||
+    ''
+  );
   const [swapError, setSwapError] = useState('');
   const [busy, setBusy] = useState(false);
   const [moreSeasons, setMoreSeasons] = useState(false);
@@ -91,10 +97,12 @@ export function RotationPage({
         return;
       }
       if (result.option) {
-        onUpdate({
+        const updated = {
           ...report,
           options: report.options.map(o => (o.id === option.id ? result.option! : o))
-        });
+        };
+        storeSavedRotation(sessionId, updated);
+        onUpdate(updated);
       }
     } catch (err) {
       setSwapError((err as Error).message);
@@ -106,10 +114,14 @@ export function RotationPage({
   function choosePlan(id: string) {
     setChosen(id);
     localStorage.setItem('Agronex.chosen.strategy.' + sessionId, id);
+    localStorage.setItem('Agronex.chosen.strategy', id);
   }
 
   function savePlanAndGoHome() {
-    if (current) choosePlan(current.id);
+    if (current) {
+      choosePlan(current.id);
+      if (report) storeSavedRotation(sessionId, report);
+    }
     if (onSavePlanAndGoHome) onSavePlanAndGoHome();
   }
 

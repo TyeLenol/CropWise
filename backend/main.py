@@ -307,6 +307,19 @@ class FarmProfileRequest(BaseModel):
     sessionId: str
     farmProfile: dict
     finalize: bool = False
+    context: dict | None = None
+
+
+class RehydrateProfileRequest(BaseModel):
+    sessionId: str
+    context: dict
+    farmProfile: dict | None = None
+    completed: bool = False
+
+
+class RehydrateRotationRequest(BaseModel):
+    sessionId: str
+    report: dict
 
 
 @app.post('/api/farm-profile/context')
@@ -352,8 +365,24 @@ def get_farm_profile(session_id: str):
 @app.post('/api/farm-profile')
 def save_farm_profile(payload: FarmProfileRequest):
     try:
-        return farm_profile.save(payload.sessionId, payload.farmProfile, payload.finalize)
+        return farm_profile.save(payload.sessionId, payload.farmProfile, payload.finalize, context=payload.context)
     except farm_profile.FarmProfileError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.post('/api/farm-profile/rehydrate')
+def rehydrate_farm_profile(payload: RehydrateProfileRequest):
+    try:
+        return farm_profile.rehydrate(payload.sessionId, payload.context, payload.farmProfile, payload.completed)
+    except farm_profile.FarmProfileError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.post('/api/rotation/rehydrate')
+def rehydrate_rotation_plan(payload: RehydrateRotationRequest):
+    try:
+        return rotation.rehydrate_plan(payload.sessionId, payload.report)
+    except rotation.RotationError as exc:
         raise HTTPException(422, str(exc))
 
 # Stage 5: rotation planner. Existing Stage 1–4 routes and algorithms are unchanged.
@@ -362,6 +391,8 @@ from fastapi.responses import Response
 
 class RotationGenerateRequest(BaseModel):
     sessionId: str
+    context: dict | None = None
+    farmProfile: dict | None = None
 
 class RotationSwapRequest(BaseModel):
     sessionId: str
@@ -391,7 +422,7 @@ async def _rotation_sources(saved):
 @app.post('/api/rotation/generate')
 async def generate_rotation(payload: RotationGenerateRequest):
     try:
-        saved = rotation.ensure_complete(payload.sessionId)
+        saved = rotation.ensure_complete(payload.sessionId, context=payload.context, profile=payload.farmProfile)
         measured, scored = await _rotation_sources(saved)
         result = rotation.generate(saved, measured, scored)
         return rotation.store_plan(saved, result)

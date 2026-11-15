@@ -218,3 +218,20 @@ def test_no_valid_plan_provides_actionable_alternatives(case):
         assert opt['seasons'][0]['family'] != 'Poaceae'
 
 
+def test_rehydrate_rotation_plan(case):
+    save(case, profile())
+    plan = generate(case).json()
+    resp = client.post('/api/rotation/rehydrate', json={
+        'sessionId': case['id'],
+        'report': plan
+    })
+    assert resp.status_code == 200
+    assert resp.json()['sessionId'] == case['id']
+    # Check that GET /api/rotation returns the rehydrated plan
+    get_resp = client.get('/api/rotation', params={'session_id': case['id']})
+    assert get_resp.status_code == 200
+    assert len(get_resp.json()['options']) == len(plan['options'])
+
+
+
+

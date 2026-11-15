@@ -37,8 +37,14 @@ def _is_extended(c):
     return c['id'] in PERENNIALS or c['cycle_days'] > 240
 
 
-def ensure_complete(session_id):
-    saved = farm_profile.get(session_id)
+def ensure_complete(session_id, context=None, profile=None):
+    try:
+        saved = farm_profile.get(session_id)
+    except farm_profile.FarmProfileError:
+        if context:
+            saved = farm_profile.rehydrate(session_id, context, profile, completed=True)
+        else:
+            raise
     if not saved['completed'] or not saved['farmProfile']:
         raise RotationError('Finish and save your Farm Profile in Stage 4 first.')
     farm_profile.validate(saved['farmProfile'], saved['context'], final=True)
@@ -610,6 +616,21 @@ def store_plan(saved, report):
         db.execute('INSERT OR REPLACE INTO rotation_plans (session_id,profile_updated_at,report_json,updated_at) VALUES (?,?,?,?)',
                    (saved['sessionId'], saved['updatedAt'], json.dumps(report), datetime.now(timezone.utc).isoformat()))
     return report
+
+
+def rehydrate_plan(session_id, report):
+    if not isinstance(report, dict) or 'options' not in report:
+        raise RotationError('Invalid rotation report.')
+    now = datetime.now(timezone.utc).isoformat()
+    with _db() as db:
+        db.execute('''INSERT INTO rotation_plans (session_id, profile_updated_at, report_json, updated_at)
+                      VALUES (?, ?, ?, ?)
+                      ON CONFLICT(session_id) DO UPDATE SET
+                      report_json=excluded.report_json,
+                      updated_at=excluded.updated_at''',
+                   (session_id, report.get('generatedAt', now), json.dumps(report), now))
+    return report
+
 
 
 def get_plan(saved):

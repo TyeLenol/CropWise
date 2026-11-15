@@ -176,3 +176,54 @@ def test_no_anonymous_or_unverified_context(monkeypatch,tmp_path):
 def test_legacy_stage4_rotation_routes_are_still_not_used(created):
     assert client.post('/api/rotation',json={}).status_code==405
     assert client.post('/api/rotation-plan',json={}).status_code==404
+
+
+def test_rehydrate_restores_session_to_empty_db(monkeypatch, tmp_path):
+    monkeypatch.setattr(farm_profile, 'DB_PATH', tmp_path / 'rehydrate.sqlite3')
+    session = str(uuid4())
+    context = {
+        'location': {'latitude': 6.6885, 'longitude': -1.6244},
+        'selectedCrops': ['cowpea', 'maize'],
+        'seasons': SEASONS,
+        'climatePeriod': '2021–2025',
+        'climateSource': 'recent_five_years',
+    }
+    profile = base_profile()
+    resp = client.post('/api/farm-profile/rehydrate', json={
+        'sessionId': session,
+        'context': context,
+        'farmProfile': profile,
+        'completed': True
+    })
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data['sessionId'] == session
+    assert data['completed'] is True
+    assert data['context']['selectedCrops'] == ['cowpea', 'maize']
+    # Verify get now returns the restored profile
+    get_resp = client.get('/api/farm-profile', params={'session_id': session})
+    assert get_resp.status_code == 200
+    assert get_resp.json()['completed'] is True
+
+
+def test_save_auto_rehydrates_with_context_when_session_row_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(farm_profile, 'DB_PATH', tmp_path / 'autorehydrate.sqlite3')
+    session = str(uuid4())
+    context = {
+        'location': {'latitude': 6.6885, 'longitude': -1.6244},
+        'selectedCrops': ['cowpea', 'maize'],
+        'seasons': SEASONS,
+        'climatePeriod': '2021–2025',
+        'climateSource': 'recent_five_years',
+    }
+    # Direct save without pre-existing context call
+    resp = client.post('/api/farm-profile', json={
+        'sessionId': session,
+        'farmProfile': base_profile(),
+        'finalize': True,
+        'context': context
+    })
+    assert resp.status_code == 200
+    assert resp.json()['sessionId'] == session
+    assert resp.json()['completed'] is True
+

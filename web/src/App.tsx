@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Leaf,MapPin,House,Store,Settings,Volume2,VolumeX,Plus,X,Check,ChevronRight,Globe} from 'lucide-react';
 import {api,post,query} from './api';
-import {keys,read,store,sameLocation,startProfile} from './storage';
+import {keys,read,store,sameLocation,startProfile,getStorageItem,setStorageItem,storeSavedProfile,readSavedProfile,storeSavedRotation,readSavedRotation,isAlreadyOnboarded,isInitialFarmCompleted} from './storage';
 import type {Location,Climate,CropReport,CatalogCrop,FarmProfile,SavedProfile,RotationReport} from './types';
 import {LocationPage} from './pages/LocationPage';
 import {ClimatePage} from './pages/ClimatePage';
@@ -54,16 +54,14 @@ if (typeof window !== 'undefined' && (window.location.search.includes('reset') |
 }
 
 export default function App(){
-  const isReallyFinalized=()=>{
-    return localStorage.getItem('Agronex.farm.finalized')==='true'&&!!localStorage.getItem(keys.session);
-  };
+  const isReallyFinalized=()=>isInitialFarmCompleted();
 
   const [language,setLanguage]=useState<LanguageChoice|null>(()=>{
-    const value=localStorage.getItem('Agronex.language');
+    const value=getStorageItem(keys.language);
     return ['en','tw','ee'].includes(value||'')?value as LanguageChoice:null;
   });
-  const [onboarded,setOnboarded]=useState(()=>localStorage.getItem('Agronex.onboarded')==='true'&&isReallyFinalized());
-  const [initialFarmComplete,setInitialFarmComplete]=useState(()=>isReallyFinalized());
+  const [onboarded,setOnboarded]=useState(()=>isAlreadyOnboarded());
+  const [initialFarmComplete,setInitialFarmComplete]=useState(()=>isInitialFarmCompleted());
   const [addingFarm,setAddingFarm]=useState(false);
   const [menu,setMenu]=useState(false);
   const [setupFarmName,setSetupFarmName]=useState('');
@@ -72,16 +70,16 @@ export default function App(){
   const [farmsList,setFarmsList]=useState<MappedFarm[]>([]);
 
   const tr=(key:string,vars:Record<string,string|number>={})=>text(key,language||'en',vars);
-  const [largeText,setLargeText]=useState(()=>localStorage.getItem('Agronex.large-text')==='true');
-  const [contrast,setContrast]=useState(()=>localStorage.getItem('Agronex.high-contrast')==='true');
-  const [reduceMotion,setReduceMotion]=useState(()=>localStorage.getItem('Agronex.reduce-motion')==='true');
+  const [largeText,setLargeText]=useState(()=>getStorageItem('Agronex.large-text')==='true');
+  const [contrast,setContrast]=useState(()=>getStorageItem('Agronex.high-contrast')==='true');
+  const [reduceMotion,setReduceMotion]=useState(()=>getStorageItem('Agronex.reduce-motion')==='true');
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [voice,setVoice]=useState<'male_low'|'male_high'|'female'>(()=>{
-    const v=localStorage.getItem('Agronex.voice');
+    const v=getStorageItem('Agronex.voice');
     return v==='female'||v==='male_high'?v:'male_low';
   });
   const [speechSpeed,setSpeechSpeed]=useState<number>(()=>{
-    const v=Number(localStorage.getItem('Agronex.speech-speed'));
+    const v=Number(getStorageItem('Agronex.speech-speed'));
     return [0.7,0.82,1].includes(v)?v:0.82;
   });
   const [speaking,setSpeaking]=useState(false);
@@ -89,14 +87,18 @@ export default function App(){
   const [translationState,setTranslationState]=useState<TranslationState>('english');
 
   const [view,setView]=useState<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>(()=>{
-    if(!isReallyFinalized())return 'wizard';
-    return read<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>('Agronex.react.view','home');
+    if(!isInitialFarmCompleted())return 'wizard';
+    return read<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>(keys.view,'home');
   });
 
-  const changeLanguage=(v:LanguageChoice)=>{localStorage.setItem('Agronex.language',v);setLanguage(v);};
-  const toggleLargeText=()=>setLargeText(v=>{localStorage.setItem('Agronex.large-text',String(!v));return !v;});
-  const toggleContrast=()=>setContrast(v=>{localStorage.setItem('Agronex.high-contrast',String(!v));return !v;});
-  const toggleReduceMotion=()=>setReduceMotion(v=>{localStorage.setItem('Agronex.reduce-motion',String(!v));return !v;});
+  useEffect(()=>{
+    store(keys.view,view);
+  },[view]);
+
+  const changeLanguage=(v:LanguageChoice)=>{setStorageItem('Agronex.language',v);setLanguage(v);};
+  const toggleLargeText=()=>setLargeText(v=>{setStorageItem('Agronex.large-text',String(!v));return !v;});
+  const toggleContrast=()=>setContrast(v=>{setStorageItem('Agronex.high-contrast',String(!v));return !v;});
+  const toggleReduceMotion=()=>setReduceMotion(v=>{setStorageItem('Agronex.reduce-motion',String(!v));return !v;});
 
   useEffect(() => {
     document.documentElement.classList.toggle('cw-high-contrast', contrast);
@@ -104,24 +106,62 @@ export default function App(){
     document.documentElement.classList.toggle('cw-reduce-motion', reduceMotion);
   }, [contrast, largeText, reduceMotion]);
 
-  const [step,setStep]=useState(()=>isReallyFinalized()?Math.max(1,Math.min(5,Number(read(keys.step,1))||1)):1);
+  const [step,setStep]=useState(()=>{
+    const s=Number(read(keys.step,1));
+    return Math.max(1,Math.min(5,s||1));
+  });
+
+  const [sessionId,setSessionId]=useState(()=>getStorageItem(keys.session)||'');
+  const cachedInitialProfile=readSavedProfile(getStorageItem(keys.session));
+  const cachedInitialRotation=readSavedRotation(getStorageItem(keys.session));
+
   const [location,setLocation]=useState<Location|null>(()=>{
     const loc=read<Location|null>(keys.location,legacySession<Location|null>('Agronex.stage1.location',null));
-    return loc||null;
+    if(loc)return loc;
+    if(cachedInitialProfile?.context?.location){
+      return {...cachedInitialProfile.context.location,label:null,source:'saved farm'};
+    }
+    return null;
   });
   const [climate,setClimate]=useState<Climate|null>(null),[climateBusy,setClimateBusy]=useState(false),[climateError,setClimateError]=useState('');
   const [cropReport,setCropReport]=useState<CropReport|null>(null),[cropBusy,setCropBusy]=useState(false),[cropError,setCropError]=useState('');
-  const [soil,setSoil]=useState<string>(()=>read<string>('Agronex.react.soil','unknown')),[irrigation,setIrrigation]=useState<boolean>(()=>read<boolean>('Agronex.react.irrigation',false));
-  const [selected,setSelected]=useState<string[]>(()=>read<string[]>(keys.selected,legacySession<string[]>('Agronex.stage3.shortlist',[])));
-  const [catalog,setCatalog]=useState<CatalogCrop[]>([]);
-  const [sessionId,setSessionId]=useState(()=>localStorage.getItem(keys.session)||'');
-  const [activeFarmId,setActiveFarmId]=useState<string|null>(()=>localStorage.getItem(ACTIVE_FARM_KEY));
-  const [activeFarmName,setActiveFarmName]=useState<string>(()=>localStorage.getItem(ACTIVE_FARM_KEY+'.name')||'Farm A');
-  const [saved,setSaved]=useState<SavedProfile|null>(null),[profile,setProfile]=useState<FarmProfile|null>(null),[farmScreen,setFarmScreen]=useState(()=>read(keys.screen,0));
-  const [farmBusy,setFarmBusy]=useState(false),[farmError,setFarmError]=useState(''),[saveLabel,setSaveLabel]=useState('Ready');
-  const [rotation,setRotation]=useState<RotationReport|null>(null),[planBusy,setPlanBusy]=useState(false),[planError,setPlanError]=useState('');
 
-  const profileReady=!!saved?.completed,requestToken=useRef(0),skipAutoSave=useRef(true);
+  const [soil,setSoil]=useState<string>(()=>{
+    const s=read<string>(keys.soil,'');
+    if(s&&s!=='unknown')return s;
+    return cachedInitialProfile?.farmProfile?.soil?.type||'unknown';
+  });
+  const [irrigation,setIrrigation]=useState<boolean>(()=>{
+    const i=read<boolean|null>(keys.irrigation,null);
+    if(i!==null)return i;
+    return cachedInitialProfile?.farmProfile?.water==='some_irrigation'||cachedInitialProfile?.farmProfile?.water==='full_irrigation';
+  });
+
+  const [selected,setSelected]=useState<string[]>(()=>{
+    const sel=read<string[]>(keys.selected,legacySession<string[]>('Agronex.stage3.shortlist',[]));
+    if(sel&&sel.length>0)return sel;
+    if(cachedInitialProfile?.context?.selectedCrops?.length){
+      return cachedInitialProfile.context.selectedCrops;
+    }
+    return [];
+  });
+
+  const [catalog,setCatalog]=useState<CatalogCrop[]>([]);
+  const [activeFarmId,setActiveFarmId]=useState<string|null>(()=>getStorageItem(ACTIVE_FARM_KEY));
+  const [activeFarmName,setActiveFarmName]=useState<string>(()=>getStorageItem(ACTIVE_FARM_KEY+'.name')||'Farm A');
+  const [saved,setSaved]=useState<SavedProfile|null>(()=>cachedInitialProfile);
+  const [profile,setProfile]=useState<FarmProfile|null>(()=>{
+    if(cachedInitialProfile?.farmProfile)return cachedInitialProfile.farmProfile;
+    const draft=read<{sessionId:string;profile:FarmProfile}|null>(keys.draft,null);
+    if(draft?.profile)return draft.profile;
+    return null;
+  });
+  const [farmScreen,setFarmScreen]=useState(()=>read(keys.screen,0));
+  const [farmBusy,setFarmBusy]=useState(false),[farmError,setFarmError]=useState(''),[saveLabel,setSaveLabel]=useState(cachedInitialProfile?'Answers restored':'Ready');
+  const [rotation,setRotation]=useState<RotationReport|null>(()=>cachedInitialRotation);
+  const [planBusy,setPlanBusy]=useState(false),[planError,setPlanError]=useState('');
+
+  const profileReady=!!saved?.completed||!!cachedInitialProfile?.completed,requestToken=useRef(0),skipAutoSave=useRef(true);
   const draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const pendingDraft=useRef<Promise<SavedProfile>|null>(null);
 
@@ -212,7 +252,7 @@ export default function App(){
 
   const resetLocalData=(skipConfirm=false)=>{
     if(!skipConfirm && !window.confirm('Reset all saved farms, plans and local preferences on this device? This cannot be undone.'))return;
-    Object.keys(localStorage).filter(k=>k.startsWith('Agronex.')).forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>k.startsWith('Agronex.')||k.startsWith('cropwise.')).forEach(k=>localStorage.removeItem(k));
     window.location.reload();
   };
 
@@ -248,25 +288,47 @@ export default function App(){
 
   const saveProfile=useCallback(async(p:FarmProfile,finalize:boolean,id=sessionId)=>{
     if(!id)throw new Error('Select your crops to start the farm profile.');
-    return post<SavedProfile>('/api/farm-profile',{sessionId:id,farmProfile:p,finalize});
-  },[sessionId]);
+    const res=await post<SavedProfile>('/api/farm-profile',{
+      sessionId:id,
+      farmProfile:p,
+      finalize,
+      context:saved?.context||readSavedProfile(id)?.context
+    });
+    storeSavedProfile(id,res);
+    return res;
+  },[sessionId,saved]);
 
   useEffect(()=>{
     if(!profile||!sessionId)return;
     if(skipAutoSave.current){skipAutoSave.current=false;return;}
     store(keys.draft,{sessionId,profile});
+    const currentContext=saved?.context||readSavedProfile(sessionId)?.context;
+    if(currentContext){
+      storeSavedProfile(sessionId,{
+        sessionId,
+        context:currentContext,
+        farmProfile:profile,
+        completed:false,
+        updatedAt:new Date().toISOString()
+      });
+    }
     setSaveLabel('Saving…');
     const timer=setTimeout(()=>{
       const operation=saveProfile(profile,false);
       pendingDraft.current=operation;
-      operation.then(r=>{setSaved(r);setSaveLabel('Saved');setFarmError('');}).catch(e=>{
+      operation.then(r=>{
+        setSaved(r);
+        storeSavedProfile(sessionId,r);
+        setSaveLabel('Saved');
+        setFarmError('');
+      }).catch(e=>{
         setSaveLabel('Saved on device');
         setFarmError(`Could not save to the server: ${errorText(e)}.`);
       }).finally(()=>{if(pendingDraft.current===operation)pendingDraft.current=null;});
     },650);
     draftTimer.current=timer;
     return()=>{clearTimeout(timer);if(draftTimer.current===timer)draftTimer.current=null;};
-  },[profile,sessionId,saveProfile]);
+  },[profile,sessionId,saved,saveProfile]);
 
   const updateProfile=(p:FarmProfile)=>{
     skipAutoSave.current=false;
@@ -276,9 +338,11 @@ export default function App(){
   };
 
   async function restoreFarm(id:string){
+    const localProfile=readSavedProfile(id);
     try{
       const r=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);
       setSaved(r);setSessionId(id);setSaveLabel('Answers restored');
+      storeSavedProfile(id,r);
       if(!location){
         const l:Location={...r.context.location,label:null,source:'saved farm'};
         setLocation(l);store(keys.location,l);
@@ -289,6 +353,24 @@ export default function App(){
       setProfile(r.completed?r.farmProfile||startProfile(r.context.selectedCrops,nextSeason(r.context.seasons)):draft?.sessionId===id?draft.profile:r.farmProfile||startProfile(r.context.selectedCrops,nextSeason(r.context.seasons)));
       return r;
     }catch{
+      if(localProfile){
+        setSaved(localProfile);setSessionId(id);setSaveLabel('Answers restored');
+        if(!location){
+          const l:Location={...localProfile.context.location,label:null,source:'saved farm'};
+          setLocation(l);store(keys.location,l);
+        }
+        setSelected(localProfile.context.selectedCrops);
+        let draft=read<{sessionId:string;profile:FarmProfile}|null>(keys.draft,null);
+        skipAutoSave.current=true;
+        setProfile(localProfile.completed?localProfile.farmProfile||startProfile(localProfile.context.selectedCrops,nextSeason(localProfile.context.seasons)):draft?.sessionId===id?draft.profile:localProfile.farmProfile||startProfile(localProfile.context.selectedCrops,nextSeason(localProfile.context.seasons)));
+        void post<SavedProfile>('/api/farm-profile/rehydrate',{
+          sessionId:id,
+          context:localProfile.context,
+          farmProfile:localProfile.farmProfile,
+          completed:localProfile.completed
+        }).catch(()=>{});
+        return localProfile;
+      }
       setSaveLabel('Could not restore saved session');
       return null;
     }
@@ -311,17 +393,43 @@ export default function App(){
     try{
       record=await api<SavedProfile>(`/api/farm-profile?session_id=${query(f.plannerSessionId)}`);
       setSaved(record);setSelected(record.context.selectedCrops);
+      storeSavedProfile(f.plannerSessionId,record);
       skipAutoSave.current=true;
       setProfile(record.farmProfile||startProfile(record.context.selectedCrops,nextSeason(record.context.seasons)));
       const farmSoil=record.farmProfile?.soil?.type;
       setSoil(farmSoil||'unknown');setIrrigation(record.farmProfile?.water==='some_irrigation'||record.farmProfile?.water==='full_irrigation');
       setSaveLabel(record.completed?'Plan saved for this farm':'Draft restored for this farm');
       if(record.completed){
-        try{const storedPlan=await api<RotationReport>(`/api/rotation?session_id=${query(f.plannerSessionId)}`);setRotation(storedPlan);}
-        catch{/* Plan recalculation needed */}
+        try{
+          const storedPlan=await api<RotationReport>(`/api/rotation?session_id=${query(f.plannerSessionId)}`);
+          setRotation(storedPlan);
+          storeSavedRotation(f.plannerSessionId,storedPlan);
+        }catch{
+          const localRot=readSavedRotation(f.plannerSessionId);
+          if(localRot)setRotation(localRot);
+        }
       }
     }catch(e){
-      if(!(e instanceof Error && 'status' in e && (e as Error & {status?:number}).status===404)){
+      const localProfile=readSavedProfile(f.plannerSessionId);
+      if(localProfile){
+        record=localProfile;
+        setSaved(localProfile);
+        setSelected(localProfile.context.selectedCrops);
+        skipAutoSave.current=true;
+        setProfile(localProfile.farmProfile||startProfile(localProfile.context.selectedCrops,nextSeason(localProfile.context.seasons)));
+        const farmSoil=localProfile.farmProfile?.soil?.type;
+        setSoil(farmSoil||'unknown');
+        setIrrigation(localProfile.farmProfile?.water==='some_irrigation'||localProfile.farmProfile?.water==='full_irrigation');
+        setSaveLabel(localProfile.completed?'Plan saved for this farm':'Draft restored from device storage');
+        const localRot=readSavedRotation(f.plannerSessionId);
+        if(localRot)setRotation(localRot);
+        void post<SavedProfile>('/api/farm-profile/rehydrate',{
+          sessionId:f.plannerSessionId,
+          context:localProfile.context,
+          farmProfile:localProfile.farmProfile,
+          completed:localProfile.completed
+        }).catch(()=>{});
+      }else if(!(e instanceof Error && 'status' in e && (e as Error & {status?:number}).status===404)){
         setFarmError(`Farm details could not be restored: ${errorText(e)}`);
       }else setSaveLabel('Start a plan for this farm');
     }
@@ -422,24 +530,43 @@ export default function App(){
 
   // Startup: restore active farm if returning user
   useEffect(()=>{
-    const id=localStorage.getItem(keys.session);
+    const id=getStorageItem(keys.session);
     if(id){
       void restoreFarm(id).then(r=>{
-        if(r?.completed){
+        const isComplete=Boolean(r?.completed||isInitialFarmCompleted());
+        if(isComplete){
           setInitialFarmComplete(true);
-          localStorage.setItem('Agronex.initial-farm.completed','true');
-          void api<RotationReport>(`/api/rotation?session_id=${query(id)}`).then(setRotation).catch(()=>{});
-        }else{
-          setInitialFarmComplete(false);
-          localStorage.removeItem('Agronex.initial-farm.completed');
+          setStorageItem('Agronex.initial-farm.completed','true');
+          const localRot=readSavedRotation(id);
+          if(localRot){
+            setRotation(localRot);
+            void post('/api/rotation/rehydrate',{sessionId:id,report:localRot}).catch(()=>{});
+          }else{
+            void api<RotationReport>(`/api/rotation?session_id=${query(id)}`).then(plan=>{
+              setRotation(plan);
+              storeSavedRotation(id,plan);
+            }).catch(()=>{});
+          }
         }
-        if(!r&&step>3)go(3);
-        else if(r&&step===5){void openPlan(id);}
-        else if(r&&step===2){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchClimate(l);}
-        else if(r&&step===3){const l:Location={...r.context.location,label:location?.label||null,source:'restored farm'};void fetchCrops(l,soil,irrigation);}
+        if(!r&&!cachedInitialProfile&&step>3)go(3);
+        else if(step===5){void openPlan(id);}
+        else if((r||cachedInitialProfile)&&step===2){
+          const locContext=r?.context?.location||cachedInitialProfile?.context?.location;
+          if(locContext){
+            const l:Location={...locContext,label:location?.label||null,source:'restored farm'};
+            void fetchClimate(l);
+          }
+        }
+        else if((r||cachedInitialProfile)&&step===3){
+          const locContext=r?.context?.location||cachedInitialProfile?.context?.location;
+          if(locContext){
+            const l:Location={...locContext,label:location?.label||null,source:'restored farm'};
+            void fetchCrops(l,soil,irrigation);
+          }
+        }
       });
     }else if(step>=4){
-      if(view==='wizard')go(1);
+      if(!isInitialFarmCompleted()&&view==='wizard')go(1);
     }else if(step===2&&location){
       void fetchClimate(location);
     }else if(step===3&&location){
@@ -453,10 +580,12 @@ export default function App(){
     setFarmBusy(true);setFarmError('');
     try{
       let id=sessionId;let r:SavedProfile|null=null;
-      const selectionMatches=saved?.context?.selectedCrops&&[...selected].sort().join('|')===[...saved.context.selectedCrops].sort().join('|');
-      if(!id||!saved||!sameLocation(saved?.context.location||null,location)||!selectionMatches){
+      const cachedProf=readSavedProfile(id);
+      const activeSaved=saved||cachedProf;
+      const selectionMatches=activeSaved?.context?.selectedCrops&&[...selected].sort().join('|')===[...activeSaved.context.selectedCrops].sort().join('|');
+      if(!id||!activeSaved||!sameLocation(activeSaved?.context.location||null,location)||!selectionMatches){
         const previousId=id;
-        id=activeFarmId && !saved && id ? id : crypto.randomUUID();
+        id=activeFarmId && !activeSaved && id ? id : crypto.randomUUID();
         skipAutoSave.current=true;
         const created=await post<SavedProfile>('/api/farm-profile/context',{sessionId:id,latitude:location.latitude,longitude:location.longitude,selectedCrops:selected});
         if(activeFarmId && id!==previousId){
@@ -465,9 +594,12 @@ export default function App(){
           await api(`/api/mapped-farms/${query(activeFarmId)}/planner`,{method:'PATCH',headers:{'X-Agronex-Session':token},body:JSON.stringify({plannerSessionId:id})});
         }
         r=created;setSaved(created);setSessionId(id);localStorage.setItem(keys.session,id);
+        storeSavedProfile(id,created);
         setProfile(startProfile(selected,nextSeason(created.context.seasons)));setFarmScreen(0);
         localStorage.removeItem(keys.draft);
-      }else if(!profile)r=await restoreFarm(id);
+      }else if(!profile){
+        r=await restoreFarm(id);
+      }
       if((r||saved||profile)&&id)go(4);
     }catch(e){setFarmError(errorText(e));}finally{setFarmBusy(false);}
   }
@@ -480,6 +612,10 @@ export default function App(){
       if(pendingDraft.current)await pendingDraft.current.catch(()=>{});
       const r=await saveProfile(profile,true);
       skipAutoSave.current=true;setProfile(r.farmProfile);setSaved(r);setSaveLabel('Finalized');
+      storeSavedProfile(sessionId,r);
+      localStorage.setItem('Agronex.farm.finalized','true');
+      localStorage.setItem('Agronex.initial-farm.completed','true');
+      setInitialFarmComplete(true);
       localStorage.removeItem(keys.draft);
       await openPlan(sessionId);
     }catch(e){setFarmError(errorText(e));}finally{setFarmBusy(false);}
@@ -490,8 +626,11 @@ export default function App(){
     setSaveLabel('Saving…');
     try{
       const r=await saveProfile(profile,!!saved?.completed);
-      setSaved(r);setSaveLabel('Saved');setFarmError('');
+      setSaved(r);storeSavedProfile(sessionId,r);setSaveLabel('Saved');setFarmError('');
     }catch(e){
+      if(sessionId&&saved?.context){
+        storeSavedProfile(sessionId,{...saved,farmProfile:profile,updatedAt:new Date().toISOString()});
+      }
       setFarmError(errorText(e));setSaveLabel('Saved on device');
     }
   }
@@ -499,37 +638,81 @@ export default function App(){
   async function openPlan(id=sessionId){
     if(!id){setPlanError('Finish Stage 4 first.');return;}
     go(5);setPlanBusy(true);setPlanError('');
+    const localProfile=readSavedProfile(id);
+    const localRotation=readSavedRotation(id);
+    if(localRotation){
+      setRotation(localRotation);
+    }
     try{
-      const savedProfile=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);
+      let savedProfile:SavedProfile|null=saved&&saved.sessionId===id?saved:null;
+      if(!savedProfile){
+        try{
+          savedProfile=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);
+          storeSavedProfile(id,savedProfile);
+        }catch(profileErr){
+          if(localProfile){
+            savedProfile=localProfile;
+            void post<SavedProfile>('/api/farm-profile/rehydrate',{
+              sessionId:id,
+              context:localProfile.context,
+              farmProfile:localProfile.farmProfile,
+              completed:localProfile.completed
+            }).catch(()=>{});
+          }else{
+            throw profileErr;
+          }
+        }
+      }
       if(!savedProfile.completed)throw new Error('Finish and save Farm Profile before opening Stage 5.');
-      setSaved(savedProfile);skipAutoSave.current=true;setProfile(savedProfile.farmProfile);
+      setSaved(savedProfile);skipAutoSave.current=true;
+      if(savedProfile.farmProfile)setProfile(savedProfile.farmProfile);
       try{
         const r=await api<RotationReport>(`/api/rotation?session_id=${query(id)}`);
         setRotation(r);
-        const hasChosen=!!localStorage.getItem('Agronex.chosen.strategy.'+id);
-        if(hasChosen){
+        storeSavedRotation(id,r);
+        setInitialFarmComplete(true);
+        localStorage.setItem('Agronex.initial-farm.completed','true');
+      }catch(e){
+        if(localRotation){
+          setRotation(localRotation);
           setInitialFarmComplete(true);
           localStorage.setItem('Agronex.initial-farm.completed','true');
-        }
-      }catch(e){
-        if(!errorText(e).includes('No current saved rotation plan'))throw e;
-        const r=await post<RotationReport>('/api/rotation/generate',{sessionId:id});
-        setRotation(r);
-        const hasChosen=!!localStorage.getItem('Agronex.chosen.strategy.'+id);
-        if(hasChosen){
+          void post('/api/rotation/rehydrate',{sessionId:id,report:localRotation}).catch(()=>{});
+        }else{
+          const r=await post<RotationReport>('/api/rotation/generate',{
+            sessionId:id,
+            context:savedProfile.context,
+            farmProfile:savedProfile.farmProfile
+          });
+          setRotation(r);
+          storeSavedRotation(id,r);
           setInitialFarmComplete(true);
           localStorage.setItem('Agronex.initial-farm.completed','true');
         }
       }
-    }catch(e){setPlanError(errorText(e));setRotation(null);}finally{setPlanBusy(false);}
+    }catch(e){
+      if(localRotation){
+        setRotation(localRotation);
+        setInitialFarmComplete(true);
+      }else{
+        setPlanError(errorText(e));
+        setRotation(null);
+      }
+    }finally{setPlanBusy(false);}
   }
 
   async function regenerate(){
     if(!sessionId)return;
     setPlanBusy(true);setPlanError('');
     try{
-      const r=await post<RotationReport>('/api/rotation/generate',{sessionId});
+      const currentProfile=saved||readSavedProfile(sessionId);
+      const r=await post<RotationReport>('/api/rotation/generate',{
+        sessionId,
+        context:currentProfile?.context,
+        farmProfile:currentProfile?.farmProfile
+      });
       setRotation(r);
+      storeSavedRotation(sessionId,r);
     }catch(e){setPlanError(errorText(e));}finally{setPlanBusy(false);}
   }
 
@@ -539,10 +722,11 @@ export default function App(){
     if(target===3){if(!location){go(1);return;}await openCrops();return;}
     if(target===4){if(saved?.context&&sessionId){go(4);return;}await openFarm();return;}
     if(target===5){
-      if(!profileReady){
+      const hasCompletedProfile=profileReady||Boolean(readSavedProfile(sessionId)?.completed);
+      if(!hasCompletedProfile){
         if(!location){go(1);return;}
         if(selected.length<2){await openCrops();setCropError('Choose at least two crops to compare planting plans.');return;}
-        if(!saved){await openFarm();return;}
+        if(!saved&&!readSavedProfile(sessionId)){await openFarm();return;}
         setFarmError('Save your completed Farm Profile before continuing.');
         go(4);return;
       }
@@ -878,9 +1062,15 @@ export default function App(){
                           localStorage.setItem('Agronex.farm.finalized', 'true');
                           localStorage.setItem('Agronex.initial-farm.completed', 'true');
                           setInitialFarmComplete(true);
+                          if (rotation && sessionId) {
+                            storeSavedRotation(sessionId, rotation);
+                          }
+                          if (saved && sessionId) {
+                            storeSavedProfile(sessionId, saved);
+                          }
                           goHome();
                         }}
-                        isSavedPlan={initialFarmComplete && localStorage.getItem('Agronex.farm.finalized') === 'true'}
+                        isSavedPlan={initialFarmComplete && (localStorage.getItem('Agronex.farm.finalized') === 'true' || localStorage.getItem('cropwise.farm.finalized') === 'true')}
                       />
                     )}
                   </div>
