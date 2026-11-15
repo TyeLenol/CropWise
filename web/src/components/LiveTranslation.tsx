@@ -2,7 +2,9 @@ import {useEffect} from 'react';
 import {api,post} from '../api';
 import type {LanguageChoice} from './LanguageGate';
 
-export type TranslationState='english'|'checking'|'translating'|'ready'|'setup'|'error';
+export type TranslationState='english'|'checking'|'translating'|'ready'|'setup'|'error'|'demo';
+// Stable zero-API demo mode. Disable only after local translations are reviewed.
+export const SAFE_DEMO_MODE = true;
 type BatchReply={translations:Record<string,string>;language:string;machineTranslated:boolean};
 type BackendStatus={configured:boolean};
 type TextTrack={source:string;translation:string;language:string};
@@ -35,6 +37,7 @@ function preservedNumbers(source:string,translated:string){
  */
 export function LiveTranslation({language,onState}:{language:LanguageChoice;onState:(v:TranslationState)=>void}){
  useEffect(()=>{
+  if(SAFE_DEMO_MODE){onState(language==='en'?'english':'demo');return;}
   const root=document.querySelector('.cw-app');if(!root){onState('error');return;}
   const textTracks=new WeakMap<Text,TextTrack>();
   const attrTracks=new WeakMap<Element,Record<string,AttrTrack>>();
