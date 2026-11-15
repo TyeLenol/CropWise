@@ -40,9 +40,30 @@ def _db():
     columns = {row[1] for row in conn.execute('PRAGMA table_info(mapped_farms)')}
     if 'planner_session_id' not in columns:
         conn.execute('ALTER TABLE mapped_farms ADD COLUMN planner_session_id TEXT')
+    if 'latitude' not in columns:
+        conn.execute('ALTER TABLE mapped_farms ADD COLUMN latitude REAL')
+    if 'longitude' not in columns:
+        conn.execute('ALTER TABLE mapped_farms ADD COLUMN longitude REAL')
+    if 'has_boundary' not in columns:
+        conn.execute('ALTER TABLE mapped_farms ADD COLUMN has_boundary INTEGER NOT NULL DEFAULT 1')
     old = conn.execute("SELECT id FROM mapped_farms WHERE planner_session_id IS NULL OR planner_session_id = ''").fetchall()
     for (farm_id,) in old:
         conn.execute('UPDATE mapped_farms SET planner_session_id=? WHERE id=?', (str(uuid.uuid4()),farm_id))
+    # Polygon farms predate point-location farms. Give every existing boundary
+    # a durable centroid so weather and farm switching work without guessing.
+    missing_locations = conn.execute('SELECT id, coordinates FROM mapped_farms WHERE latitude IS NULL OR longitude IS NULL').fetchall()
+    for farm_id, raw_coordinates in missing_locations:
+        try:
+            points = json.loads(raw_coordinates)
+            if not isinstance(points, list) or not points:
+                continue
+            lon = sum(point[0] for point in points) / len(points)
+            lat = sum(point[1] for point in points) / len(points)
+            conn.execute('UPDATE mapped_farms SET latitude=?, longitude=?, has_boundary=1 WHERE id=?', (lat, lon, farm_id))
+        except (TypeError, ValueError, IndexError):
+            # Existing corrupt geometry remains unavailable instead of being
+            # assigned an invented location.
+            continue
     conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS mapped_farms_planner ON mapped_farms(planner_session_id)')
     conn.commit()
     return conn
@@ -91,7 +112,7 @@ def polygon_hectares(points: list[list[float]]) -> float:
 
 
 def _farm_public(row):
-    farm_id, name, coordinates, hectares, planner_id = row
+    farm_id, name, coordinates, hectares, planner_id, latitude, longitude, has_boundary = row
     status, last_crop = 'not_started', None
     try:
         record = farm_profile.get(planner_id)
@@ -103,23 +124,37 @@ def _farm_public(row):
     except farm_profile.FarmProfileError:
         pass
     return {'id':farm_id,'name':name,'coordinates':json.loads(coordinates),
-            'areaHectares':hectares,'plannerSessionId':planner_id,
+            'areaHectares':hectares if has_boundary else None,'plannerSessionId':planner_id,
+            'latitude':latitude,'longitude':longitude,'hasBoundary':bool(has_boundary),
             'profileStatus':status,'lastCropName':last_crop}
 
 
 def list_farms(session_id: str):
     token = _session(session_id)
     with _db() as conn:
-        rows = conn.execute('SELECT id, name, coordinates, hectares, planner_session_id FROM mapped_farms WHERE session_id = ? ORDER BY created_at DESC, id DESC', (token,)).fetchall()
+        rows = conn.execute('SELECT id, name, coordinates, hectares, planner_session_id, latitude, longitude, has_boundary FROM mapped_farms WHERE session_id = ? ORDER BY created_at DESC, id DESC', (token,)).fetchall()
     return {'farms': [_farm_public(row) for row in rows]}
 
 
-def add_farm(session_id: str, name: str, points: list[list[float]], existing_planner_session_id: str | None = None):
+def _point(latitude, longitude):
+    if isinstance(latitude, bool) or isinstance(longitude, bool) or not isinstance(latitude, (int, float)) or not isinstance(longitude, (int, float)) or not isfinite(latitude) or not isfinite(longitude) or not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise ValueError('Choose a valid farm location.')
+    return float(latitude), float(longitude)
+
+
+def add_farm(session_id: str, name: str, points: list[list[float]] | None = None, latitude=None, longitude=None, existing_planner_session_id: str | None = None):
     token = _session(session_id)
     label = name.strip()
     if not 1 <= len(label) <= 60:
         raise ValueError('Enter a short farm name (1–60 characters).')
-    hectares = polygon_hectares(points)
+    has_boundary = bool(points)
+    if has_boundary:
+        hectares = polygon_hectares(points)
+        latitude = sum(point[1] for point in points)/len(points)
+        longitude = sum(point[0] for point in points)/len(points)
+    else:
+        hectares = 0
+    latitude, longitude = _point(latitude, longitude)
     farm_id = str(uuid.uuid4())
     planner_id = str(uuid.uuid4())
     if existing_planner_session_id:
@@ -127,8 +162,6 @@ def add_farm(session_id: str, name: str, points: list[list[float]], existing_pla
             raise ValueError('Invalid existing farm planner ID.')
         old = farm_profile.get(existing_planner_session_id)
         center = old['context']['location']
-        latitude = sum(point[1] for point in points)/len(points)
-        longitude = sum(point[0] for point in points)/len(points)
         if abs(center['latitude']-latitude)>0.025 or abs(center['longitude']-longitude)>0.025:
             raise ValueError('Saved planting plan location does not match this boundary. Save the correct farm area instead.')
         with _db() as conn:
@@ -136,9 +169,9 @@ def add_farm(session_id: str, name: str, points: list[list[float]], existing_pla
                 raise ValueError('This planting plan already belongs to a mapped farm.')
         planner_id = existing_planner_session_id
     with _db() as conn:
-        conn.execute('INSERT INTO mapped_farms (id, session_id, name, coordinates, hectares, planner_session_id) VALUES (?, ?, ?, ?, ?, ?)', (farm_id,token,label,json.dumps(points),hectares,planner_id))
+        conn.execute('INSERT INTO mapped_farms (id, session_id, name, coordinates, hectares, planner_session_id, latitude, longitude, has_boundary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', (farm_id,token,label,json.dumps(points or []),hectares,planner_id,latitude,longitude,int(has_boundary)))
     with _db() as conn:
-        row=conn.execute('SELECT id,name,coordinates,hectares,planner_session_id FROM mapped_farms WHERE id=?',(farm_id,)).fetchone()
+        row=conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=?',(farm_id,)).fetchone()
     return _farm_public(row)
 
 
@@ -153,20 +186,20 @@ def link_planner(session_id: str, farm_id: str, planner_id: str):
     if not farm_profile.valid_session_id(planner_id):
         raise ValueError('Invalid planner ID.')
     with _db() as conn:
-        row = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id FROM mapped_farms WHERE id=? AND session_id=?',(farm_id,token)).fetchone()
+        row = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=? AND session_id=?',(farm_id,token)).fetchone()
         if not row:
             raise ValueError('Farm not found in this browser session.')
         if row[4] == planner_id:
             return _farm_public(row)
         context = farm_profile.get(planner_id)['context']['location']
-        points=json.loads(row[2]);lon=sum(p[0] for p in points)/len(points);lat=sum(p[1] for p in points)/len(points)
+        lon, lat = row[6], row[5]
         if abs(context['latitude']-lat) > 0.035 or abs(context['longitude']-lon) > 0.035:
             raise ValueError('Planner location does not match this farm. Choose the correct farm before linking.')
         used = conn.execute('SELECT id FROM mapped_farms WHERE planner_session_id=?',(planner_id,)).fetchone()
         if used:
             raise ValueError('This planting plan already belongs to another mapped farm.')
         conn.execute('UPDATE mapped_farms SET planner_session_id=? WHERE id=? AND session_id=?',(planner_id,farm_id,token))
-        updated = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id FROM mapped_farms WHERE id=?',(farm_id,)).fetchone()
+        updated = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=?',(farm_id,)).fetchone()
     return _farm_public(updated)
 
 
@@ -179,6 +212,55 @@ def remove_farm(session_id: str, farm_id: str):
         if not cursor.rowcount:
             raise ValueError('Farm not found in this browser session.')
     return {'deleted':True}
+
+
+def update_boundary(session_id: str, farm_id: str, points: list[list[float]]):
+    token = _session(session_id)
+    hectares = polygon_hectares(points)
+    latitude = sum(point[1] for point in points)/len(points)
+    longitude = sum(point[0] for point in points)/len(points)
+    with _db() as conn:
+        row = conn.execute('SELECT id FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token)).fetchone()
+        if not row:
+            raise ValueError('Farm not found in this browser session.')
+        conn.execute('UPDATE mapped_farms SET coordinates=?, hectares=?, latitude=?, longitude=?, has_boundary=1 WHERE id=? AND session_id=?',
+                     (json.dumps(points), hectares, latitude, longitude, farm_id, token))
+        updated = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=?', (farm_id,)).fetchone()
+    return _farm_public(updated)
+
+
+def farm_summary(session_id: str, farm_id: str):
+    token = _session(session_id)
+    with _db() as conn:
+        row = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token)).fetchone()
+    if not row:
+        raise ValueError('Farm not found in this browser session.')
+    farm = _farm_public(row)
+    profile_summary = None
+    plan_summary = None
+    try:
+        record = farm_profile.get(farm['plannerSessionId'])
+        profile = record.get('farmProfile') or {}
+        crop_name = lambda crop: (farm_profile.CROP_BY_ID.get(crop) or {}).get('name', crop) if crop else None
+        profile_summary = {
+            'completed': record['completed'],
+            'updatedAt': record['updatedAt'],
+            'selectedCrops': record['context'].get('selectedCrops', []),
+            'lastCropName': crop_name((profile.get('history') or [{}])[0].get('crop')),
+            'currentCropName': crop_name((profile.get('currentCrop') or {}).get('crop')),
+            'currentState': profile.get('currentState'),
+            'soilType': (profile.get('soil') or {}).get('type'),
+            'water': profile.get('water'),
+        }
+        if record['completed']:
+            from backend import rotation
+            report = rotation.get_plan(record)
+            if report and report.get('options'):
+                selected = report['options'][0]
+                plan_summary = {'name': selected.get('name'), 'seasonCount': len(selected.get('seasons') or [])}
+    except farm_profile.FarmProfileError:
+        pass
+    return {'farm': farm, 'profile': profile_summary, 'plan': plan_summary}
 
 
 def _valid_num(v):

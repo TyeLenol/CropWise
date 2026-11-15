@@ -199,3 +199,34 @@ def test_new_map_can_link_existing_unmapped_profile(tmp_path,monkeypatch):
     assert response.json()['plannerSessionId']==planner_id
     assert response.json()['profileStatus']=='draft'
     assert response.json()['lastCropName']=='Maize'
+
+
+def test_point_farm_can_gain_boundary_without_losing_planner(tmp_path,monkeypatch):
+    setup_db(tmp_path,monkeypatch)
+    user=header()
+    response=client.post('/api/mapped-farms',headers=user,json={'name':'Home garden','latitude':6.65,'longitude':-1.60})
+    assert response.status_code==200,response.text
+    point=response.json()
+    assert point['hasBoundary'] is False
+    assert point['areaHectares'] is None
+    assert point['coordinates']==[]
+    boundary=client.patch(f'/api/mapped-farms/{point["id"]}/boundary',headers=user,json={'coordinates':farm_corners(6.65,-1.60)})
+    assert boundary.status_code==200,boundary.text
+    mapped=boundary.json()
+    assert mapped['hasBoundary'] is True
+    assert mapped['areaHectares'] and mapped['areaHectares']>0
+    assert mapped['plannerSessionId']==point['plannerSessionId']
+
+
+def test_farm_summary_is_owner_scoped_and_uses_point_location(tmp_path,monkeypatch):
+    setup_db(tmp_path,monkeypatch)
+    user=header()
+    farm=client.post('/api/mapped-farms',headers=user,json={'name':'East plot','latitude':6.7,'longitude':-1.5}).json()
+    farm_profile.create_context(farm['plannerSessionId'],{'latitude':6.7,'longitude':-1.5},['maize','cowpea'],sample_seasons(),'TEST','fixture')
+    farm_profile.save(farm['plannerSessionId'],{'lastCropState':'none','history':[],'currentState':'empty','startSeasonId':1,'goal':'balanced','mustGrow':['maize','cowpea'],'fallowPreference':'short_cover_crop','horizonYears':3},True)
+    response=client.get(f'/api/mapped-farms/{farm["id"]}/summary',headers=user)
+    assert response.status_code==200,response.text
+    summary=response.json()
+    assert summary['farm']['latitude']==6.7
+    assert summary['profile']['selectedCrops']==['cowpea','maize']
+    assert client.get(f'/api/mapped-farms/{farm["id"]}/summary',headers=header()).status_code==422

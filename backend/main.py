@@ -111,11 +111,16 @@ from fastapi import Header
 
 class MappedFarmRequest(BaseModel):
     name: str
-    coordinates: list[list[float]]
+    coordinates: list[list[float]] | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     existingPlannerSessionId: str | None = None
 
 class LinkMappedPlannerRequest(BaseModel):
     plannerSessionId: str
+
+class BoundaryRequest(BaseModel):
+    coordinates: list[list[float]]
 
 @app.get('/api/weather')
 async def weather(lat: float, lon: float):
@@ -136,7 +141,7 @@ def mapped_farms(x_cropwise_session: str = Header(...)):
 @app.post('/api/mapped-farms')
 def new_mapped_farm(payload: MappedFarmRequest, x_cropwise_session: str = Header(...)):
     try:
-        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.existingPlannerSessionId)
+        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.latitude, payload.longitude, payload.existingPlannerSessionId)
     except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -181,6 +186,20 @@ async def initialize_farm_context(payload: FarmContextRequest):
             {'latitude': report['location']['latitude'], 'longitude': report['location']['longitude']},
             payload.selectedCrops, report['seasons']['seasons'], report['period'], report['primary_source'])
     except (farm_profile.FarmProfileError, climate.ClimateDataError) as exc:
+        raise HTTPException(422, str(exc))
+
+@app.patch('/api/mapped-farms/{farm_id}/boundary')
+def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.update_boundary(x_cropwise_session, farm_id, payload.coordinates)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+@app.get('/api/mapped-farms/{farm_id}/summary')
+def mapped_farm_summary(farm_id: str, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.farm_summary(x_cropwise_session, farm_id)
+    except ValueError as exc:
         raise HTTPException(422, str(exc))
     except services.ProviderUnavailable as exc:
         raise HTTPException(503, f'Cannot verify growing seasons from NASA: {exc}')

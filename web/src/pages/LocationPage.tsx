@@ -6,8 +6,8 @@ import {api,query} from '../api';
 import type {Location,Place} from '../types';
 import {Panel,Eyebrow,Button,Field,Status,NavButtons} from '../components/UI';
 
-type Props={location:Location|null;onSelect:(l:Location)=>void;onNext:()=>void};
-export function LocationPage({location,onSelect,onNext}:Props){
+type Props={location:Location|null;onSelect:(l:Location)=>void;onNext:()=>void;farmName?:string;onFarmName?:(name:string)=>void};
+export function LocationPage({location,onSelect,onNext,farmName,onFarmName}:Props){
  const [search,setSearch]=useState(''),[results,setResults]=useState<Place[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[advanced,setAdvanced]=useState(false);
  const t=useT();
  const optedOther=useRef(false), gpsRequest=useRef(false);
@@ -30,4 +30,5 @@ export function LocationPage({location,onSelect,onNext}:Props){
  {busy&&<Status>{t('lookingUp')}</Status>}{error&&<Status type="warn">{error}</Status>}
  {location&&<div className="selected-location"><div className="selected-top"><span className="round-icon"><Map size={21}/></span><div><small>{t('selectedLocation')}</small><strong>{location.label||`Your farm's location`}</strong><span>{location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}</span></div><span className="selected-badge">✓ {t('ready')}</span></div></div>}
  <details className="advanced" open={advanced} onToggle={e=>{optedOther.current=true;setAdvanced(e.currentTarget.open)}}><summary><Compass size={17}/> {t('manualCoordinates')}</summary><form onSubmit={manual} className="advanced-form"><div className="grid-two"><Field label={t('latitude')}><input value={lat} type="number" step="any" min="-90" max="90" onChange={e=>setLat(e.target.value)}/></Field><Field label={t('longitude')}><input value={lon} type="number" step="any" min="-180" max="180" onChange={e=>setLon(e.target.value)}/></Field></div><Field label={t('placeName')}><input value={name} onChange={e=>setName(e.target.value)} placeholder="My farm"/></Field><Button kind="secondary" type="submit">{t('useCoordinates')}</Button></form></details>
- </Panel><NavButtons next={onNext} nextLabel={t('chooseMyCrops')} disabled={!location}/></>}
+ {onFarmName&&<Field label="What do you call this farm?"><input value={farmName||''} maxLength={60} onChange={event=>onFarmName(event.target.value)} placeholder="e.g. North field"/></Field>}
+ </Panel><NavButtons next={onNext} nextLabel={onFarmName?'Save this farm location':t('chooseMyCrops')} disabled={!location||!!onFarmName&&!farmName?.trim()}/></>}
