@@ -1,8 +1,9 @@
 import {useT} from '../i18n';
-import {useEffect,useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,RefreshCw,Store,Wind,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout} from 'lucide-react';
 import {api,query} from '../api';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
+import type {LanguageChoice} from '../components/LanguageGate';
 
 export type Weather = {
   updatedAt: string | null;
@@ -35,27 +36,27 @@ const formatDayName = (value: string, index: number) => {
   return new Date(`${value}T12:00`).toLocaleDateString('en-GH', { weekday: 'short' });
 };
 
-const formatFullDate = (value: string, index: number) => {
+const formatFullDate = (value: string, index: number, t: (k: string, v?: Record<string, string | number>) => string) => {
   const d = new Date(`${value}T12:00`);
   const str = d.toLocaleDateString('en-GH', { weekday: 'short', month: 'short', day: 'numeric' });
-  return index === 0 ? `Today · ${str}` : str;
+  return index === 0 ? t('todayFull', { date: str }) : str;
 };
 
-const greeting = () => {
+const getGreeting = (t: (key: string) => string) => {
   const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return hour < 12 ? t('greetingMorning') : hour < 18 ? t('greetingAfternoon') : t('greetingEvening');
 };
 
-function weatherCondition(code: number | null | undefined): string {
-  if (code == null) return 'Clear conditions';
-  if (code === 0) return 'Clear sky';
-  if (code <= 3) return 'Partly cloudy';
-  if (code <= 48) return 'Foggy / Hazy';
-  if (code <= 55) return 'Light drizzle';
-  if (code <= 65) return 'Rain showers';
-  if (code <= 75) return 'Heavy rain';
-  if (code >= 95) return 'Thunderstorm';
-  return 'Overcast';
+function weatherCondition(code: number | null | undefined, t: (key: string) => string): string {
+  if (code == null) return t('clearSky');
+  if (code === 0) return t('clearSky');
+  if (code <= 3) return t('partlyCloudy');
+  if (code <= 48) return t('foggyHazy');
+  if (code <= 55) return t('lightDrizzle');
+  if (code <= 65) return t('rainShowers');
+  if (code <= 75) return t('heavyRain');
+  if (code >= 95) return t('thunderstorm');
+  return t('overcast');
 }
 
 function WeatherIcon({code, size = 24}: {code: number | null | undefined; size?: number}) {
