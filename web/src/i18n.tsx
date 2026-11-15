@@ -1,17 +1,16 @@
 /** Free, bundled, offline-first interface phrases; no API calls or billing.
- * WARNING: Twi/Ewe/Ga entries are draft community-language candidates.
+ * WARNING: Twi/Ewe entries are draft community-language candidates.
  * Missing phrases and all unreviewed safety-critical advice stay English.
  */
 import {createContext,useContext,useEffect,useMemo} from 'react';
 import type {ReactNode} from 'react';
 import english from './locales/en.json';
 import twi from './locales/tw.json';
-import ga from './locales/ga.json';
 import ewe from './locales/ee.json';
 
-export type Language = 'en'|'tw'|'ga'|'ee';
+export type Language = 'en'|'tw'|'ee';
 type Vars = Record<string,string|number>;
-const catalog:Record<Language,Record<string,string>> = {en:english,tw:twi,ga,ewe};
+const catalog:Record<Language,Record<string,string>> = {en:english,tw:twi,ee:ewe};
 const languageContext=createContext<Language>('en');
 
 export function text(key:string,language:Language='en',vars:Vars={}):string {
@@ -23,7 +22,7 @@ export function text(key:string,language:Language='en',vars:Vars={}):string {
  return template.replace(/\{\{([a-zA-Z][a-zA-Z0-9_]*)\}\}/g,(_whole,name:string)=>vars[name]===undefined?'—':String(vars[name]));
 }
 export function I18nProvider({language,children}:{language:Language;children:ReactNode}){
- useEffect(()=>{document.documentElement.lang=language==='tw'?'ak':language==='ga'?'gaa':language==='ee'?'ee':'en';},[language]);
+ useEffect(()=>{document.documentElement.lang=language==='tw'?'ak':language==='ee'?'ee':'en';},[language]);
  return <languageContext.Provider value={language}>{children}</languageContext.Provider>;
 }
 export function useT(){const language=useContext(languageContext);return useMemo(()=>((key:string,vars:Vars={})=>text(key,language,vars)),[language]);}
