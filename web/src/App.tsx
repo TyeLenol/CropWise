@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Menu,X,Leaf,ArrowRight,MapPin,CloudSun,Sprout,ClipboardList,CalendarDays,ChevronDown,House,Settings2,Accessibility} from 'lucide-react';
+import {Menu,X,Leaf,ArrowRight,MapPin,CloudSun,Sprout,ClipboardList,CalendarDays,ChevronDown,House,Settings2,Accessibility,Volume2,VolumeX} from 'lucide-react';
 import {api,post,query} from './api';
 import {keys,read,store,sameLocation,startProfile} from './storage';
 import type {Location,Climate,CropReport,CatalogCrop,FarmProfile,SavedProfile,RotationReport} from './types';
@@ -34,12 +34,20 @@ export default function App(){
  const [contrast,setContrast]=useState(()=>localStorage.getItem('cropwise.high-contrast')==='true');
  const [reduceMotion,setReduceMotion]=useState(()=>localStorage.getItem('cropwise.reduce-motion')==='true');
  const [settingsOpen,setSettingsOpen]=useState(false);
+ const [speaking,setSpeaking]=useState(false);
  const [translationState,setTranslationState]=useState<TranslationState>('english');
  const [view,setView]=useState<'home'|'farms'|'wizard'>(()=>read<'home'|'farms'|'wizard'>('cropwise.react.view','home'));
  const changeLanguage=(v:LanguageChoice)=>{localStorage.setItem('cropwise.language',v);setLanguage(v);};
  const changeLargeText=()=>setLargeText(v=>{localStorage.setItem('cropwise.large-text',String(!v));return !v;});
  const changeContrast=()=>setContrast(v=>{localStorage.setItem('cropwise.high-contrast',String(!v));return !v;});
  const changeReduceMotion=()=>setReduceMotion(v=>{localStorage.setItem('cropwise.reduce-motion',String(!v));return !v;});
+ const quickListen=()=>{
+  if(!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  if(speaking){setSpeaking(false);return;}
+  const content=document.querySelector('.stage-content,.eco-home,.farm-map-page')?.textContent?.replace(/\s+/g,' ').trim()||'CropWise is ready.';
+  const speech=new SpeechSynthesisUtterance(content.slice(0,1600));speech.lang=language==='tw'?'ak':language==='ee'?'ee':'en-GB';speech.rate=.84;speech.onend=()=>setSpeaking(false);speech.onerror=()=>setSpeaking(false);setSpeaking(true);window.speechSynthesis.speak(speech);
+ };
  const goHome=()=>{setView('home');store('cropwise.react.view','home');setMenu(false);window.scrollTo(0,0);};
  const goMap=()=>{setView('farms');store('cropwise.react.view','farms');setMenu(false);window.scrollTo(0,0);};
  const goAlerts=()=>{goHome();window.setTimeout(()=>document.getElementById('farm-alerts')?.scrollIntoView({behavior:'smooth',block:'center'}),60);};
@@ -137,7 +145,7 @@ export default function App(){
  useEffect(()=>{if(!settingsOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setSettingsOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[settingsOpen]);
  return <I18nProvider language={language||'en'}><div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''}`}>
  {!language?<LanguageGate onPick={changeLanguage}/>:!onboarded?<Onboarding language={language} largeText={largeText} onLargeText={changeLargeText} contrast={contrast} onContrast={changeContrast} onDone={()=>{localStorage.setItem('cropwise.onboarded','true');setOnboarded(true);}}/>:<>
- <header className="app-header"><div className="header-inner"><button className="brand" onClick={goHome} aria-label="CropWise home"><span className="brand-icon">✳</span><strong>cropwise<span>.</span></strong></button><div className="header-actions"><span className="earth-data"><span className="live-dot"/> Farming guidance</span><div className="section-menu-wrap">{menu&&<div id="sections-menu" className="section-menu" role="navigation" aria-label="Go to app section">{STEPS.map((name,i)=>{name=[tr('location'),tr('growingSeasons'),tr('chooseCrops'),tr('profileTitle'),tr('plans')][i];const Icon=ICONS[i];const accessible=i===0||i===1&&!!location||i===2&&!!location||i===3&&(!!saved||selected.length>=2)||i===4&&profileReady;return <button key={name} disabled={!accessible} className={step===i+1?'selected':''} onClick={()=>{void navigate(i+1);setMenu(false);}}><Icon size={18}/><span>{name}</span><small>{step===i+1?'Here':accessible?'Open':'Locked'}</small></button>})}</div>}</div></div></div></header>
+ <header className="app-header"><div className="header-inner"><button className="brand" onClick={goHome} aria-label="CropWise home"><span className="brand-icon">✳</span><strong>cropwise<span>.</span></strong></button><div className="header-actions"><span className="earth-data"><span className="live-dot"/> Farming guidance</span><button type="button" className="quick-listen" aria-pressed={speaking} onClick={quickListen}>{speaking?<VolumeX size={18}/>:<Volume2 size={18}/>}<span>{speaking?'Stop':'Listen'}</span></button><div className="section-menu-wrap">{menu&&<div id="sections-menu" className="section-menu" role="navigation" aria-label="Go to app section">{STEPS.map((name,i)=>{name=[tr('location'),tr('growingSeasons'),tr('chooseCrops'),tr('profileTitle'),tr('plans')][i];const Icon=ICONS[i];const accessible=i===0||i===1&&!!location||i===2&&!!location||i===3&&(!!saved||selected.length>=2)||i===4&&profileReady;return <button key={name} disabled={!accessible} className={step===i+1?'selected':''} onClick={()=>{void navigate(i+1);setMenu(false);}}><Icon size={18}/><span>{name}</span><small>{step===i+1?'Here':accessible?'Open':'Locked'}</small></button>})}</div>}</div></div></div></header>
  
  <main className="main-wrap">{activeFarmId&&<div className="active-farm-banner"><MapPin size={17}/><span>Working on <strong>{activeFarmName||'selected farm'}</strong></span><button type="button" onClick={goMap}>{tr('switchFarm')}</button></div>}
  {view==='home'?<DashboardPage location={location} climate={climate} rotation={rotation} onLocation={()=>go(1)} onMap={goMap} onClimate={()=>void navigate(2)} onCrops={()=>void navigate(3)} onPlan={()=>void navigate(5)}/>:view==='farms'?<FarmMapPage location={location} onLocation={()=>go(1)} activeFarmId={activeFarmId} existingPlannerSessionId={saved&&!activeFarmId?sessionId:null} onUseLocation={(l,f)=>{void activateMappedFarm(l,f)}}/>:<>
