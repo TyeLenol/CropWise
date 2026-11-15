@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#176B45" />
+  <title>CropWise | Grow with confidence</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/premium.css" />
+  <script src="/static/app.js" defer></script>
+  <script src="/static/farm-profile.js" defer></script>
+  <script src="/static/rotation.js" defer></script>
+  <script src="/static/section-navigation.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/" aria-label="CropWise home">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>cropwise<span class="brand-dot">.</span></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="topbar-note"><span class="tiny-dot"></span> Built with NASA POWER climate data <span class="beta">PROTOTYPE</span></span>
+        <div class="section-nav" id="sectionNav">
+          <button type="button" class="section-menu-toggle" id="sectionMenuBtn" aria-expanded="false" aria-controls="sectionMenu" aria-haspopup="true">
+            <span aria-hidden="true">☰</span> Sections <span class="section-menu-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <nav id="sectionMenu" class="section-menu" aria-label="Go to a CropWise section" hidden>
+            <div class="section-menu-heading">Jump to a section <small>Your saved progress is kept</small></div>
+            <button type="button" class="section-menu-item" data-section="1"><span class="section-menu-icon" aria-hidden="true">📍</span><span>Location<small>Choose or change your farm</small></span><span class="section-menu-state" aria-hidden="true"></span></button>
+            <button type="button" class="section-menu-item" data-section="2"><span class="section-menu-icon" aria-hidden="true">☀️</span><span>Climate<small>NASA climate and seasons</small></span><span class="section-menu-state" aria-hidden="true"></span></button>
+            <button type="button" class="section-menu-item" data-section="3"><span class="section-menu-icon" aria-hidden="true">🌽</span><span>Crop selection<small>Review your crop shortlist</small></span><span class="section-menu-state" aria-hidden="true"></span></button>
+            <button type="button" class="section-menu-item" data-section="4"><span class="section-menu-icon" aria-hidden="true">🌱</span><span>Farm profile<small>Edit your saved answers</small></span><span class="section-menu-state" aria-hidden="true"></span></button>
+            <button type="button" class="section-menu-item" data-section="5"><span class="section-menu-icon" aria-hidden="true">🗓️</span><span>Rotation plan<small>View your saved planting plan</small></span><span class="section-menu-state" aria-hidden="true"></span></button>
+            <p id="sectionMenuMessage" class="section-menu-message" role="status" aria-live="polite" hidden></p>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="min-h-screen">
+    <section class="intro container" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-star">✦</span> SMARTER FARMING STARTS HERE</div>
+        <h1 id="hero-title">A better plan for <em>every growing season.</em></h1>
+        <p class="intro-desc">Explore your local climate, find crops worth growing, and build a healthier rotation for your farm.</p>
+        <div class="hero-trust"><span>✳ Climate-informed</span><span>✓ Easy to use</span><span>🌱 Made for farmers</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-art-label"><span class="live-dot"></span> FROM LOCATION TO PLANTING PLAN</div>
+        <svg viewBox="0 0 520 324" xmlns="http://www.w3.org/2000/svg" role="presentation">
+          <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E7F7EA"/><stop offset="1" stop-color="#F5FAE9"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#50A777"/><stop offset="1" stop-color="#176B45"/></linearGradient><clipPath id="land"><rect x="0" y="0" width="520" height="324" rx="20"/></clipPath></defs>
+          <g clip-path="url(#land)"><rect width="520" height="324" fill="url(#sky)"/><circle cx="393" cy="73" r="37" fill="#F8CF6B"/><circle cx="393" cy="73" r="47" stroke="#FBE2A0" fill="none" stroke-width="2"/><path d="M-45 190 Q60 102 173 168 T355 167 T560 146 L560 324 L-45 324Z" fill="#B6D8A6"/><path d="M-35 218 Q94 147 204 194 T552 179 L552 324 L-35 324Z" fill="#6FAE7A"/><path d="M-25 264 Q90 182 226 231 T548 206 L548 335 L-25 335Z" fill="url(#hill)"/><path d="M-10 293 Q126 200 294 267 T550 240 L550 340 L-10 340Z" fill="#1B6E49"/>
+          <g fill="none" stroke="#AED7A4" stroke-width="3" opacity=".7"><path d="M-4 292 Q122 224 272 278 T550 267"/><path d="M-6 308 Q114 246 276 299 T549 286"/><path d="M-1 330 Q125 269 290 316 T550 302"/></g>
+          <g transform="translate(105 147)"><path d="M2 70 L2 21" stroke="#24593A" stroke-width="5" stroke-linecap="round"/><path d="M2 40 Q-40 28 -29 2 Q-5 5 2 40" fill="#318B54"/><path d="M2 48 Q34 39 36 13 Q13 12 2 48" fill="#56AD65"/><path d="M2 25 Q-17 12 -13 -8 Q7 -1 2 25" fill="#88C77B"/></g>
+          <g transform="translate(308 166)"><path d="M0 80 L0 15" stroke="#195E3F" stroke-width="6" stroke-linecap="round"/><path d="M0 45 Q-49 33 -42 -1 Q-9 3 0 45" fill="#237D50"/><path d="M0 58 Q52 37 48 5 Q13 12 0 58" fill="#70BB75"/><path d="M0 29 Q-25 6 -10 -19 Q12 6 0 29" fill="#3D9F5F"/></g>
+          <g transform="translate(435 203)"><path d="M0 57 L0 0" stroke="#195E3F" stroke-width="5"/><path d="M0 23 Q-30 12 -23 -14 Q0 -10 0 23" fill="#338B51"/><path d="M0 35 Q29 18 25 -5 Q6 2 0 35" fill="#86C77B"/></g>
+          <rect x="26" y="27" width="176" height="43" rx="13" fill="white" opacity=".95"/><circle cx="50" cy="48" r="10" fill="#DFF2E2"/><path d="M46 48l3 3 6-7" stroke="#1F8757" fill="none" stroke-width="2.5" stroke-linecap="round"/><text x="69" y="53" fill="#234B39" font-family="Arial,sans-serif" font-size="12" font-weight="bold">Plan with confidence</text>
+          </g>
+        </svg>
+        <div class="hero-art-bottom"><span>YOUR FARM</span><span>YOUR FUTURE <b>↗</b></span></div>
+      </div>
+    </section>
+
+    <section class="container wizard" aria-label="Crop planning wizard">
+      <div class="wizard-head flex justify-between">
+        <div>
+          <div class="overline">YOUR FARM PLAN</div>
+          <h2 id="wizardHeading">Let's get to know your land.</h2>
+        </div>
+        <div class="progress-count">STEP <strong id="progressNumber">01</strong> / 05</div>
+      </div>
+      <div class="progress-track" id="progressTrack" aria-label="Step 1 of 5"><div class="progress-fill" id="progressFill"></div></div>
+      <ol class="steps" aria-label="Your progress">
+        <li class="step active" id="stepOne"><span>1</span> Location</li>
+        <li class="step" id="stepTwo"><span>2</span> Climate</li>
+        <li class="step" id="stepThree"><span>3</span> Crop selection</li>
+        <li class="step" id="stepFour"><span>4</span> Farm profile</li>
+        <li class="step" id="stepFive"><span>5</span> Rotation plan</li>
+      </ol>
+
+      <div class="wizard-body" id="locationBody">
+        <div class="section-title">
+          <div class="step-icon" aria-hidden="true">⌖</div>
+          <div>
+            <div class="overline green">STEP 1 · LOCATION</div>
+            <h3>Where is your farm?</h3>
+            <p>Choose a location to see growing conditions for your area. You can correct it anytime.</p>
+          </div>
+        </div>
+
+        <div class="permission-card">
+          <div class="permission-icon" aria-hidden="true">◎</div>
+          <div class="permission-content">
+            <strong>Start with your farm location</strong>
+            <p>CropWise uses your location to look up climate information. Your browser may ask for permission. You can say <b>No</b> and search for a place or enter coordinates instead. Location lookups may be cached for up to 24 hours.</p>
+            <div class="permission-actions flex flex-wrap">
+              <button id="geoBtn" class="button primary location-choice" type="button"><span class="choice-icon">⌖</span><span>Use My Location<small>Let your phone locate the farm</small></span></button>
+              <button id="searchInsteadBtn" class="button outline location-choice" type="button"><span class="choice-icon">⌕</span><span>Search My Town<small>Find a nearby city or district</small></span></button>
+              <button id="manualInsteadBtn" class="button text-button" type="button">Use exact coordinates instead ↗</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider-label" id="searchAnchor"><span>FIND YOUR FARM AREA</span></div>
+        <form id="searchForm" class="search-form">
+          <label for="placeSearch">Town, city, or district</label>
+          <div class="search-input-row">
+            <input id="placeSearch" type="search" name="q" autocomplete="address-level2" placeholder="e.g. Kumasi, Ghana" minlength="2" maxlength="80" />
+            <button id="searchBtn" class="button secondary" type="submit">Search</button>
+          </div>
+          <p class="field-hint">Search results come from Open-Meteo. Select the correct place from the list.</p>
+        </form>
+        <div id="searchResults" class="search-results" hidden aria-label="Matching places"></div>
+
+        <details class="advanced-location" id="advancedLocation"><summary>Advanced details · Enter exact coordinates</summary>
+        <p class="field-hint">If your town isn’t listed, enter the exact latitude and longitude here.</p>
+        <form id="manualForm" class="manual-form">
+          <div class="coordinate-row">
+            <div class="field"><label for="latitude">Latitude</label><input id="latitude" type="number" step="any" min="-90" max="90" placeholder="e.g. 6.6885" required /></div>
+            <div class="field"><label for="longitude">Longitude</label><input id="longitude" type="number" step="any" min="-180" max="180" placeholder="e.g. -1.6244" required /></div>
+          </div>
+          <div class="field"><label for="placeLabel">Farm name or place label <span class="optional">(optional)</span></label><input id="placeLabel" type="text" maxlength="80" placeholder="e.g. My farm near Ejisu" /></div>
+          <button id="manualBtn" class="button outline" type="submit">Use these coordinates <span aria-hidden="true">→</span></button>
+        </form>
+        </details>
+        <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+        <div id="selectedCard" class="selected-card transition-all duration-200" hidden>
+          <div class="selected-icon" aria-hidden="true">✓</div>
+          <div class="selected-copy">
+            <div class="overline green">LOCATION SELECTED</div>
+            <strong id="selectedName"></strong>
+            <details class="location-coordinates"><summary>Advanced details · View coordinates</summary><p id="selectedCoords"></p></details>
+            <span id="selectedSource" class="source-label"></span>
+          </div>
+        </div>
+      </div>
+      <div class="wizard-body climate-panel" id="climateBody" hidden>
+        <div class="section-title">
+          <div class="step-icon" aria-hidden="true">☀</div>
+          <div>
+            <div class="overline green">STEP 2 · CLIMATE</div>
+            <h3>Your local growing climate</h3>
+            <p id="climateLocation">Review real NASA climate measurements for your selected area.</p>
+          </div>
+        </div>
+        <div id="climateLoading" class="loading-group" hidden role="status" aria-live="polite">
+          <div class="loading-line"></div><div class="loading-line short"></div><div class="loading-line"></div>
+          <p>Requesting NASA POWER data. This may take a little while the first time.</p>
+        </div>
+        <div id="climateStatus" class="status" role="status" aria-live="polite" hidden></div>
+        <button type="button" class="button outline" id="retryClimateBtn" hidden>Retry NASA data request ↻</button>
+        <div id="climateResults" hidden>
+          <div class="data-label"><span id="dataPeriod"></span><span class="source-pill">NASA POWER · Actual data</span></div>
+          <div class="climate-story"><div class="climate-story-icon">✦</div><div><strong>Your climate, made simple</strong><p id="climateStory">We’ll explain your growing conditions using actual NASA climate measurements.</p></div></div>
+          <div class="climate-metrics">
+            <div class="metric metric-rain"><span>💧 Mean annual rainfall</span><strong id="annualRain">—</strong><small>mm/year · historical average</small></div>
+            <div class="metric metric-temperature"><span>☀️ Average air temperature</span><strong id="meanTemp">—</strong><small>°C · monthly averages</small></div>
+            <div class="metric metric-seasons"><span>🌱 Growing periods detected</span><strong id="seasonCount">—</strong><small>rainfall-based estimate</small></div>
+          </div>
+          <h4 class="section-subheading">🌿 Your growing seasons</h4>
+          <details class="method-details"><summary>How were these seasons detected?</summary><p id="seasonMethod" class="field-hint"></p></details>
+          <div id="seasonCards" class="season-cards"></div>
+          <div id="climateWarnings" class="status warning" hidden></div>
+          <details class="insight-details" open><summary><span>▥</span> Explore NASA rainfall and temperature charts <small>Tap to hide or show</small></summary>
+          <div class="chart-grid">
+            <article class="chart-card"><h4>Monthly rainfall</h4><p>Estimated monthly total (mm)</p><div class="canvas-wrap"><canvas id="rainChart" aria-label="Monthly rainfall chart"></canvas></div></article>
+            <article class="chart-card"><h4>Monthly temperature</h4><p>Monthly mean air temperature (°C)</p><div class="canvas-wrap"><canvas id="tempChart" aria-label="Monthly temperature chart"></canvas></div></article>
+          </div>
+          <p id="chartFallback" class="field-hint" hidden>The external chart library could not load, so simplified charts are shown using the same NASA measurements.</p>
+          </details>
+          <details class="data-table-section"><summary>See all 12 months of NASA data</summary><div class="table-scroll"><table class="climate-table"><thead><tr><th>Month</th><th>Rain (mm)</th><th>Temp (°C)</th><th>Min °C</th><th>Max °C</th><th>Humidity %</th><th>Solar*</th></tr></thead><tbody id="monthRows"></tbody></table></div><p class="field-hint">* Solar irradiance units from NASA: <span id="solarUnit">not supplied</span>. Missing values are never estimated.</p></details>
+          <fieldset class="farm-preferences"><legend>🌾 Tell us a little about your farm <span class="optional">· optional</span></legend>
+            <div class="preferences-grid"><label>Soil texture <select id="soilType"><option value="unknown">Not sure</option><option value="sandy">Sandy</option><option value="loam">Loam</option><option value="clay">Clay</option></select></label>
+            <label>Irrigation <select id="irrigation"><option value="no">Not available</option><option value="yes">Available</option></select></label>
+            <label>Farm size (hectares) <input id="farmSize" type="number" min="0" step="any" placeholder="Optional" /></label></div>
+            <p class="field-hint">We'll use soil and irrigation information for crop matching in Stage 3. Farm size is informational only.</p>
+          </fieldset>
+          <p class="climate-disclaimer">Decision support based on regional climate estimates, not field-scale soil tests or precise planting forecasts. Confirm your plans with a local agricultural extension officer.</p>
+          <button class="button primary" type="button" id="continueCropBtn">Compare suitable crops →</button>
+        </div>
+      </div>
+      <div class="wizard-body crops-panel" id="cropBody" hidden>
+        <div class="section-title">
+          <div class="step-icon" aria-hidden="true">🌾</div>
+          <div>
+            <div class="overline green">STEP 3 · CROP MATCHING</div>
+            <h3>Find crops that fit your land</h3>
+            <p>We compare typical NASA climate with editable crop screening requirements. Scores are transparent planning estimates, not guarantees.</p>
+          </div>
+        </div>
+        <div id="cropLoading" class="loading-group" hidden role="status" aria-live="polite">
+          <div class="loading-line"></div><div class="loading-line short"></div>
+          <p>Comparing crop profiles with the measured climate for your farm…</p>
+        </div>
+        <div id="cropStatus" class="status" hidden role="status" aria-live="polite"></div>
+        <button class="button outline" type="button" id="retryCropsBtn" hidden>Retry crop analysis ↻</button>
+        <div id="cropResults" hidden>
+          <div class="data-label"><span id="cropDataPeriod"></span><span class="source-pill">NASA climate + prototype crop profiles</span></div>
+          <div class="status warning" id="cropWarning"></div>
+          <div class="crop-filters">
+            <label>Growing season<select id="cropSeasonSelect" aria-label="Growing season"></select></label>
+            <label>Crop type<select id="cropCategorySelect"><option value="all">All types</option><option value="cereals">Cereals</option><option value="legumes">Legumes</option><option value="roots and tubers">Roots and tubers</option><option value="vegetables">Vegetables</option><option value="cash and spices">Cash and spices</option></select></label>
+            <label>Search crops<input id="cropSearch" type="search" placeholder="e.g. maize or cowpea" /></label>
+          </div>
+          <div class="crop-results-head"><h4>Recommended for your season</h4><span id="cropMatchCount"></span></div>
+          <div id="cropCards" class="crop-grid" aria-live="polite"></div>
+          <button id="showMoreCropsBtn" type="button" class="button outline" hidden>Show all matching crops</button>
+          <div class="crop-selection" aria-live="polite">
+            <h4>Your crop shortlist · <span id="cropSelectionCount">0 selected</span></h4>
+            <div id="selectedCropTags" class="crop-tags"></div>
+            <p id="cropSelectionHint" class="status warning">Select at least two different crops so a future rotation plan has options.</p>
+            <p class="field-hint">Your shortlist will be carried into your saved Farm Profile. Stage 4 collects information but does NOT generate a rotation.</p>
+            <button class="button primary farm-start" id="startFarmBtn" type="button">Continue to Farm Profile →</button>
+            <div id="startFarmStatus" role="status" class="status" hidden></div>
+          </div>
+          <details class="data-table-section"><summary>How do crop scores work?</summary>
+            <p class="field-hint">Temperature 30% · rainfall during the crop's approximate growing cycle 30% · ability to fit before season end 30% · soil texture 10%. These are configurable prototype weights; rainfall within a crop cycle is estimated using monthly NASA means rather than a weather forecast. Irrigation availability can partially reduce drought penalty, but no irrigation volume is assumed. Crops that cannot finish in a season are capped as Poor. See data/scoring.json and data/crops.json.</p>
+            <p class="field-hint">Crop ranges are preliminary manually curated assumptions, NOT independently verified FAO EcoCrop records. Scores are decision-support only; always confirm suitable varieties, soil quality, drainage and sowing dates with a local agricultural extension officer.</p>
+          </details>
+        </div>
+      </div>
+      <!-- Stage 4: added intake only. Earlier stages are unchanged. -->
+      <div class="wizard-body farm-panel" id="farmBody" hidden>
+        <div class="section-title">
+          <div class="step-icon" aria-hidden="true">🧑🏽‍🌾</div>
+          <div>
+            <div class="overline green">STEP 4 · FARM PROFILE</div>
+            <h3>Let’s understand your farm</h3>
+            <p>Four simple screens. We’ll reuse the crops and seasons you’ve already chosen, and save your answers automatically.</p>
+          </div>
+        </div>
+        <div class="farm-mini-progress"><span id="farmProgressText">1 of 4 · Plot history</span><div class="farm-mini-track"><div id="farmMiniFill"></div></div></div>
+        <div id="farmFeedback" class="status" role="status" aria-live="polite" hidden></div>
+        <div id="farmScreenA" class="farm-screen">
+          <h4>🌿 Your Farm Today</h4>
+          <p class="farm-intro">Tell us what was planted here recently. We already know your location and growing seasons.</p>
+          <div class="farm-question"><label for="lastCrop">🌾 What was the last crop grown on this plot? <b>*</b></label><input id="lastCrop" list="farmCropList" placeholder="Search crops, or type 'Nothing'" autocomplete="off"><small>Choose a crop, enter another crop name, or type “Nothing” for a new or empty plot.</small></div>
+          <div class="farm-question" id="otherLastWrap" hidden><label for="otherLastCrop">✏️ Name the crop not listed</label><input id="otherLastCrop" maxlength="80" placeholder="Enter crop name"></div>
+          <div class="farm-question" id="lastHarvestWrap"><label for="lastHarvest">📅 When was it harvested? <b>*</b></label><select id="lastHarvest"><option value="">Choose a time</option><option value="this_season">This season</option><option value="last_season">Last season</option><option value="2_seasons_ago">2 seasons ago</option><option value="over_a_year_ago">More than a year ago</option></select></div>
+          <details class="more-questions"><summary>＋ Add earlier crop history <small>Optional, helps with disease planning</small></summary>
+          <div class="farm-question"><label>🌱 What was grown before that? <span>(optional)</span></label><input id="olderCrop1" list="farmCropList" placeholder="Earlier crop — not sure is OK" autocomplete="off"><input id="olderCrop2" list="farmCropList" placeholder="Another earlier crop — not sure is OK" autocomplete="off"><small>More history makes future advice more useful. Leave blank if you don't know.</small></div></details>
+          <div class="farm-question"><label for="currentState">🪴 Is the plot empty now, or is a crop growing? <b>*</b></label><select id="currentState"><option value="">Choose an answer</option><option value="empty">🏡 The plot is empty now</option><option value="growing">🌱 A crop is growing</option></select><div id="growingInputs" hidden><label for="currentCrop">Which crop is growing?</label><input id="currentCrop" list="farmCropList" placeholder="Search or enter the crop" autocomplete="off"><label for="expectedHarvestMonth">Expected harvest month</label><select id="expectedHarvestMonth"><option value="">Choose month</option></select></div></div>
+          <div class="farm-question"><label for="startSeason">🌦️ Which growing season should your plan start from? <b>*</b></label><select id="startSeason"><option value="">Choose a detected season</option></select><small>These are the actual seasons found from NASA climate data in Stage 2.</small></div>
+          <div id="lastCropPreview" class="status" hidden></div>
+        </div>
+        <div id="farmScreenC" class="farm-screen" hidden>
+          <h4>🌤️ Your Farming Conditions</h4>
+          <p class="farm-intro">A few details help tailor the plan. Everything here is optional—skip anything you don’t know.</p>
+          <div class="farm-question"><label for="farmSoil">🪱 Soil type</label><select id="farmSoil"><option value="">❔ I'm not sure</option><option value="sandy">🏖️ Sandy — gritty; water passes quickly</option><option value="loam">🌱 Loam — crumbly, feels balanced</option><option value="clay">🟤 Clay — sticky when wet; holds shape</option></select><small>Feel test: dampen a handful of soil, then squeeze. Sandy crumbles, clay sticks, and loam holds loosely.</small><small id="previousSoilHint"></small></div>
+          <div class="farm-question"><label for="farmDrainage">💧 After heavy rain, what happens to water?</label><select id="farmDrainage"><option value="">❔ I'm not sure</option><option value="fast">💨 Drains away quickly</option><option value="normal">✅ Drains normally</option><option value="waterlogged">🌊 Water stays on the land</option></select></div>
+          <div class="farm-question"><label for="farmWater">🚿 How do you water crops?</label><select id="farmWater"><option value="">❔ I'm not sure</option><option value="rain_only">🌧️ Rain only</option><option value="some_irrigation">💧 Some irrigation in dry months</option><option value="full_irrigation">🚰 Full irrigation available</option></select><div id="irrigationMonthsWrap" hidden><label>Which months can you irrigate?</label><div id="irrigationMonths" class="farm-months"></div><small>Leave all unchecked if you don't know which months.</small></div></div>
+          <div class="farm-question"><label>🐛 Pests or diseases seen on THIS plot</label><div id="pestsChecks" class="farm-check-grid"></div><small>Choose “Not sure” if you haven't identified a pest. Don't choose “None” together with a pest.</small></div>
+          <details class="more-questions"><summary>＋ More farm details <small>Inputs, tools, market, land and risk</small></summary>
+          <div class="farm-question"><label for="farmFertilizer">🌿 What fertilizer or compost can you access?</label><select id="farmFertilizer"><option value="">❔ I'm not sure</option><option value="chemical">🧪 Chemical fertilizer</option><option value="manure">🍂 Manure or compost</option><option value="both">✅ Both</option><option value="neither">❌ Neither</option></select><label for="organicOnly">Organic farming only?</label><select id="organicOnly"><option value="">❔ I'm not sure</option><option value="yes">✅ Yes</option><option value="no">❌ No</option></select></div>
+          <div class="farm-question"><label for="farmLabour">🧑🏽‍🌾 How will you work this plot?</label><select id="farmLabour"><option value="">❔ I'm not sure</option><option value="hand_tools">🪓 Hand tools</option><option value="animal_traction">🐂 Animal traction</option><option value="tractor">🚜 Tractor</option></select></div>
+          <div class="farm-question"><label for="marketChannel">🛒 Where do you sell your crops?</label><select id="marketChannel"><option value="">❔ I'm not sure</option><option value="local_market">🏪 Local market</option><option value="farm_buyers">🚚 Buyers come to the farm</option><option value="cooperative">🤝 Cooperative</option><option value="do_not_sell">🏡 I don't sell crops</option></select><label for="farmStorage">Can you store your harvest?</label><select id="farmStorage"><option value="">❔ I'm not sure</option><option value="yes">✅ Yes</option><option value="no">❌ No</option><option value="some">📦 Some harvest</option></select></div>
+          <div class="farm-question"><label for="plotSize">📐 How big is the plot?</label><div class="farm-inline"><input type="number" id="plotSize" min="0.001" max="1000000" step="any" placeholder="Not sure"><select id="plotUnit"><option value="acres">Acres</option><option value="hectares">Hectares</option></select></div><label for="plotSlope">Slope</label><select id="plotSlope"><option value="">❔ I'm not sure</option><option value="flat">➖ Flat</option><option value="gentle">〰️ Gentle slope</option><option value="steep">⛰️ Steep</option></select></div>
+          <div class="farm-question"><label for="farmRisk">⚖️ Which approach feels right?</label><select id="farmRisk"><option value="">❔ I'm not sure</option><option value="safe">🛡️ Safe and steady crops</option><option value="balanced">⚖️ Balanced</option><option value="high">🚀 Higher risk, higher reward</option></select></div>
+          </details>
+        </div>
+        <div id="farmScreenB" class="farm-screen" hidden>
+          <h4>🎯 Your Farming Goals</h4>
+          <div class="farm-question"><label for="farmGoal">🎯 What's your main goal? <b>*</b></label><select id="farmGoal"><option value="">Choose your main goal</option><option value="income">💰 Sell for income</option><option value="household">🍲 Feed my household</option><option value="soil">🌿 Improve my soil</option><option value="balanced">⚖️ A balance of all</option></select></div>
+          <div class="farm-question"><label>🌾 Crops I definitely want to grow <b>*</b></label><div id="mustGrowTags" class="farm-chips"></div><div class="farm-inline"><input id="addMustCrop" list="farmCropOnly" placeholder="Search to add a crop" autocomplete="off"><button id="addMustBtn" class="button outline" type="button">+ Add</button></div><small>Pre-filled from your Stage 3 shortlist. Keep at least two different crops.</small></div>
+          <details class="more-questions"><summary>＋ More crop preferences <small>Exclude crops and intercropping</small></summary>
+          <div class="farm-question"><label>🚫 Crops I do NOT want <span>(optional)</span></label><div id="excludedTags" class="farm-chips"></div><div class="farm-inline"><input id="addExcludeCrop" list="farmCropOnly" placeholder="Search to exclude a crop" autocomplete="off"><button id="addExcludeBtn" class="button outline" type="button">+ Exclude</button></div><label class="farm-check"><input id="excludeUnsure" type="checkbox"> ❔ I'm not sure about exclusions</label><small>You can add crops from the entire catalog. Choose a reason for each.</small></div>
+          <div class="farm-question"><label for="intercropping">🫘 Is intercropping OK? <span>(growing two crops together)</span></label><select id="intercropping"><option value="">❔ I'm not sure</option><option value="yes">✅ Yes</option><option value="no">❌ No</option></select><small>For example, maize and cowpea growing together.</small></div>
+          </details>
+          <div class="farm-question"><label for="fallowPreference">🌱 Are you willing to rest the land or plant a cover crop? <b>*</b></label><select id="fallowPreference"><option value="">Choose an answer</option><option value="full_season">✅ Yes, one full season</option><option value="short_cover_crop">🌿 Yes, short rest or cover crop</option><option value="no_fallow">🚜 No, farm every season</option></select><div id="fallowWarning" class="status warning" hidden>Without fallow or cover crops, soil health may be harder to maintain. The future plan should explain this trade-off, not force a fallow.</div></div>
+          <div class="farm-question"><label for="horizonYears">📅 How many years should we consider? <b>*</b></label><select id="horizonYears"><option value="2">2 years</option><option value="3" selected>3 years</option><option value="4">4 years</option></select></div>
+        </div>
+        <div id="farmScreenReview" class="farm-screen" hidden>
+          <h4>✅ Review Your Farm Profile</h4>
+          <p class="farm-intro">Check your answers. Edit any section before saving for Stage 5.</p>
+          <div id="farmReviewCards"></div>
+          <div class="status" id="farmSavedNotice">CropWise will save your Farm Profile. No rotation plan has been generated.</div>
+          <button type="button" id="resumeStage5Btn" class="button primary" hidden>🌾 Continue to rotation planner →</button>
+          <details id="farmDebug" class="farm-debug"><summary>🔎 View saved Farm Profile JSON</summary><pre id="farmRawJson" class="farm-json">Not saved yet.</pre></details>
+        </div>
+        <datalist id="farmCropList"></datalist>
+        <datalist id="farmCropOnly"></datalist>
+        <div class="farm-actions"><button type="button" id="farmBack" class="button outline">← Back</button><span id="farmAutoSave" class="farm-save-hint" aria-live="polite">💾 Auto-save on</span><button type="button" id="farmSkip" class="button outline" hidden>Skip this section</button><button type="button" id="farmNext" class="button primary">Continue →</button></div>
+      </div>
+      <!-- Stage 5: generated from Stage 4 saved farmProfile and real Stage 2–3 outputs. -->
+      <div class="wizard-body rotation-panel" id="planBody" hidden>
+        <div class="section-title">
+          <div class="step-icon" aria-hidden="true">🌾</div>
+          <div>
+            <div class="overline green">STEP 5 · YOUR ROTATION</div>
+            <h3>Your Recommended Planting Plan</h3>
+            <p>Your season-by-season planting guide for this plot, shaped by your selections and regional growing conditions.</p>
+          </div>
+        </div>
+        <div id="planStatus" class="status" aria-live="polite" hidden></div>
+        <div id="planLoading" class="loading-group" role="status" hidden>
+          <div class="loading-line"></div><div class="loading-line short"></div>
+          <p>Checking crop families, soil recovery, and NASA growing seasons…</p>
+        </div>
+        <div class="plan-toolbar">
+          <button type="button" class="button outline" id="planBackBtn">← Farm profile</button>
+          <button type="button" class="button primary" id="planGenerateBtn">↻ Generate / refresh plans</button>
+        </div>
+        <div id="planResults" hidden>
+          <div class="data-label"><span id="planDataSource"></span><span class="source-pill">NASA climate + prototype crop rules</span></div>
+          <p class="field-hint">All planting and harvest windows are indicative. No market prices, yield forecasts, local pathogen tests, or crop-spacing data are assumed.</p>
+          <div class="plan-feature"><div class="plan-feature-icon">🌱</div><div><span class="overline green">YOUR ROTATION AT A GLANCE</span><h4>Plant with purpose, season by season</h4><p>Follow the timeline below. Tap any season to view tips or change the crop.</p></div></div>
+          <div id="planSummary" class="plan-summary"></div>
+          <div id="planKeyWarnings" class="plan-key-warnings" hidden></div>
+          <h4 class="section-subheading">Your planting timeline</h4>
+          <p class="field-hint">To swap crops, choose a different crop from the dropdown in any season. Changes are validated before they're saved. A soil-rest slot is shown as a separate action, never as a harvested crop.</p>
+          <div id="planTimeline" class="rotation-timeline"></div>
+          <div id="planSwapError" class="status error" hidden role="alert"></div>
+          <details class="insight-details alternative-details"><summary><span>▤</span> Compare other rotation strategies <small>Optional · same validated engine</small></summary>
+            <div id="planChoices" class="plan-choices"></div>
+          </details>
+          <div class="plan-actions"><button class="button primary" type="button" id="planPdfBtn">⬇ Download PDF</button><button class="button outline" type="button" id="planPrintBtn">🖨 Print plan</button></div>
+          <details class="farm-debug"><summary>🔍 Why these recommendations? Data sources and warnings</summary><div id="planWarnings" class="plan-warnings"></div></details>
+        </div>
+      </div>
+      <div class="wizard-footer">
+        <span id="footerInfo">Start by choosing your farm's location.</span>
+        <div class="footer-actions"><button type="button" class="button outline" id="backBtn" hidden>← Change location</button><button type="button" class="button next-button" id="nextBtn" disabled>Continue to climate <span aria-hidden="true">→</span></button></div>
+      </div>
+    </section>
+
+    <div class="bottom-line container"><span>✳ Built to make farm science simpler.</span><span>Real NASA climate · Farm decisions explained · Prototype guidance</span></div>
+  </main>
+</body>
+</html>

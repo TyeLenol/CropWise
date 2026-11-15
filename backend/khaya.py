@@ -1,0 +1,165 @@
+"""Khaya Translation v2 + TTS v2, server-only keys, bounded input and local cache.
+
+English is the authoritative language for recommendations. Translation changes
+presentation only; agricultural calculations and saved farm data are untouched.
+"""
+from __future__ import annotations
+import asyncio
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+
+from backend import config, services
+
+TRANSLATION_URL='https://developer-api.khaya.ai/v2/translate'
+SPEECH_URL='https://developer-api.khaya.ai/tts/v2/synthesize'
+LANGUAGES={'en':'eng','tw':'twi','ga':'gaa','ee':'ewe','atw':'atw'}
+SPEAKERS={'female','male_low','male_high'}
+CACHE_TTL=30*24*3600
+ROOT=Path(__file__).resolve().parents[1]
+SPEECH_CACHE=ROOT/'data'/'speech_cache'
+COUNTER_DB=ROOT/'data'/'khaya_quota.sqlite3'
+_quota_lock=asyncio.Lock()
+
+class KhayaUnavailable(Exception):
+    """A provider or quota failure for a request that cannot be fulfilled."""
+
+
+def provider_code(lang:str)->str:
+    if lang not in LANGUAGES: raise ValueError('Choose English, Asante Twi, Ga or Ewe.')
+    return LANGUAGES[lang]
+
+
+def _cache_key(prefix:str,*parts:str)->str:
+    raw='|'.join(parts).encode('utf-8')
+    return prefix+':'+hashlib.sha256(raw).hexdigest()
+
+
+def _auth_headers()->dict[str,str]:
+    key=config.khaya_key()
+    if not key: raise KhayaUnavailable('Khaya subscription key is missing. Set CROPWISE_KHAYA_SUBSCRIPTION_KEY in your backend .env file.')
+    return {'Ocp-Apim-Subscription-Key':key,'Accept':'application/json'}
+
+
+def _quota_init():
+    COUNTER_DB.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(COUNTER_DB) as con:
+        con.execute('CREATE TABLE IF NOT EXISTS usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL)')
+
+
+async def _charge_quota():
+    """An optional local spending/usage guard, not the provider's actual quota."""
+    maximum=config.khaya_monthly_limit()
+    if not maximum:return
+    async with _quota_lock:
+        _quota_init()
+        month=datetime.now(timezone.utc).strftime('%Y-%m')
+        with sqlite3.connect(COUNTER_DB,timeout=10) as con:
+            count=con.execute('SELECT count FROM usage WHERE month=?',(month,)).fetchone()
+            if count and count[0]>=maximum:
+                raise KhayaUnavailable('CropWise local Khaya monthly request limit reached. Cached translations and audio still work. Change the limit in .env only if your Khaya plan permits more requests.')
+            con.execute('INSERT INTO usage(month,count) VALUES(?,1) ON CONFLICT(month) DO UPDATE SET count=count+1',(month,))
+
+
+async def _request(url:str,data:dict,timeout:float=35)->httpx.Response:
+    headers=_auth_headers()
+    headers['Content-Type']='application/json'
+    await _charge_quota()
+    try:
+        async with httpx.AsyncClient(timeout=timeout,follow_redirects=False) as client:
+            response=await client.post(url,json=data,headers=headers)
+    except (httpx.TimeoutException,httpx.RequestError) as exc:
+        raise KhayaUnavailable('Khaya could not be reached. Check your connection and try again.') from exc
+    if response.status_code in (401,403):
+        raise KhayaUnavailable('Khaya rejected the subscription key or the selected service is not enabled for your account.')
+    if response.status_code==429:
+        raise KhayaUnavailable('Khaya request allowance or rate limit reached. Try cached content or check your account.')
+    if response.status_code>=400:
+        raise KhayaUnavailable(f'Khaya returned HTTP {response.status_code}. Check supported languages and your subscription.')
+    return response
+
+
+def _valid_text(value:str,max_length:int=1000):
+    if not isinstance(value,str) or not value.strip() or len(value)>max_length:
+        raise ValueError(f'Text must be 1–{max_length} characters.')
+    if any(ord(ch)<32 and ch not in '\n\t' for ch in value):
+        raise ValueError('Text contains unsupported control characters.')
+    return value.strip()
+
+
+async def translate(text:str,language:str)->dict:
+    provider_code(language)
+    text=_valid_text(text)
+    if language=='en': return {'text':text,'translation':text,'language':language,'source':'original_english','cached':True,'reviewed':False}
+    cache_key=_cache_key('khaya-t-v2','eng',language,text)
+    cached=services.read_cache(cache_key)
+    if cached is not None:
+        return {'text':text,'translation':cached['translation'],'language':language,'source':'Khaya Translation API','cached':True,'reviewed':False}
+    response=await _request(TRANSLATION_URL,{'in':text,'lang':f'eng-{provider_code(language)}'})
+    try:
+        result=response.json()
+        # Khaya v2 OpenAPI specifies a JSON string, not {'translation': '...'}.
+        translation=result if isinstance(result,str) else None
+    except (ValueError,TypeError):
+        translation=None
+    if not translation or not translation.strip():
+        raise KhayaUnavailable('Khaya returned no usable translation; English text has not been relabelled as translated.')
+    translation=translation.strip()
+    services.write_cache(cache_key,{'translation':translation},CACHE_TTL)
+    return {'text':text,'translation':translation,'language':language,'source':'Khaya Translation API','cached':False,'reviewed':False}
+
+
+async def translate_batch(texts:list[str],language:str)->dict:
+    provider_code(language)
+    if not isinstance(texts,list) or len(texts)>24:
+        raise ValueError('Send at most 24 UI phrases per request.')
+    unique=list(dict.fromkeys(texts))
+    if sum(len(s) for s in unique)>7000:raise ValueError('Too much text in this batch.')
+    for s in unique:_valid_text(s)
+    # Conservative concurrency for a small Khaya demo account. Cache lookups are cheap.
+    gate=asyncio.Semaphore(2)
+    async def one(t):
+        async with gate:return await translate(t,language)
+    results=await asyncio.gather(*(one(t) for t in unique))
+    return {'language':language,'translations':{r['text']:r['translation'] for r in results},
+        'source':'Khaya Translation API' if language!='en' else 'Original English',
+        'machineTranslated':language!='en','nativeSpeakerReviewed':False,
+        'cachedCount':sum(int(r['cached']) for r in results)}
+
+
+async def synthesize(text:str,language:str,speaker_id:str='female')->tuple[bytes,bool]:
+    provider_code(language)
+    text=_valid_text(text,max_length=850)
+    if speaker_id not in SPEAKERS:raise ValueError('Invalid speaker choice.')
+    signature=_cache_key('audio-v2',language,speaker_id,text)
+    cache_file=SPEECH_CACHE/(signature+'.mp3')
+    if cache_file.is_file() and cache_file.stat().st_size>100:
+        return cache_file.read_bytes(),True
+    response=await _request(SPEECH_URL,{'text':text,'language':provider_code(language),
+                         'speaker_id':speaker_id,'stream':False,'format':'mp3'},timeout=65)
+    audio=response.content
+    ct=response.headers.get('content-type','').split(';',1)[0].strip().lower()
+    if ct not in ('audio/mp3','audio/mpeg') or len(audio)<100:
+        raise KhayaUnavailable('Khaya did not return a valid MP3 audio response. No audio was fabricated.')
+    SPEECH_CACHE.mkdir(parents=True,exist_ok=True)
+    # write atomic file: another request may be generating the same speech simultaneously
+    from uuid import uuid4
+    temp=cache_file.with_suffix('.'+uuid4().hex+'.tmp')
+    temp.write_bytes(audio)
+    os.replace(temp,cache_file)
+    return audio,False
+
+
+def status():
+    configured=bool(config.khaya_key())
+    return {'configured':configured,'translation':{'configured':configured,'provider':'Khaya Translation v2'},
+       'speech':{'configured':configured,'provider':'Khaya TTS v2'},
+       'languages':LANGUAGES,'speakers':sorted(SPEAKERS),'backendEnvFile':str(ROOT/'.env'),
+       'note':'Provider access is not tested until a translation or speech request is made. Machine translations require Ghanaian native-speaker review. Keys never leave the backend.'}
