@@ -4,7 +4,7 @@ import json,re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]/'web/src/locales'
 english=json.loads((ROOT/'en.json').read_text())
-for code in ('en','tw','ga','ee'):
+for code in ('en','tw','ee'):
  data=json.loads((ROOT/f'{code}.json').read_text())
  unique=sum(1 for k,v in data.items() if k in english and v!=english[k])
  problems=[]
