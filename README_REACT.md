@@ -1,10 +1,10 @@
-# CropWise 2.0 — React + Tailwind Mobile Edition 🌱
+# Agronex 2.0 — React + Tailwind Mobile Edition 🌱
 
 ## What this ZIP contains
 
-A full **React 19 + TypeScript + Tailwind CSS 4 + Vite** frontend for all five working CropWise stages, along with the previously working **FastAPI** backend, SQLite persistence, crop database and rotation engine.
+A full **React 19 + TypeScript + Tailwind CSS 4 + Vite** frontend for all five working Agronex stages, along with the previously working **FastAPI** backend, SQLite persistence, crop database and rotation engine.
 
-**Important:** The backend agricultural logic and data files are unchanged from `CropWise_With_Section_Navigation.zip`. Only `backend/main.py` was adjusted to serve the React production build when present, while keeping the original static frontend as a fallback. No synthetic NASA/weather/crop scores were introduced. The React frontend sends requests to the same `/api/*` endpoints.
+**Important:** The backend agricultural logic and data files are unchanged from `Agronex_With_Section_Navigation.zip`. Only `backend/main.py` was adjusted to serve the React production build when present, while keeping the original static frontend as a fallback. No synthetic NASA/weather/crop scores were introduced. The React frontend sends requests to the same `/api/*` endpoints.
 
 The frontend adds responsive cards, React component state, stage navigation, NASA charts (Recharts), an editable Farm Profile intake, profile draft autosave, a crop rotation timeline, server-validated crop swaps, PDF download, and an installable PWA shell. API requests are **never cached by the service worker**; offline weather and rotation generation are unavailable.
 
@@ -14,7 +14,7 @@ The frontend adds responsive cards, React component state, stage navigation, NAS
 - **Node.js 20.19+ or 22.12+**, including `npm`. Confirm with `node --version` and `npm --version`.
 - Internet access to install npm dependencies and to fetch **real NASA POWER** and geocoding data.
 
-## Run React CropWise at localhost:8000 (recommended)
+## Run React Agronex at localhost:8000 (recommended)
 
 1. Extract the ZIP, then **open the folder containing this README and `requirements.txt`**, not a folder one level above it.
 2. Open a VS Code terminal (PowerShell) in that directory.
@@ -67,7 +67,7 @@ Open **http://localhost:5173/app-assets/** (Vite reports the exact address in th
 
 ## Preserve your existing Farm Profiles
 
-Your old application stored profiles in `data/farm_profiles.sqlite3` and the browser stored the session ID in `localStorage` under `cropwise.stage4.session`.
+Your old application stored profiles in `data/farm_profiles.sqlite3` and the browser stored the session ID in `localStorage` under `Agronex.stage4.session`.
 
 While both servers are **stopped**, copy the old `data/farm_profiles.sqlite3` into the new project's `data/` directory. Back up the original first. Use the same browser and the same `127.0.0.1:8000` origin to retain the browser session ID. The React frontend can restore that profile, re-open it, and load any saved plan. Existing Stage 1 location and Stage 3 crop selection saved in the old browser session are also imported when possible.
 
@@ -103,12 +103,12 @@ After launching, manually check:
 5. Rotation plan: check options, constraints, invalid swaps, PDF export, and navigation among stages.
 6. Mobile Chrome: check a phone-width viewport, readable cards, scroll behavior, touch targets, and install-to-home-screen support.
 
-**Scientific caveat:** CropWise is a prototype. The legacy crop requirement values are not independently validated FAO records. Perennial crops such as cocoa are not automatically included in seasonal rotation plans. CropWise does not diagnose pathogens or guarantee yields. Verify planting choices with local extension officers and soil information.
+**Scientific caveat:** Agronex is a prototype. The legacy crop requirement values are not independently validated FAO records. Perennial crops such as cocoa are not automatically included in seasonal rotation plans. Agronex does not diagnose pathogens or guarantee yields. Verify planting choices with local extension officers and soil information.
 
 ## Folder structure
 
 ```text
-CropWise_React_Mobile/
+Agronex_React_Mobile/
   backend/             Existing FastAPI routes + frontend-serving change
   data/                Existing crop JSON, scoring rules, rotation rules
   frontend/            Preserved original static frontend (fallback)

@@ -8,14 +8,14 @@ from backend import config,khaya
 
 async def main():
     if not config.khaya_key():
-        print('Khaya key missing. Set CROPWISE_KHAYA_SUBSCRIPTION_KEY in your private .env first.');return 1
+        print('Khaya key missing. Set Agronex_KHAYA_SUBSCRIPTION_KEY in your private .env first.');return 1
     print('Testing a short English-to-Twi translation and Twi speech (up to 2 calls)...')
     try:
-        result=await khaya.translate('Welcome to CropWise.','tw')
+        result=await khaya.translate('Welcome to Agronex.','tw')
         print('Translation:',result['translation'])
         audio,cached=await khaya.synthesize(result['translation'],'tw','female')
         print('Speech:',len(audio),'bytes of MP3;', 'cached' if cached else 'fresh Khaya response')
-        print('SUCCESS: Khaya translation and TTS responded. Listen in CropWise to assess voice quality.')
+        print('SUCCESS: Khaya translation and TTS responded. Listen in Agronex to assess voice quality.')
         return 0
     except (khaya.KhayaUnavailable,ValueError) as exc:
         print('Khaya could not complete the test:',exc)

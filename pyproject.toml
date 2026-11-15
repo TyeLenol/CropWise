@@ -1,7 +1,7 @@
 [project]
-name = "cropwise"
+name = "Agronex"
 version = "0.5.0"
-description = "Agronex / CropWise - Ghanaian Farmer-First Crop Rotation & Monitoring"
+description = "Agronex - Ghanaian Farmer-First Crop Rotation & Monitoring"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

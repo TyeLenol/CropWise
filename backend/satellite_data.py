@@ -30,9 +30,9 @@ def _ee():
         import ee
     except ImportError as exc:
         raise RuntimeError('Install optional Earth Engine package: python -m pip install -r requirements-satellite.txt') from exc
-    project=os.environ.get('CROPWISE_EE_PROJECT')
+    project=os.environ.get('Agronex_EE_PROJECT')
     if not project:
-        raise RuntimeError('Earth Engine is not configured. Set CROPWISE_EE_PROJECT after authorizing Earth Engine.')
+        raise RuntimeError('Earth Engine is not configured. Set Agronex_EE_PROJECT after authorizing Earth Engine.')
     key=os.environ.get('GOOGLE_APPLICATION_CREDENTIALS')
     global _ee_project_initialized
     with _ee_init_lock:
@@ -110,7 +110,7 @@ async def get_satellite(lat,lon):
     key=f'satellite-v1:{lat:.2f}:{lon:.2f}'
     cached=services.read_cache(key)
     if cached: return cached
-    if not os.environ.get('CROPWISE_EE_PROJECT'):
+    if not os.environ.get('Agronex_EE_PROJECT'):
         return {'soilMoisture':{'status':'needs_setup','message':'NASA SMAP needs a registered Earth Engine project and server credentials.'},
                 'recentRain':{'status':'needs_setup','message':'NASA GPM satellite estimates need the same Earth Engine access.'},
                 'setupUrl':'https://developers.google.com/earth-engine/guides/auth',

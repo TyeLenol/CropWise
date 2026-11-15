@@ -1,10 +1,8 @@
-# 🌱 CropWise — Ghana Farmer-First Evidence Integration (15 November 2026)
+# 🌱 Agronex — Ghana Farmer-First Evidence Integration (15 November 2026)
 
 **Mobile-first, language-first NASA Space Apps student demo.** Keep farmer judgment in charge. This is a decision-support prototype, not a guarantee of yield, market returns, irrigation need, or pathogen diagnosis.
 
-This ZIP is a **complete continuation of the previous CropWise React + FastAPI demo**. Stages 1–5 and their existing Python algorithms remain available. The original HTML frontend remains as a fallback; the production React build takes over `/` when `web/dist/index.html` exists.
-
-## What is implemented in this ZIP
+## What is implemented
 
 | Feature | Actual status | Source / limitations |
 |---|---|---|
@@ -47,7 +45,7 @@ This ZIP is a **complete continuation of the previous CropWise React + FastAPI d
    cd ..
    ```
 
-5. Double-click **`START_CROPWISE.bat`** to start the server and open `http://127.0.0.1:8000`.
+5. Double-click **`START_Agronex.bat`** to start the server and open `http://127.0.0.1:8000`.
 
    Equivalent PowerShell command:
 
@@ -68,7 +66,7 @@ The package was verified with **104 Python tests** in this execution environment
 
 ### Enable real NASA SMAP and GPM
 
-See **[`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md)**. This step needs you to authorize a Google Earth Engine project and set `CROPWISE_EE_PROJECT` in your PowerShell terminal. SMAP and GPM are honest about missing credentials, observations, quality flags and dates. **Do not upload your secrets to ChatGPT, Claude, or GitHub.**
+See **[`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md)**. This step needs you to authorize a Google Earth Engine project and set `Agronex_EE_PROJECT` in your PowerShell terminal. SMAP and GPM are honest about missing credentials, observations, quality flags and dates. **Do not upload your secrets to ChatGPT, Claude, or GitHub.**
 
 ### Enable Ghana market data
 
@@ -127,9 +125,9 @@ To review the phrases, open `web/src/locales/*.json`; keep placeholders (`{{amou
 ```bash
 git pull origin main
 python tools/translation_audit.py
-./cropwise.sh test
-./cropwise.sh build
-./cropwise.sh backend
+./Agronex.sh test
+./Agronex.sh build
+./Agronex.sh backend
 ```
 
 Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ewe and inspect Home, My Farms, Location, Crop selection, five-question Farm Profile, and Rotation Plan. The local phrase packs work without network connectivity after the app has loaded, but NASA/weather requests and Khaya speech still need internet; the complete npm build must be verified on your machine.
@@ -140,12 +138,12 @@ Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ewe and insp
 
 The farmer-facing English copy uses plain, friendly questions and short instructions. No em dashes, inflated product claims or developer setup commentary are intended on farmer screens. Scientific limitations remain available next to the relevant result or under its details.
 
-Design conventions are recorded in [the CropWise design guide](docs/CROPWISE_DESIGN_GUIDE.md). It draws on the open-source [Taste Skill](https://github.com/Leonxlnx/taste-skill), but the updated wording and touch-target styling have already been applied directly to CropWise.
+Design conventions are recorded in [the Agronex design guide](docs/Agronex_DESIGN_GUIDE.md). It draws on the open-source [Taste Skill](https://github.com/Leonxlnx/taste-skill), but the updated wording and touch-target styling have already been applied directly to Agronex.
 
 The official third-party skill is optional for your **local coding agent**, not required to run this application. To install it after reviewing the project, use `bash tools/install_taste_skill.sh` with Node.js 22+. This executes the upstream `npx skills add` installer only after you confirm. It does not modify or improve the deployed app by itself.
 
 To verify after pulling:
 ```bash
-./cropwise.sh test
-./cropwise.sh build
+./Agronex.sh test
+./Agronex.sh build
 ```

@@ -52,7 +52,7 @@ def test_market_no_data_safe(monkeypatch,tmp_path):
 
 
 def test_satellite_needs_setup(monkeypatch):
-    monkeypatch.delenv('CROPWISE_EE_PROJECT',raising=False)
+    monkeypatch.delenv('Agronex_EE_PROJECT',raising=False)
     result=TestClient(main.app).get('/api/satellite',params={'lat':6.69,'lon':-1.62}).json()
     assert result['soilMoisture']['status']=='needs_setup'
     assert result['recentRain']['status']=='needs_setup'
@@ -60,7 +60,7 @@ def test_satellite_needs_setup(monkeypatch):
 
 
 def test_satellite_real_adapter_mocked_transport(monkeypatch):
-    monkeypatch.setenv('CROPWISE_EE_PROJECT','test-project')
+    monkeypatch.setenv('Agronex_EE_PROJECT','test-project')
     async def instant(fn,*args):
         return {'status':'available','observedAt':'2026-11-14','source':'Synthetic unit test only'}
     monkeypatch.setattr(satellite_data.asyncio,'to_thread',instant)

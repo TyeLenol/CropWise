@@ -1,4 +1,4 @@
-name: CropWise checks
+name: Agronex checks
 on:
   push:
     branches: [main]

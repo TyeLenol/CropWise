@@ -26,8 +26,8 @@ type Weather = {
   advisory: { title: string; message: string };
 };
 
-const TOKEN_KEY = 'cropwise.anonymous.map.session';
-const auth = () => ({ 'X-CropWise-Session': localStorage.getItem(TOKEN_KEY) || '' });
+const TOKEN_KEY = 'Agronex.anonymous.map.session';
+const auth = () => ({ 'X-Agronex-Session': localStorage.getItem(TOKEN_KEY) || localStorage.getItem('cropwise.anonymous.map.session') || '' });
 
 export function FarmDetailPage({
   farm,

@@ -27,5 +27,5 @@ def test_backend_loads_private_env():
     ignored=(ROOT/'.gitignore').read_text().splitlines()
     assert '.env' in ignored
     template=(ROOT/'.env.example').read_text()
-    assert 'CROPWISE_KHAYA_SUBSCRIPTION_KEY=' in template
-    assert 'CROPWISE_KHAYA_SUBSCRIPTION_KEY=YOUR_' not in template
+    assert 'Agronex_KHAYA_SUBSCRIPTION_KEY=' in template
+    assert 'Agronex_KHAYA_SUBSCRIPTION_KEY=YOUR_' not in template

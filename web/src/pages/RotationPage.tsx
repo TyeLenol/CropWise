@@ -65,7 +65,7 @@ export function RotationPage({
   onSavePlanAndGoHome?: () => void;
   isSavedPlan?: boolean;
 }) {
-  const [chosen, setChosen] = useState(() => localStorage.getItem('cropwise.chosen.strategy.' + sessionId) || '');
+  const [chosen, setChosen] = useState(() => localStorage.getItem('Agronex.chosen.strategy.' + sessionId) || '');
   const [swapError, setSwapError] = useState('');
   const [busy, setBusy] = useState(false);
   const [moreSeasons, setMoreSeasons] = useState(false);
@@ -105,7 +105,7 @@ export function RotationPage({
 
   function choosePlan(id: string) {
     setChosen(id);
-    localStorage.setItem('cropwise.chosen.strategy.' + sessionId, id);
+    localStorage.setItem('Agronex.chosen.strategy.' + sessionId, id);
   }
 
   function savePlanAndGoHome() {

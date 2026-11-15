@@ -4,7 +4,7 @@
 
 **Rebuilt 15 November 2026.** The official page returned a gateway error during this retrieval, so the listed destinations were cross-checked against the [NASA Space Apps 2026 challenge listing mirrored by HackAthlone](https://hackathlone.com/challenges/adapting-farms-with-nasa-data). This is a local-event mirror, not the NASA primary domain; it explicitly displays **24 entries: 22 under NASA data and resources + 2 under partner agency resources**. The original NASA challenge text is also available on [the official challenge summary page](https://www.spaceappschallenge.org/2026/challenges/field-shift-adapting-farms-with-nasa-data/). These are resource *landing pages*, not guaranteed direct API endpoints. Some links require accounts, product selection, or special access.
 
-## Direct resources list for CropWise / Claude
+## Direct resources list for Agronex / Claude
 
 **Official challenge resources page:** https://www.spaceappschallenge.org/2026/challenges/adapting-farms-with-nasa-data/?tab=resources
 
@@ -15,7 +15,7 @@
 ## A. NASA data and resources — 22 entries
 
 1. **Soil Moisture Active Passive (SMAP)** — https://www.earthdata.nasa.gov/data/platforms/space-based-platforms/smap
-   - Surface soil-moisture estimates; relevant to regional drought/water-stress assessment. **CropWise priority: HIGH.** Satellite footprint may be far larger than an individual farm.
+   - Surface soil-moisture estimates; relevant to regional drought/water-stress assessment. **Agronex priority: HIGH.** Satellite footprint may be far larger than an individual farm.
 2. **Global Precipitation Measurement (GPM) & IMERG** — https://gpm.nasa.gov/data
    - Recent and historical rainfall; useful for rainfall anomalies, extreme precipitation and erosion exposure. **Priority: VERY HIGH.**
 3. **Landsat + MODIS / VIIRS (reflectance/NDVI/vegetation)**
@@ -46,7 +46,7 @@
 14. **NLDAS / GLDAS Land Data Assimilation Systems** — https://www.earthdata.nasa.gov/
     - Land-surface meteorology and modeled soil moisture; **GLDAS has global relevance** while NLDAS is North-America-focused. **Priority: MEDIUM, investigate GLDAS.** The listed URL is a generic Earthdata homepage: search for GLDAS.
 15. **FAO Global Agro-Ecological Zones (GAEZ)** — https://gaez.fao.org/
-    - Global crop-climate suitability and yield-potential estimates. **Priority: VERY HIGH** for validating CropWise crop suitability assumptions.
+    - Global crop-climate suitability and yield-potential estimates. **Priority: VERY HIGH** for validating Agronex crop suitability assumptions.
 16. **CoCoRaHS (Community Rain/Snow Observations)** — https://www.cocorahs.org/Maps
     - Citizen rainfall observations focused on North America. **Priority for Ghana: LOW.**
 17. **USGS National Water Information Systems (NWIS)** — https://waterdata.usgs.gov/nwis
@@ -69,7 +69,7 @@
 24. **ERA5: ECMWF Reanalysis** — https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview
     - Global hourly weather reanalysis. **Priority: MEDIUM** for historical reference and gap filling; **not a daily weather forecast feed**.
 
-## Most useful links to start with for CropWise in Ghana
+## Most useful links to start with for Agronex in Ghana
 
 1. NASA POWER — https://power.larc.nasa.gov/ (existing historical climate input)
 2. GPM & IMERG — https://gpm.nasa.gov/data (near-recent rain monitoring and rainfall stress)
@@ -90,7 +90,7 @@ These URLs were listed in the challenge's **Resources** section. Before proposin
 - Distinguish observed data, modeled reanalysis, weather forecasts, proxy indices, and farmer-reported measurements.
 - Do not display synthetic rainfall, prices or crop yields as real measurements.
 - Preserve the existing NASA POWER integration unless there is a verified reason to change it.
-- The CropWise project primarily targets Ghanaian rain-fed farmers and must compare multiple rotation strategies by soil health, weather risks, and **financial trade-offs** in an accessible Twi/Ga/Ewe/English mobile interface.
+- The Agronex project primarily targets Ghanaian rain-fed farmers and must compare multiple rotation strategies by soil health, weather risks, and **financial trade-offs** in an accessible Twi/Ga/Ewe/English mobile interface.
 - Document which NASA dataset(s) the final project actually uses, and cite the corresponding data products in the Space Apps submission. The resource list is a discovery list, not a claim that every source has been integrated.
 
 **Retrieved November 15, 2026.**
@@ -100,7 +100,7 @@ These URLs were listed in the challenge's **Resources** section. Before proposin
 
 ## Additional Ghana-relevant sources (NOT part of the 24 official resource entries)
 
-These are useful leads for CropWise, but **not** officially numbered challenge resources. Check licensing, coverage, timeliness, public access and data formats before integrating.
+These are useful leads for Agronex, but **not** officially numbered challenge resources. Check licensing, coverage, timeliness, public access and data formats before integrating.
 
 - **Ghana Ministry of Food and Agriculture / SRID:** https://srid.mofa.gov.gh/ — Ghanaian crop production and available market-price statistics. Validate the observation dates; many published tables may be historical rather than live.
 - **Ghana Meteorological Agency (GMet):** https://www.meteo.gov.gh/ — Ghana-focused forecasts and agricultural advisories. Verify whether a machine-readable/public API is available before planning an integration.
@@ -110,4 +110,4 @@ These are useful leads for CropWise, but **not** officially numbered challenge r
 
 ### What to tell Claude
 
-> Use these links to research datasets. For each integrated source, cite the *specific product* and verify Ghana coverage, measurement or model type, spatial footprint, refresh delay, historic availability, API access, licence, and how missing data are handled. Integrate only the sources necessary for a trustworthy demo. Keep farmer decisions voluntary and make risks/trade-offs understandable in Twi, Ga, Ewe and English, with reviewed audio/visual accessibility. Do not claim that source links are already connected to CropWise.
+> Use these links to research datasets. For each integrated source, cite the *specific product* and verify Ghana coverage, measurement or model type, spatial footprint, refresh delay, historic availability, API access, licence, and how missing data are handled. Integrate only the sources necessary for a trustworthy demo. Keep farmer decisions voluntary and make risks/trade-offs understandable in Twi, Ga, Ewe and English, with reviewed audio/visual accessibility. Do not claim that source links are already connected to Agronex.

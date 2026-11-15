@@ -1,7 +1,7 @@
-# CROPWISE — COMPLETE PROJECT HANDOFF FOR CLAUDE (REGENERATED v2)
+# Agronex — COMPLETE PROJECT HANDOFF FOR CLAUDE (REGENERATED v2)
 
 > **DOCUMENT EDITION:** 15 November 2026 · REGENERATED v2 (new file, not the previous broken download).
-> **SOURCE AUDIT:** Challenge requirements cross-checked against the NASA Space Apps local-event mirror (24 resource entries). CropWise implementation status checked against the packaged React migration README and test report.
+> **SOURCE AUDIT:** Challenge requirements cross-checked against the NASA Space Apps local-event mirror (24 resource entries). Agronex implementation status checked against the packaged React migration README and test report.
 > **OFFICIAL CHALLENGE:** https://www.spaceappschallenge.org/2026/challenges/field-shift-adapting-farms-with-nasa-data/
 > **RESOURCES MIRROR:** https://hackathlone.com/challenges/adapting-farms-with-nasa-data
 > **DESIGN REFERENCE NOTICE:** The accompanying generated mockup images are concepts only: weather temperatures, rainfall probabilities, crop status, market prices, profits, and irrigation alerts depicted in them are illustrative and **must never be copied into the running app as real data**. Any language spellings and translations need native-speaker review.
@@ -14,7 +14,7 @@
 
 ## READ FIRST — scope for Claude and reproducibility
 
-**This handoff is a specification + an audit, not a claim that all planned capabilities already exist.** It accompanies the separate file `CropWise_NASA_2026_Resources_24_Links_REGENERATED_v2.md` and the project's `CropWise_React_Tailwind_Mobile.zip` source archive.
+**This handoff is a specification + an audit, not a claim that all planned capabilities already exist.** It accompanies the separate file `Agronex_NASA_2026_Resources_24_Links_REGENERATED_v2.md` and the project's `Agronex_React_Tailwind_Mobile.zip` source archive.
 
 1. **What is implemented:** Five-stage Python/FastAPI + original web prototype; NASA POWER climate retrieval, rainfall-based growing period estimates, 60-crop provisional scoring, a persisted Farm Profile, deterministic rotation proposals, basic plan comparison, swaps, PDFs, and the section-navigation UI. The React/TypeScript/Tailwind frontend source has been added.
 2. **What is not verified:** A complete `npm install` + `npm run build` + React end-to-end run, live weather forecast, farm polygon map, multiple named farms, Ghanaian market price pipeline, real financial net-margin estimates, GPM/SMAP/NDVI integrations, multilingual speech, field-level crop-water-stress diagnosis. Do not demo these as already working.
@@ -36,7 +36,7 @@ For every claim shown to a farmer, preserve `source`, `observation_time`, `geogr
 
 ## 1. Product identity and mission
 
-CropWise is a Ghana-focused, mobile-first agricultural decision-support web application inspired by NASA's challenge on adapting farming through Earth observation and crop rotations. Its mission is to help rain-fed farmers make climate-aware planting decisions, improve soil health through sensible crop sequences (especially appropriate legumes), manage disease and water risks, and protect their livelihoods by considering local crop prices and likely farming costs. CropWise must **support, not replace**, farmers' decisions and agricultural extension advice.
+Agronex is a Ghana-focused, mobile-first agricultural decision-support web application inspired by NASA's challenge on adapting farming through Earth observation and crop rotations. Its mission is to help rain-fed farmers make climate-aware planting decisions, improve soil health through sensible crop sequences (especially appropriate legumes), manage disease and water risks, and protect their livelihoods by considering local crop prices and likely farming costs. Agronex must **support, not replace**, farmers' decisions and agricultural extension advice.
 
 **Core user question:** “Given my actual farm, rainfall conditions, what I grew before, and the markets I can sell to, what should I plant next—and what rotation is likely to be practical and financially viable?”
 
@@ -84,7 +84,7 @@ The challenge encourages combining NASA long-term environmental data with local 
 ## 4. UI and latest architecture
 
 - Legacy working frontend: HTML, JavaScript and CSS; premium forest-green/off-white design across all five stages, mobile cards, progress/navigation menu, climate charts, crop cards and rotation timeline. Preserved in `/frontend` as a fallback.
-- Most recent project: **CropWise 2.0 React migration**, with **React 19, TypeScript, Tailwind CSS 4, Vite, Recharts, Lucide icons**, `web/src/pages/` components, shared components, and typed API access.
+- Most recent project: **Agronex 2.0 React migration**, with **React 19, TypeScript, Tailwind CSS 4, Vite, Recharts, Lucide icons**, `web/src/pages/` components, shared components, and typed API access.
 - Python backend remains **FastAPI**, storing profile/rotation state in **SQLite**. NASA/geocoding requests go through the backend, not directly from React.
 - React source includes navigation, farm forms, rotation plan/swap/PDF UI, a PWA manifest and service-worker shell (not full offline weather support). When built, FastAPI can serve `web/dist`; otherwise it serves the legacy frontend. The old frontend remains available.
 - Tested before handoff: **88 Python regression/source integration tests passed**, React TS/TSX source parsed successfully. A full `npm install`, `npm run typecheck`, `npm run build`, real React browser flow and live React NASA retrieval **were not verified** in the build environment because npm registry access was unavailable. These steps should be validated on the developer's PC before claiming the migration is complete.
@@ -187,7 +187,7 @@ Keep a clear, testable boundary between existing working features, React migrati
 
 ## 11. Files and commands
 
-Ask the developer to upload **`CropWise_React_Tailwind_Mobile.zip`**, which contains current code, tests and documentation. The relevant project structure is:
+Ask the developer to upload **`Agronex_React_Tailwind_Mobile.zip`**, which contains current code, tests and documentation. The relevant project structure is:
 
 ```text
 backend/  main.py, services.py, climate.py, crops.py, farm_profile.py, rotation.py
@@ -215,7 +215,7 @@ These screens are **design proposals**, not a claim that the React prototype alr
 
 ## A1. Language-first welcome (required first screen)
 
-- A simple CropWise symbol and one 5–8-word welcome line.
+- A simple Agronex symbol and one 5–8-word welcome line.
 - Four large independent language buttons: **Twi (Akan), Ga, Ewe, English**. The actual translated labels should be reviewed by local speakers. Avoid representing different Ghanaian languages with incorrect national flags; use text labels and optional approved icons.
 - A visible **Listen / Hear this** speaker button for the heading and each choice, using a tested speech or recorded-audio provider. Offer a clearly labelled English fallback when local-language audio is unavailable.
 - **Continue**, clear privacy/location explanation, and language switcher always visible later.
@@ -252,7 +252,7 @@ Avoid more than one urgent call-to-action visible at once. Resist displaying all
 - Display: **Reason**; **What to do next**; **What we know / what we don't know**; last data time; Listen.
 - Clearly separate *risk forecasts* from direct measured crop stress; do not claim pathogen identification from weather or NDVI.
 
-## A5. Compare rotations — the heart of CropWise
+## A5. Compare rotations — the heart of Agronex
 
 Provide **three or four visibly distinct strategy cards**, with existing practice as an honest baseline if known:
 
@@ -306,10 +306,10 @@ Each card should show the crop order visually, season timing, **Good for**, **Tr
 
 **Original generated concept mockups included alongside this document in the downloadable design bundle:**
 
-1. `01_cropwise_home_dashboard.png` — sunlight-friendly farmer Home dashboard with Today, 7-day forecast, warning/advice, crop plan, market-state card, audio and language controls.
-2. `02_cropwise_six_screen_storyboard.png` — general design/storyboard with language onboarding, home, farm polygon map, rotation choice and trade-offs, weather/alerts.
-3. `03_cropwise_nine_screen_reference.png` — a broad design storyboard including farm boundary, multiple plan cards, market/income, risk alert and speech playback.
-4. `04_cropwise_six_screen_comparison.png` — a more focused six-screen reference with clear rotation option cards, comparison trade-offs, accessibility choices, and farm dashboard.
+1. `01_Agronex_home_dashboard.png` — sunlight-friendly farmer Home dashboard with Today, 7-day forecast, warning/advice, crop plan, market-state card, audio and language controls.
+2. `02_Agronex_six_screen_storyboard.png` — general design/storyboard with language onboarding, home, farm polygon map, rotation choice and trade-offs, weather/alerts.
+3. `03_Agronex_nine_screen_reference.png` — a broad design storyboard including farm boundary, multiple plan cards, market/income, risk alert and speech playback.
+4. `04_Agronex_six_screen_comparison.png` — a more focused six-screen reference with clear rotation option cards, comparison trade-offs, accessibility choices, and farm dashboard.
 
 **These are visual mockups, not measurements, working screens, validated translations or verified advice.** Some mockup text displays imaginary numerical values, prices or simplistic “water now” warnings: **replace these with safe empty states and true data wired to backend before any deployment**. Some concept images use country flags to represent local languages: **do not implement that; use reviewed language names**. Do not treat an image's tick icons as proof a proposed feature is implemented.
 

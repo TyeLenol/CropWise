@@ -1,6 +1,6 @@
-# CropWise — Connect genuine Ghana commodity prices
+# Agronex — Connect genuine Ghana commodity prices
 
-CropWise does not use sample values in normal operation. Historical price data is used only if actual source records have been downloaded and validated.
+Agronex does not use sample values in normal operation. Historical price data is used only if actual source records have been downloaded and validated.
 
 ## Option A — From inside the app
 
@@ -15,13 +15,13 @@ The listing was dated November 2025 when checked. These are **historical observa
 
 1. Open the official MoFA page in Chrome and download its CSV.
 2. Place it on your computer, e.g. `C:\\Users\\w\\Downloads\\prices.csv`.
-3. From the CropWise project folder, run:
+3. From the Agronex project folder, run:
 
    ```powershell
    python tools/import_mofa_prices.py "C:\\Users\\w\\Downloads\\prices.csv"
    ```
 
-4. Reopen CropWise, then search for a crop/market on the Home dashboard.
+4. Reopen Agronex, then search for a crop/market on the Home dashboard.
 
 The importer accepts common long-format columns equivalent to `commodity,market,price,unit,date,price_type,currency`. **The current official file's actual CSV column schema could not be downloaded and verified in this development environment.** If MoFA uses a different layout (e.g., a multi-row header or cross-tab), the importer will reject it with a clear message instead of inventing prices. In that case, adapt the mapping only after inspecting the real data.
 

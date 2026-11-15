@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# CropWise development helper for Linux and macOS; run from any directory.
+# Agronex development helper for Linux and macOS; run from any directory.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 help() {
   cat <<'END_HELP'
-CropWise — Linux
-  ./cropwise.sh setup       Install Python + npm dependencies, create private .env from template
-  ./cropwise.sh backend     FastAPI at http://127.0.0.1:8000
-  ./cropwise.sh frontend    React/Vite at http://localhost:5173 (second terminal)
-  ./cropwise.sh build       Build React for FastAPI at port 8000
-  ./cropwise.sh check       Check configured optional services (does not display keys)
-  ./cropwise.sh test-khaya  Test actual translation and speech (uses Khaya quota)
-  ./cropwise.sh test        Run Python tests
+Agronex — Linux
+  ./Agronex.sh setup       Install Python + npm dependencies, create private .env from template
+  ./Agronex.sh backend     FastAPI at http://127.0.0.1:8000
+  ./Agronex.sh frontend    React/Vite at http://localhost:5173 (second terminal)
+  ./Agronex.sh build       Build React for FastAPI at port 8000
+  ./Agronex.sh check       Check configured optional services (does not display keys)
+  ./Agronex.sh test-khaya  Test actual translation and speech (uses Khaya quota)
+  ./Agronex.sh test        Run Python tests
 END_HELP
 }
 case "${1:-help}" in
@@ -25,25 +25,25 @@ case "${1:-help}" in
     .venv/bin/python -m pip install -r requirements.txt
     (cd web && npm install)
     if [[ ! -f .env ]]; then cp .env.example .env; chmod 600 .env; echo 'Private .env created. Keys can be added later.'; fi
-    echo 'Setup done. Use two terminals: ./cropwise.sh backend AND ./cropwise.sh frontend'
+    echo 'Setup done. Use two terminals: ./Agronex.sh backend AND ./Agronex.sh frontend'
     ;;
   backend)
-    [[ -x .venv/bin/python ]] || { echo 'Run ./cropwise.sh setup first.' >&2; exit 1; }
-    port="${CROPWISE_PORT:-8000}"
+    [[ -x .venv/bin/python ]] || { echo 'Run ./Agronex.sh setup first.' >&2; exit 1; }
+    port="${Agronex_PORT:-8000}"
     # A second backend often remains running after a development session.
     # Do not kill unknown processes or silently move port 8000; Vite proxies to it.
     if command -v ss >/dev/null 2>&1 && ss -ltn "( sport = :$port )" 2>/dev/null | grep -Eq "LISTEN"; then
-      echo "Cannot start CropWise: port $port is already in use." >&2
-      echo "Open http://127.0.0.1:$port/api/health to see if CropWise is already running." >&2
+      echo "Cannot start Agronex: port $port is already in use." >&2
+      echo "Open http://127.0.0.1:$port/api/health to see if Agronex is already running." >&2
       echo "Inspect the listener: ss -ltnp '( sport = :$port )'  (or: sudo lsof -iTCP:$port -sTCP:LISTEN)" >&2
       echo "Stop the previous server with Ctrl+C, or terminate only the process you recognize." >&2
       exit 1
     fi
-    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${CROPWISE_HOST:-127.0.0.1}" --port "$port"
+    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${Agronex_HOST:-127.0.0.1}" --port "$port"
     ;;
   frontend)
     command -v npm >/dev/null || { echo 'Install Node.js/npm first.' >&2; exit 1; }
-    [[ -d web/node_modules ]] || { echo 'Run ./cropwise.sh setup first.' >&2; exit 1; }
+    [[ -d web/node_modules ]] || { echo 'Run ./Agronex.sh setup first.' >&2; exit 1; }
     cd web
     exec npm run dev
     ;;

@@ -44,7 +44,7 @@ def _cache_key(prefix:str,*parts:str)->str:
 
 def _auth_headers()->dict[str,str]:
     key=config.khaya_key()
-    if not key: raise KhayaUnavailable('Khaya subscription key is missing. Set CROPWISE_KHAYA_SUBSCRIPTION_KEY in your backend .env file.')
+    if not key: raise KhayaUnavailable('Khaya subscription key is missing. Set Agronex_KHAYA_SUBSCRIPTION_KEY in your backend .env file.')
     return {'Ocp-Apim-Subscription-Key':key,'Accept':'application/json'}
 
 
@@ -64,7 +64,7 @@ async def _charge_quota():
         with sqlite3.connect(COUNTER_DB,timeout=10) as con:
             count=con.execute('SELECT count FROM usage WHERE month=?',(month,)).fetchone()
             if count and count[0]>=maximum:
-                raise KhayaUnavailable('CropWise local Khaya monthly request limit reached. Cached translations and audio still work. Change the limit in .env only if your Khaya plan permits more requests.')
+                raise KhayaUnavailable('Agronex local Khaya monthly request limit reached. Cached translations and audio still work. Change the limit in .env only if your Khaya plan permits more requests.')
             con.execute('INSERT INTO usage(month,count) VALUES(?,1) ON CONFLICT(month) DO UPDATE SET count=count+1',(month,))
 
 

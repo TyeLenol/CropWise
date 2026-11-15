@@ -1,4 +1,4 @@
-# CropWise 2.0 — React mobile frontend
+# Agronex 2.0 — React mobile frontend
 
 React + TypeScript + Tailwind CSS + Vite. Existing FastAPI backend stays the source of truth for climate, scoring, Farm Profile validation and rotation planning. **No mock NASA data is used in production.**
 

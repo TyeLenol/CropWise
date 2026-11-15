@@ -98,7 +98,7 @@ def test_english_needs_no_key(monkeypatch):
 
 def test_env_template_and_gitignore():
     root=Path(__file__).resolve().parents[1]
-    assert 'CROPWISE_KHAYA_SUBSCRIPTION_KEY=' in (root/'.env.example').read_text()
+    assert 'Agronex_KHAYA_SUBSCRIPTION_KEY=' in (root/'.env.example').read_text()
     assert '\n.env\n' in (root/'.gitignore').read_text()
 
 
@@ -126,29 +126,29 @@ def test_running_app_reads_updated_dotenv_without_restart(tmp_path,monkeypatch):
     """Regression: CLI smoke test worked, but already-running FastAPI reported no key."""
     envfile=tmp_path/'.env'
     monkeypatch.setattr(config,'ENV_FILE',envfile)
-    monkeypatch.delenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY',raising=False)
+    monkeypatch.delenv('Agronex_KHAYA_SUBSCRIPTION_KEY',raising=False)
     assert client.get('/api/language/status').json()['configured'] is False
-    envfile.write_text('CROPWISE_KHAYA_SUBSCRIPTION_KEY=first-test-key\n',encoding='utf-8')
+    envfile.write_text('Agronex_KHAYA_SUBSCRIPTION_KEY=first-test-key\n',encoding='utf-8')
     status=client.get('/api/language/status').json()
     assert status['configured'] is True and status['keySource']=='backend .env'
     assert status['backendEnvExists'] is True
     assert 'first-test-key' not in json.dumps(status)
-    envfile.write_text('CROPWISE_KHAYA_SUBSCRIPTION_KEY=updated-test-key\n',encoding='utf-8')
+    envfile.write_text('Agronex_KHAYA_SUBSCRIPTION_KEY=updated-test-key\n',encoding='utf-8')
     assert config.khaya_key()=='updated-test-key'
     assert 'updated-test-key' not in client.get('/api/language/status').text
 
 
 def test_real_dotenv_key_overrides_empty_inherited_env(tmp_path,monkeypatch):
     envfile=tmp_path/'.env'
-    envfile.write_text('CROPWISE_KHAYA_SUBSCRIPTION_KEY=working-test-key\n',encoding='utf-8')
+    envfile.write_text('Agronex_KHAYA_SUBSCRIPTION_KEY=working-test-key\n',encoding='utf-8')
     monkeypatch.setattr(config,'ENV_FILE',envfile)
-    monkeypatch.setenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY','')
+    monkeypatch.setenv('Agronex_KHAYA_SUBSCRIPTION_KEY','')
     assert config.khaya_key()=='working-test-key'
     assert config.khaya_key_source()=='backend .env'
 
 
 def test_envless_deployment_uses_process_env(tmp_path,monkeypatch):
     monkeypatch.setattr(config,'ENV_FILE',tmp_path/'absent.env')
-    monkeypatch.setenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY','deployment-test-key')
+    monkeypatch.setenv('Agronex_KHAYA_SUBSCRIPTION_KEY','deployment-test-key')
     assert config.khaya_key()=='deployment-test-key'
     assert config.khaya_key_source()=='server environment'

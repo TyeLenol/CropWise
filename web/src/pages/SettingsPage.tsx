@@ -29,11 +29,11 @@ export function SettingsPage({
   location?: unknown;
   onResetSession?: (skipConfirm?: boolean) => void;
 }) {
-  const [internalLargeText, setInternalLargeText] = useState(() => localStorage.getItem('cropwise.large-text') === 'true');
-  const [internalContrast, setInternalContrast] = useState(() => localStorage.getItem('cropwise.high-contrast') === 'true');
-  const [internalReduceMotion, setInternalReduceMotion] = useState(() => localStorage.getItem('cropwise.reduce-motion') === 'true');
+  const [internalLargeText, setInternalLargeText] = useState(() => localStorage.getItem('Agronex.large-text') === 'true');
+  const [internalContrast, setInternalContrast] = useState(() => localStorage.getItem('Agronex.high-contrast') === 'true');
+  const [internalReduceMotion, setInternalReduceMotion] = useState(() => localStorage.getItem('Agronex.reduce-motion') === 'true');
   const [internalLanguage, setInternalLanguage] = useState<LanguageChoice>(
-    () => (localStorage.getItem('cropwise.language') as LanguageChoice) || 'en'
+    () => (localStorage.getItem('Agronex.language') as LanguageChoice) || 'en'
   );
   const [resetDone, setResetDone] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
@@ -48,7 +48,7 @@ export function SettingsPage({
       onToggleLargeText();
     } else {
       setInternalLargeText(v => {
-        localStorage.setItem('cropwise.large-text', String(!v));
+        localStorage.setItem('Agronex.large-text', String(!v));
         return !v;
       });
     }
@@ -59,7 +59,7 @@ export function SettingsPage({
       onToggleContrast();
     } else {
       setInternalContrast(v => {
-        localStorage.setItem('cropwise.high-contrast', String(!v));
+        localStorage.setItem('Agronex.high-contrast', String(!v));
         return !v;
       });
     }
@@ -70,7 +70,7 @@ export function SettingsPage({
       onToggleReduceMotion();
     } else {
       setInternalReduceMotion(v => {
-        localStorage.setItem('cropwise.reduce-motion', String(!v));
+        localStorage.setItem('Agronex.reduce-motion', String(!v));
         return !v;
       });
     }
@@ -81,7 +81,7 @@ export function SettingsPage({
       onChangeLanguage(lang);
     } else {
       setInternalLanguage(lang);
-      localStorage.setItem('cropwise.language', lang);
+      localStorage.setItem('Agronex.language', lang);
     }
   };
 

@@ -1,4 +1,4 @@
-# CropWise — Real-data integration status (15 November 2026)
+# Agronex — Real-data integration status (15 November 2026)
 
 This document distinguishes **connected production data**, **verified external sources not yet integrated**, and **experimental ideas**. Do not present example figures as observations or treat gridded data as a field sensor.
 

@@ -1,6 +1,6 @@
-# CropWise interface guide
+# Agronex interface guide
 
-CropWise helps small-scale farmers in Ghana make crop and planting decisions.
+Agronex helps small-scale farmers in Ghana make crop and planting decisions.
 The target is a calm, clear mobile app, not an awards-site landing page.
 The design principles below are informed by [Taste Skill](https://github.com/Leonxlnx/taste-skill), but adapted for practical farmer use.
 
@@ -36,6 +36,6 @@ The design principles below are informed by [Taste Skill](https://github.com/Leo
 
 Preserve all five stages, mapped-farm state, per-farm plan isolation, existing API integration and scientific caveats. Do not edit agricultural formulas while polishing UI. Do not add online translation dependencies or paid keys. Never include real `.env` in a commit.
 
-Before releasing: `./cropwise.sh test`, `./cropwise.sh build`. Verify the farmer flow and satellite toggle in a real browser at 390px and desktop widths.
+Before releasing: `./Agronex.sh test`, `./Agronex.sh build`. Verify the farmer flow and satellite toggle in a real browser at 390px and desktop widths.
 
-For agent-assisted work, run `bash tools/install_taste_skill.sh` to install the official Taste Skill after reviewing its upstream source. This is **optional**. CropWise requires neither the skill nor its design checks at runtime.
+For agent-assisted work, run `bash tools/install_taste_skill.sh` to install the official Taste Skill after reviewing its upstream source. This is **optional**. Agronex requires neither the skill nor its design checks at runtime.

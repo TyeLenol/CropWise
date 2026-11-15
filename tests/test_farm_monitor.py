@@ -11,7 +11,7 @@ client = TestClient(app)
 
 
 def session():
-    return {'X-CropWise-Session':str(uuid.uuid4())}
+    return {'X-Agronex-Session':str(uuid.uuid4())}
 
 
 def corners():
@@ -45,7 +45,7 @@ def test_save_retrieve_delete_farm(tmp_path,monkeypatch):
 def test_farms_invalid_session_and_geometry(tmp_path,monkeypatch):
     monkeypatch.setattr(farm_monitor,'FARM_DB',tmp_path/'farms.sqlite3')
     assert client.get('/api/mapped-farms').status_code==422
-    assert client.post('/api/mapped-farms',headers={'X-CropWise-Session':'1234'},json={'name':'x','coordinates':corners()}).status_code==422
+    assert client.post('/api/mapped-farms',headers={'X-Agronex-Session':'1234'},json={'name':'x','coordinates':corners()}).status_code==422
     assert client.post('/api/mapped-farms',headers=session(),json={'name':'x','coordinates':[[0,0],[1,1]]}).status_code==422
 
 
@@ -89,7 +89,7 @@ def test_weather_rejects_invalid_lat():
 
 # Per-farm profile, migration and plan-isolation regression tests.
 def header():
-    return {'X-CropWise-Session':str(uuid.uuid4())}
+    return {'X-Agronex-Session':str(uuid.uuid4())}
 
 def farm_corners(lat,lon):
     return [[lon,lat],[lon+.002,lat],[lon+.002,lat+.002],[lon,lat+.002]]
@@ -129,7 +129,7 @@ def test_two_farms_have_independent_contexts_histories_and_status(tmp_path,monke
 
 def test_migration_keeps_existing_farm_boundary_and_stable_new_link(tmp_path,monkeypatch):
     setup_db(tmp_path,monkeypatch)
-    user=header(); session=user['X-CropWise-Session'];id=str(uuid.uuid4());points=farm_corners(6.7,-1.6)
+    user=header(); session=user['X-Agronex-Session'];id=str(uuid.uuid4());points=farm_corners(6.7,-1.6)
     with sqlite3.connect(farm_monitor.FARM_DB) as con:
         con.execute('CREATE TABLE mapped_farms (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, name TEXT NOT NULL, coordinates TEXT NOT NULL, hectares REAL NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)')
         con.execute('INSERT INTO mapped_farms(id,session_id,name,coordinates,hectares) VALUES(?,?,?,?,?)',(id,session,'Old farm',json.dumps(points),2.1))

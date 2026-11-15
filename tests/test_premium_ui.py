@@ -30,7 +30,7 @@ def test_stage_four_four_screen_order_and_preserved_inputs():
     assert 'const screens = ["farmScreenA", "farmScreenC", "farmScreenB", "farmScreenReview"]' in FARM
     for control in ('lastCrop','lastHarvest','startSeason','farmSoil','farmWater','pestsChecks','farmGoal','mustGrowTags','fallowPreference','horizonYears','farmRawJson'):
         assert f'id="{control}"' in HTML
-    assert 'cropwise.stage4.layout' in FARM
+    assert 'Agronex.stage4.layout' in FARM
 
 
 def test_real_climate_chart_and_error_controls_kept():

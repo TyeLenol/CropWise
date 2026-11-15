@@ -1,4 +1,4 @@
-# CropWise integrated farmer-first demo — status and provenance
+# Agronex integrated farmer-first demo — status and provenance
 
 ## Implemented, with code and tests
 
@@ -10,7 +10,7 @@
 - Draw farm boundary on Leaflet map by placing pins; drag to correct vertices, undo, clear; save multiple named farms to SQLite under an anonymous per-browser UUID token. Approximate area calculated from geometry. Map tiles and imagery require network. Satellite basemap is **not** up-to-date daily and **not** a live crop measurement.
 - Stage 5 alternative strategies shown prominently with their backend-derived soil-health indicators, warnings and transparent limitations. The farmer selects one; choice stored in browser, without changing any backend recommendations or adding artificial comparison options.
 - Optional target harvest month recorded in browser as a **preference note only**; it does not change the rotation solver.
-- NASA resource discovery links included under `docs/NASA_Resource_Links.md` and handoff under `docs/CropWise_Project_Specification.md`.
+- NASA resource discovery links included under `docs/NASA_Resource_Links.md` and handoff under `docs/Agronex_Project_Specification.md`.
 - Explicit browser location consent: auto GPS request removed, user must tap the button.
 - Working legacy frontend preserved in `/frontend` for fallback if React build is absent.
 
@@ -42,4 +42,4 @@
 
 ## Build status
 
-The container cannot resolve npmjs.org, so a full npm/Vite build and interactive React browser tests must be run on the developer's computer. Python unit tests and TypeScript syntax parsing were performed here; see root `INTEGRATION_TEST_REPORT.md`. The compiled React `web/dist/` is not included. `START_CROPWISE.bat` opens the legacy fallback until `BUILD_REACT.bat` succeeds.
+The container cannot resolve npmjs.org, so a full npm/Vite build and interactive React browser tests must be run on the developer's computer. Python unit tests and TypeScript syntax parsing were performed here; see root `INTEGRATION_TEST_REPORT.md`. The compiled React `web/dist/` is not included. `START_Agronex.bat` opens the legacy fallback until `BUILD_REACT.bat` succeeds.

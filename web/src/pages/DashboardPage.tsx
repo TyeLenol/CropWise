@@ -199,7 +199,21 @@ export function DashboardPage({
         })
       });
 
-      if (!res.ok) throw new Error('Khaya speech unavailable');
+      if (!res.ok) {
+        // Fallback to static bundled Ghanaian audio if on static host
+        const staticFb = await fetch(`/audio/${targetLang}-greeting.mp3`);
+        if (staticFb.ok) {
+          const blob = await staticFb.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audio.onended = () => { setSpeaking(false); URL.revokeObjectURL(url); };
+          audio.onerror = () => { setSpeaking(false); URL.revokeObjectURL(url); };
+          await audio.play();
+          return;
+        }
+        throw new Error('Khaya speech unavailable');
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -216,15 +230,21 @@ export function DashboardPage({
 
       await audio.play();
     } catch {
-      // Fallback to browser speechSynthesis
+      // Fallback to browser speechSynthesis only if English or device has Akan/Ewe voice installed
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(textToRead);
-        utterance.lang = language === 'tw' ? 'ak' : language === 'ee' ? 'ee' : 'en-GB';
-        utterance.rate = 0.82;
-        utterance.onend = () => setSpeaking(false);
-        utterance.onerror = () => setSpeaking(false);
-        window.speechSynthesis.speak(utterance);
+        const voices = window.speechSynthesis.getVoices();
+        const hasAfricanVoice = language !== 'en' && voices.some(v => v.lang.toLowerCase().startsWith(language === 'tw' ? 'ak' : 'ee'));
+        if (language === 'en' || hasAfricanVoice) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(textToRead);
+          utterance.lang = language === 'tw' ? 'ak' : language === 'ee' ? 'ee' : 'en-GB';
+          utterance.rate = 0.82;
+          utterance.onend = () => setSpeaking(false);
+          utterance.onerror = () => setSpeaking(false);
+          window.speechSynthesis.speak(utterance);
+        } else {
+          setSpeaking(false);
+        }
       } else {
         setSpeaking(false);
       }

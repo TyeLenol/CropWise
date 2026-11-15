@@ -101,7 +101,7 @@ def make_profile(row):
 
 path = Path(__file__).resolve().parents[1] / "data" / "crops.json"
 path.write_text(json.dumps({"metadata": {
-    "title": "CropWise prototype crop screening assumptions",
+    "title": "Agronex prototype crop screening assumptions",
     "status": "unvalidated_prototype_ranges",
     "method": "Manually curated typical values with derived broad absolute screening bounds; NOT an exact FAO EcoCrop data extract.",
     "temperature_units": "degrees Celsius", "rainfall_units": "mm over crop cycle",

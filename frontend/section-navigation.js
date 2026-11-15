@@ -15,7 +15,7 @@
     feedback.textContent = text;
     feedback.hidden = false;
   }
-  function current() { return Number(sessionStorage.getItem("cropwise.activeStep") || 1); }
+  function current() { return Number(sessionStorage.getItem("Agronex.activeStep") || 1); }
   function sameLocation(a, b) {
     return !!a && !!b && Math.abs(a.latitude-b.latitude) < 0.00015 &&
       Math.abs(a.longitude-b.longitude) < 0.00015;
@@ -31,7 +31,7 @@
       const state = button.querySelector(".section-menu-state");
       state.textContent = active ? "Here" : target === 1 ? "" : target === 2 && !chosenLocation ? "·" :
         target === 3 && !cropReport ? "·" :
-        target === 4 && !localStorage.getItem("cropwise.stage4.session") ? "·" :
+        target === 4 && !localStorage.getItem("Agronex.stage4.session") ? "·" :
         target === 5 ? "·" : "✓";
     }
   }
@@ -48,7 +48,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !menu.hidden) {closeMenu();toggle.focus();}
   });
-  document.addEventListener("cropwise:step-changed", updateMenu);
+  document.addEventListener("Agronex:step-changed", updateMenu);
   async function navigateTo(target) {
     if (busy) return;
     busy = true;
@@ -56,13 +56,13 @@
     feedback.hidden = true;
     try {
       if (target === current()) {closeMenu();return;}
-      if (target > 1 && !chosenLocation && !localStorage.getItem("cropwise.stage4.session")) {
+      if (target > 1 && !chosenLocation && !localStorage.getItem("Agronex.stage4.session")) {
         message("Select your farm location first.");return;
       }
       if (target === 3 && !chosenLocation) {
         message("Select a location before browsing crops.");return;
       }
-      if (target === 4 && !localStorage.getItem("cropwise.stage4.session") &&
+      if (target === 4 && !localStorage.getItem("Agronex.stage4.session") &&
           (!cropReport?.seasons?.length || selectedCropIds.size < 2)) {
         message("Choose at least two crops in Crop Selection to begin your Farm Profile.");return;
       }
@@ -71,7 +71,7 @@
           document.getElementById("farmAutoSave").textContent)) {
           message("Finish saving your Farm Profile before opening the rotation plan.");return;
         }
-        const id = localStorage.getItem("cropwise.stage4.session");
+        const id = localStorage.getItem("Agronex.stage4.session");
         if (!id) {message("Save your Farm Profile first to view a rotation plan.");return;}
         // Verify the record on the real backend. Drafts must not unlock Stage 5.
         const resp = await fetch(`/api/farm-profile?session_id=${encodeURIComponent(id)}`);
@@ -81,7 +81,7 @@
       }
 
       const from = current();
-      document.dispatchEvent(new CustomEvent("cropwise:section-leave", {detail: {from, to: target}}));
+      document.dispatchEvent(new CustomEvent("Agronex:section-leave", {detail: {from, to: target}}));
       if (target === 1) { climateRequestId++; cropRequestId++; showStep(1); }
       if (target === 2) {
         if (!chosenLocation) {message("Select your farm location first.");return;}
@@ -100,12 +100,12 @@
         // Cancels in-flight responses without discarding completed results.
         climateRequestId++; cropRequestId++;
         closeMenu();
-        document.dispatchEvent(new Event("cropwise:open-farm-section"));
+        document.dispatchEvent(new Event("Agronex:open-farm-section"));
       }
       if (target === 5) {
         climateRequestId++; cropRequestId++;
         closeMenu();
-        document.dispatchEvent(new Event("cropwise:open-plan-section"));
+        document.dispatchEvent(new Event("Agronex:open-plan-section"));
       }
       if (target < 4) closeMenu();
     } catch (error) {

@@ -33,12 +33,12 @@ const nextSeason=(seasons:Array<{id:number;start_month:number}>):number|null=>{
 const legacySession=<T,>(key:string,fallback:T):T=>{
   try{const raw=sessionStorage.getItem(key);return raw?JSON.parse(raw) as T:fallback;}catch{return fallback;}
 };
-const ACTIVE_FARM_KEY='cropwise.active-mapped-farm';
-const MAP_SESSION_KEY='cropwise.anonymous.map.session';
+const ACTIVE_FARM_KEY='Agronex.active-mapped-farm';
+const MAP_SESSION_KEY='Agronex.anonymous.map.session';
 const mapAuth=()=>{
-  let token=localStorage.getItem(MAP_SESSION_KEY);
+  let token=localStorage.getItem(MAP_SESSION_KEY)||localStorage.getItem('cropwise.anonymous.map.session');
   if(!token){token=crypto.randomUUID();localStorage.setItem(MAP_SESSION_KEY,token);}
-  return {'X-CropWise-Session':token};
+  return {'X-Agronex-Session':token,'X-CropWise-Session':token};
 };
 function errorText(e:unknown){return e instanceof Error?e.message:String(e);}
 
@@ -55,14 +55,14 @@ if (typeof window !== 'undefined' && (window.location.search.includes('reset') |
 
 export default function App(){
   const isReallyFinalized=()=>{
-    return localStorage.getItem('cropwise.farm.finalized')==='true'&&!!localStorage.getItem(keys.session);
+    return localStorage.getItem('Agronex.farm.finalized')==='true'&&!!localStorage.getItem(keys.session);
   };
 
   const [language,setLanguage]=useState<LanguageChoice|null>(()=>{
-    const value=localStorage.getItem('cropwise.language');
+    const value=localStorage.getItem('Agronex.language');
     return ['en','tw','ee'].includes(value||'')?value as LanguageChoice:null;
   });
-  const [onboarded,setOnboarded]=useState(()=>localStorage.getItem('cropwise.onboarded')==='true'&&isReallyFinalized());
+  const [onboarded,setOnboarded]=useState(()=>localStorage.getItem('Agronex.onboarded')==='true'&&isReallyFinalized());
   const [initialFarmComplete,setInitialFarmComplete]=useState(()=>isReallyFinalized());
   const [addingFarm,setAddingFarm]=useState(false);
   const [menu,setMenu]=useState(false);
@@ -72,16 +72,16 @@ export default function App(){
   const [farmsList,setFarmsList]=useState<MappedFarm[]>([]);
 
   const tr=(key:string,vars:Record<string,string|number>={})=>text(key,language||'en',vars);
-  const [largeText,setLargeText]=useState(()=>localStorage.getItem('cropwise.large-text')==='true');
-  const [contrast,setContrast]=useState(()=>localStorage.getItem('cropwise.high-contrast')==='true');
-  const [reduceMotion,setReduceMotion]=useState(()=>localStorage.getItem('cropwise.reduce-motion')==='true');
+  const [largeText,setLargeText]=useState(()=>localStorage.getItem('Agronex.large-text')==='true');
+  const [contrast,setContrast]=useState(()=>localStorage.getItem('Agronex.high-contrast')==='true');
+  const [reduceMotion,setReduceMotion]=useState(()=>localStorage.getItem('Agronex.reduce-motion')==='true');
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [voice,setVoice]=useState<'male_low'|'male_high'|'female'>(()=>{
-    const v=localStorage.getItem('cropwise.voice');
+    const v=localStorage.getItem('Agronex.voice');
     return v==='female'||v==='male_high'?v:'male_low';
   });
   const [speechSpeed,setSpeechSpeed]=useState<number>(()=>{
-    const v=Number(localStorage.getItem('cropwise.speech-speed'));
+    const v=Number(localStorage.getItem('Agronex.speech-speed'));
     return [0.7,0.82,1].includes(v)?v:0.82;
   });
   const [speaking,setSpeaking]=useState(false);
@@ -90,13 +90,13 @@ export default function App(){
 
   const [view,setView]=useState<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>(()=>{
     if(!isReallyFinalized())return 'wizard';
-    return read<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>('cropwise.react.view','home');
+    return read<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>('Agronex.react.view','home');
   });
 
-  const changeLanguage=(v:LanguageChoice)=>{localStorage.setItem('cropwise.language',v);setLanguage(v);};
-  const toggleLargeText=()=>setLargeText(v=>{localStorage.setItem('cropwise.large-text',String(!v));return !v;});
-  const toggleContrast=()=>setContrast(v=>{localStorage.setItem('cropwise.high-contrast',String(!v));return !v;});
-  const toggleReduceMotion=()=>setReduceMotion(v=>{localStorage.setItem('cropwise.reduce-motion',String(!v));return !v;});
+  const changeLanguage=(v:LanguageChoice)=>{localStorage.setItem('Agronex.language',v);setLanguage(v);};
+  const toggleLargeText=()=>setLargeText(v=>{localStorage.setItem('Agronex.large-text',String(!v));return !v;});
+  const toggleContrast=()=>setContrast(v=>{localStorage.setItem('Agronex.high-contrast',String(!v));return !v;});
+  const toggleReduceMotion=()=>setReduceMotion(v=>{localStorage.setItem('Agronex.reduce-motion',String(!v));return !v;});
 
   useEffect(() => {
     document.documentElement.classList.toggle('cw-high-contrast', contrast);
@@ -106,13 +106,13 @@ export default function App(){
 
   const [step,setStep]=useState(()=>isReallyFinalized()?Math.max(1,Math.min(5,Number(read(keys.step,1))||1)):1);
   const [location,setLocation]=useState<Location|null>(()=>{
-    const loc=read<Location|null>(keys.location,legacySession<Location|null>('cropwise.stage1.location',null));
+    const loc=read<Location|null>(keys.location,legacySession<Location|null>('Agronex.stage1.location',null));
     return loc||null;
   });
   const [climate,setClimate]=useState<Climate|null>(null),[climateBusy,setClimateBusy]=useState(false),[climateError,setClimateError]=useState('');
   const [cropReport,setCropReport]=useState<CropReport|null>(null),[cropBusy,setCropBusy]=useState(false),[cropError,setCropError]=useState('');
-  const [soil,setSoil]=useState<string>(()=>read<string>('cropwise.react.soil','unknown')),[irrigation,setIrrigation]=useState<boolean>(()=>read<boolean>('cropwise.react.irrigation',false));
-  const [selected,setSelected]=useState<string[]>(()=>read<string[]>(keys.selected,legacySession<string[]>('cropwise.stage3.shortlist',[])));
+  const [soil,setSoil]=useState<string>(()=>read<string>('Agronex.react.soil','unknown')),[irrigation,setIrrigation]=useState<boolean>(()=>read<boolean>('Agronex.react.irrigation',false));
+  const [selected,setSelected]=useState<string[]>(()=>read<string[]>(keys.selected,legacySession<string[]>('Agronex.stage3.shortlist',[])));
   const [catalog,setCatalog]=useState<CatalogCrop[]>([]);
   const [sessionId,setSessionId]=useState(()=>localStorage.getItem(keys.session)||'');
   const [activeFarmId,setActiveFarmId]=useState<string|null>(()=>localStorage.getItem(ACTIVE_FARM_KEY));
@@ -139,21 +139,21 @@ export default function App(){
   },[]);
 
   useEffect(()=>{
-    localStorage.setItem('cropwise.open_app','true');
+    localStorage.setItem('Agronex.open_app','true');
   },[]);
 
   useEffect(()=>{
     void loadFarmsList();
   },[loadFarmsList,activeFarmId]);
 
-  const goHome=()=>{setView('home');store('cropwise.react.view','home');setSwitcherOpen(false);window.scrollTo(0,0);};
-  const goMap=()=>{setView('farms');store('cropwise.react.view','farms');setDetailFarm(null);setSwitcherOpen(false);window.scrollTo(0,0);};
-  const goMarkets=()=>{setView('market');store('cropwise.react.view','market');setSwitcherOpen(false);window.scrollTo(0,0);};
-  const goSettings=()=>{setView('settings');store('cropwise.react.view','settings');setSwitcherOpen(false);window.scrollTo(0,0);};
+  const goHome=()=>{setView('home');store('Agronex.react.view','home');setSwitcherOpen(false);window.scrollTo(0,0);};
+  const goMap=()=>{setView('farms');store('Agronex.react.view','farms');setDetailFarm(null);setSwitcherOpen(false);window.scrollTo(0,0);};
+  const goMarkets=()=>{setView('market');store('Agronex.react.view','market');setSwitcherOpen(false);window.scrollTo(0,0);};
+  const goSettings=()=>{setView('settings');store('Agronex.react.view','settings');setSwitcherOpen(false);window.scrollTo(0,0);};
 
   const go=(s:number)=>{
     setView('wizard');
-    store('cropwise.react.view','wizard');
+    store('Agronex.react.view','wizard');
     setStep(s);
     store(keys.step,s);
     setSwitcherOpen(false);
@@ -212,7 +212,7 @@ export default function App(){
 
   const resetLocalData=(skipConfirm=false)=>{
     if(!skipConfirm && !window.confirm('Reset all saved farms, plans and local preferences on this device? This cannot be undone.'))return;
-    Object.keys(localStorage).filter(k=>k.startsWith('cropwise.')).forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>k.startsWith('Agronex.')).forEach(k=>localStorage.removeItem(k));
     window.location.reload();
   };
 
@@ -414,8 +414,8 @@ export default function App(){
 
   useEffect(()=>{store(keys.selected,selected)},[selected]);
   useEffect(()=>{store(keys.screen,farmScreen)},[farmScreen]);
-  useEffect(()=>{store('cropwise.react.soil',soil)},[soil]);
-  useEffect(()=>{store('cropwise.react.irrigation',irrigation)},[irrigation]);
+  useEffect(()=>{store('Agronex.react.soil',soil)},[soil]);
+  useEffect(()=>{store('Agronex.react.irrigation',irrigation)},[irrigation]);
   useEffect(()=>{
     api<{crops:CatalogCrop[]}>('/api/crops').then(r=>setCatalog(r.crops)).catch(e=>console.warn('Crop catalog unavailable:',e));
   },[]);
@@ -427,11 +427,11 @@ export default function App(){
       void restoreFarm(id).then(r=>{
         if(r?.completed){
           setInitialFarmComplete(true);
-          localStorage.setItem('cropwise.initial-farm.completed','true');
+          localStorage.setItem('Agronex.initial-farm.completed','true');
           void api<RotationReport>(`/api/rotation?session_id=${query(id)}`).then(setRotation).catch(()=>{});
         }else{
           setInitialFarmComplete(false);
-          localStorage.removeItem('cropwise.initial-farm.completed');
+          localStorage.removeItem('Agronex.initial-farm.completed');
         }
         if(!r&&step>3)go(3);
         else if(r&&step===5){void openPlan(id);}
@@ -462,7 +462,7 @@ export default function App(){
         if(activeFarmId && id!==previousId){
           const token=localStorage.getItem(MAP_SESSION_KEY);
           if(!token)throw new Error('Farm map session missing. Reopen My Farms.');
-          await api(`/api/mapped-farms/${query(activeFarmId)}/planner`,{method:'PATCH',headers:{'X-CropWise-Session':token},body:JSON.stringify({plannerSessionId:id})});
+          await api(`/api/mapped-farms/${query(activeFarmId)}/planner`,{method:'PATCH',headers:{'X-Agronex-Session':token},body:JSON.stringify({plannerSessionId:id})});
         }
         r=created;setSaved(created);setSessionId(id);localStorage.setItem(keys.session,id);
         setProfile(startProfile(selected,nextSeason(created.context.seasons)));setFarmScreen(0);
@@ -506,19 +506,19 @@ export default function App(){
       try{
         const r=await api<RotationReport>(`/api/rotation?session_id=${query(id)}`);
         setRotation(r);
-        const hasChosen=!!localStorage.getItem('cropwise.chosen.strategy.'+id);
+        const hasChosen=!!localStorage.getItem('Agronex.chosen.strategy.'+id);
         if(hasChosen){
           setInitialFarmComplete(true);
-          localStorage.setItem('cropwise.initial-farm.completed','true');
+          localStorage.setItem('Agronex.initial-farm.completed','true');
         }
       }catch(e){
         if(!errorText(e).includes('No current saved rotation plan'))throw e;
         const r=await post<RotationReport>('/api/rotation/generate',{sessionId:id});
         setRotation(r);
-        const hasChosen=!!localStorage.getItem('cropwise.chosen.strategy.'+id);
+        const hasChosen=!!localStorage.getItem('Agronex.chosen.strategy.'+id);
         if(hasChosen){
           setInitialFarmComplete(true);
-          localStorage.setItem('cropwise.initial-farm.completed','true');
+          localStorage.setItem('Agronex.initial-farm.completed','true');
         }
       }
     }catch(e){setPlanError(errorText(e));setRotation(null);}finally{setPlanBusy(false);}
@@ -560,7 +560,7 @@ export default function App(){
             language={language}
             onDone={()=>{
               setOnboarded(true);
-              localStorage.setItem('cropwise.onboarded','true');
+              localStorage.setItem('Agronex.onboarded','true');
               if(!initialFarmComplete){
                 go(1);
               }else{
@@ -569,7 +569,7 @@ export default function App(){
             }}
             onBackToLanguage={()=>{
               setLanguage(null);
-              localStorage.removeItem('cropwise.language');
+              localStorage.removeItem('Agronex.language');
             }}
             largeText={largeText}
             onLargeText={toggleLargeText}
@@ -594,7 +594,7 @@ export default function App(){
                     onChange={e => {
                       const chosen = e.target.value as LanguageChoice;
                       setLanguage(chosen);
-                      localStorage.setItem('cropwise.language', chosen);
+                      localStorage.setItem('Agronex.language', chosen);
                     }}
                     aria-label="Select language"
                   >
@@ -875,12 +875,12 @@ export default function App(){
                         sessionId={sessionId}
                         catalog={catalog}
                         onSavePlanAndGoHome={() => {
-                          localStorage.setItem('cropwise.farm.finalized', 'true');
-                          localStorage.setItem('cropwise.initial-farm.completed', 'true');
+                          localStorage.setItem('Agronex.farm.finalized', 'true');
+                          localStorage.setItem('Agronex.initial-farm.completed', 'true');
                           setInitialFarmComplete(true);
                           goHome();
                         }}
-                        isSavedPlan={initialFarmComplete && localStorage.getItem('cropwise.farm.finalized') === 'true'}
+                        isSavedPlan={initialFarmComplete && localStorage.getItem('Agronex.farm.finalized') === 'true'}
                       />
                     )}
                   </div>

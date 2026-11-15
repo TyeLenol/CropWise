@@ -2,7 +2,7 @@
 /* Stage 5 only. Earlier-stage inputs and scoring are not modified. */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const PROFILE_SESSION = "cropwise.stage4.session";
+  const PROFILE_SESSION = "Agronex.stage4.session";
   const state = { sessionId: null, report: null, selected: null, profile: null, saving: false };
   const setStatus = (message, kind="info") => {
     const el = $("planStatus"); el.textContent=message; el.className=`status ${kind}`; el.hidden=false;
@@ -168,8 +168,8 @@
   $("planGenerateBtn").addEventListener("click",()=>generate());
   $("planBackBtn").addEventListener("click",()=>{showStep(4);$("farmBody").hidden=false;});
   $("resumeStage5Btn").addEventListener("click",()=>openPlan());
-  document.addEventListener("cropwise:profile-saved",e=>openPlan(e.detail.sessionId));
-  document.addEventListener("cropwise:open-plan-section", () => {
+  document.addEventListener("Agronex:profile-saved",e=>openPlan(e.detail.sessionId));
+  document.addEventListener("Agronex:open-plan-section", () => {
     const id = localStorage.getItem(PROFILE_SESSION);
     if (state.report && state.sessionId === id) {
       showStep(5); render();
@@ -186,7 +186,7 @@
         body:JSON.stringify({sessionId:state.sessionId,optionId:opt.id})});
       if(!r.ok){const data=await r.json();throw new Error(data.detail||"PDF export failed.");}
       const blob=await r.blob();const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");a.href=url;a.download="CropWise_Rotation_Plan.pdf";
+      const a=document.createElement("a");a.href=url;a.download="Agronex_Rotation_Plan.pdf";
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }catch(e){setStatus(e.message,"error");}
     finally{$("planPdfBtn").disabled=false;}

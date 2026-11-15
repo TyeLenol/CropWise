@@ -159,7 +159,7 @@ async def refresh_official(force=False):
         db.execute('INSERT OR REPLACE INTO market_meta VALUES (?,?)',('last_attempt_iso',datetime.now(timezone.utc).isoformat()))
     try:
         async with httpx.AsyncClient(timeout=22,follow_redirects=True) as client:
-            r=await client.get(MOFA_URL, headers={'User-Agent':'CropWise Ghana smallholder demo (educational)'})
+            r=await client.get(MOFA_URL, headers={'User-Agent':'Agronex Ghana smallholder demo (educational)'})
             r.raise_for_status()
             if len(r.content)>MAX_BYTES: raise ValueError('Market-price file exceeds demo download size limit.')
             if b'<html' in r.content[:600].lower(): raise ValueError('MoFA returned a web page instead of a price CSV.')

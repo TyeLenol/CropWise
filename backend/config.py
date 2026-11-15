@@ -27,20 +27,20 @@ def _dotenv_value(name: str) -> str:
 def khaya_key() -> str:
     # The local .env is intentionally authoritative for local development.
     # Production deployments without .env still use server environment vars.
-    return _dotenv_value('CROPWISE_KHAYA_SUBSCRIPTION_KEY') or os.getenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY', '').strip()
+    return _dotenv_value('Agronex_KHAYA_SUBSCRIPTION_KEY') or os.getenv('Agronex_KHAYA_SUBSCRIPTION_KEY', '').strip()
 
 
 def khaya_key_source() -> str:
     """A safe diagnostic: where a key was found, not the key itself."""
-    if _dotenv_value('CROPWISE_KHAYA_SUBSCRIPTION_KEY'):
+    if _dotenv_value('Agronex_KHAYA_SUBSCRIPTION_KEY'):
         return 'backend .env'
-    if os.getenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY', '').strip():
+    if os.getenv('Agronex_KHAYA_SUBSCRIPTION_KEY', '').strip():
         return 'server environment'
     return 'none'
 
 
 def khaya_monthly_limit() -> int:
-    raw = _dotenv_value('CROPWISE_KHAYA_MONTHLY_CALL_LIMIT') or os.getenv('CROPWISE_KHAYA_MONTHLY_CALL_LIMIT', '90')
+    raw = _dotenv_value('Agronex_KHAYA_MONTHLY_CALL_LIMIT') or os.getenv('Agronex_KHAYA_MONTHLY_CALL_LIMIT', '90')
     try:
         return max(0, int(raw))
     except (ValueError, TypeError):
@@ -50,14 +50,14 @@ def khaya_monthly_limit() -> int:
 def get_data_dir() -> Path:
     target = ROOT / 'data'
     if os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
-        target = Path('/tmp/cropwise_data')
+        target = Path('/tmp/Agronex_data')
     try:
         target.mkdir(parents=True, exist_ok=True)
         test_file = target / '.write_test'
         test_file.touch()
         test_file.unlink()
     except (OSError, PermissionError):
-        target = Path('/tmp/cropwise_data')
+        target = Path('/tmp/Agronex_data')
         target.mkdir(parents=True, exist_ok=True)
 
     if target != ROOT / 'data' and (ROOT / 'data').is_dir():

@@ -1,1 +1,1 @@
-"""CropWise backend package."""
+"""Agronex backend package."""

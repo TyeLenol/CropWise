@@ -27,7 +27,7 @@ function selectLocation(lat, lon, label, source) {
     return;
   }
   chosenLocation = { latitude: lat, longitude: lon, label: label || null, source };
-  try { sessionStorage.setItem("cropwise.stage1.location", JSON.stringify(chosenLocation)); } catch(_err) {}
+  try { sessionStorage.setItem("Agronex.stage1.location", JSON.stringify(chosenLocation)); } catch(_err) {}
   $("latitude").value = String(lat);
   $("longitude").value = String(lon);
   $("placeLabel").value = label || "";
@@ -202,7 +202,7 @@ function monthLabel(i) {
 let currentStep = 1;
 function showStep(step) {
   currentStep = step;
-  try {sessionStorage.setItem("cropwise.activeStep",String(step));} catch(_err) {}
+  try {sessionStorage.setItem("Agronex.activeStep",String(step));} catch(_err) {}
   $("locationBody").hidden = step !== 1;
   $("climateBody").hidden = step !== 2;
   $("cropBody").hidden = step !== 3;
@@ -227,7 +227,7 @@ function showStep(step) {
     step === 3 ? "Step 4: collect your farm profile before building a rotation plan." :
     step === 2 ? "Review your climate and continue to crop matching." :
     chosenLocation ? "Location selected. Ready for climate analysis." : "Start by choosing your farm's location.";
-  document.dispatchEvent(new CustomEvent("cropwise:step-changed", { detail: { step } }));
+  document.dispatchEvent(new CustomEvent("Agronex:step-changed", { detail: { step } }));
   document.querySelector(".wizard").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -403,7 +403,7 @@ function cropMessage(message, kind = "info") {
 
 function setSelection(id, name, checked) {
   if (checked) selectedCropIds.add(id); else selectedCropIds.delete(id);
-  try {sessionStorage.setItem("cropwise.stage3.shortlist",JSON.stringify([...selectedCropIds]));} catch(_err) {}
+  try {sessionStorage.setItem("Agronex.stage3.shortlist",JSON.stringify([...selectedCropIds]));} catch(_err) {}
   renderSelection();
   // Render again to synchronize cards in both seasons.
   renderCropCards();
@@ -557,12 +557,12 @@ $("showMoreCropsBtn").addEventListener("click", () => { expandedCropList = !expa
 // Lightweight same-tab refresh recovery. Network data is still requested from
 // the existing backend, never restored as synthetic climate/suitability values.
 try {
-  const remembered=JSON.parse(sessionStorage.getItem("cropwise.stage1.location") || "null");
-  const prior=Number(sessionStorage.getItem("cropwise.activeStep") || 1);
+  const remembered=JSON.parse(sessionStorage.getItem("Agronex.stage1.location") || "null");
+  const prior=Number(sessionStorage.getItem("Agronex.activeStep") || 1);
   if(remembered && locationIsValid(remembered.latitude,remembered.longitude)) {
     skipAutomaticLocation=true;
     selectLocation(remembered.latitude,remembered.longitude,remembered.label,remembered.source || "previous choice");
-    const savedCrops=JSON.parse(sessionStorage.getItem("cropwise.stage3.shortlist") || "[]");
+    const savedCrops=JSON.parse(sessionStorage.getItem("Agronex.stage3.shortlist") || "[]");
     if(Array.isArray(savedCrops)) savedCrops.filter(x=>typeof x==="string").forEach(id=>selectedCropIds.add(id));
     if(prior===2 || prior===3) {
       loadClimate().then(()=>{if(prior===3 && !$("climateResults").hidden) loadCrops();});

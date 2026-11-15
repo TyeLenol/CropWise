@@ -18,9 +18,9 @@ export type MappedFarm={
   lastCropName?:string|null;
 };
 
-const TOKEN_KEY='cropwise.anonymous.map.session';
-const getToken=()=>{let id=localStorage.getItem(TOKEN_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(TOKEN_KEY,id);}return id;};
-const auth=()=>({'X-CropWise-Session':getToken()});
+const TOKEN_KEY='Agronex.anonymous.map.session';
+const getToken=()=>{let id=localStorage.getItem(TOKEN_KEY)||localStorage.getItem('cropwise.anonymous.map.session');if(!id){id=crypto.randomUUID();localStorage.setItem(TOKEN_KEY,id);}return id;};
+const auth=()=>({'X-Agronex-Session':getToken()});
 const distanceKm=(a:Location,b:MappedFarm)=>{const r=6371,rad=(v:number)=>v*Math.PI/180,lat=rad(b.latitude-a.latitude),lon=rad(b.longitude-a.longitude);const v=Math.sin(lat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(lon/2)**2;return r*2*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));};
 
 let leafletReady:Promise<any>|null=null;
@@ -28,8 +28,8 @@ function leaflet(){
   if((window as any).L)return Promise.resolve((window as any).L);
   if(leafletReady)return leafletReady;
   leafletReady=new Promise((resolve,reject)=>{
-    if(!document.querySelector('link[data-cropwise-map]')){
-      const style=document.createElement('link');style.rel='stylesheet';style.dataset.cropwiseMap='1';style.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';style.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';style.crossOrigin='anonymous';document.head.appendChild(style);
+    if(!document.querySelector('link[data-Agronex-map]')){
+      const style=document.createElement('link');style.rel='stylesheet';style.dataset.AgronexMap='1';style.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';style.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';style.crossOrigin='anonymous';document.head.appendChild(style);
     }
     const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';script.onload=()=>resolve((window as any).L);script.onerror=()=>reject(new Error('Map library could not load. Check your connection.'));document.head.appendChild(script);
   }).catch(err=>{leafletReady=null;throw err;});

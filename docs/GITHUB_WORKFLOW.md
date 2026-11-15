@@ -1,12 +1,12 @@
-# CropWise GitHub Workflow
+# Agronex GitHub Workflow
 
 This repository is the source of truth. Keep `.env` and private credentials on your device or in deployment secrets, never in Git commits.
 
 ## First-time setup (Windows PowerShell)
 
 ```powershell
-git clone https://github.com/TyeLenol/CropWise.git
-cd CropWise
+git clone https://github.com/TyeLenol/Agronex.git
+cd Agronex
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -23,7 +23,7 @@ Open http://127.0.0.1:8000.
 ## Get future changes without ZIP files
 
 ```powershell
-cd CropWise
+cd Agronex
 git pull origin main
 ```
 

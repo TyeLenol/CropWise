@@ -2,8 +2,8 @@
 /* STAGE 4 ONLY. Does not produce, score, or modify a crop rotation plan. */
 (() => {
   const el = (id) => document.getElementById(id);
-  const KEY_SESSION = "cropwise.stage4.session";
-  const KEY_DRAFT = "cropwise.stage4.draft";
+  const KEY_SESSION = "Agronex.stage4.session";
+  const KEY_DRAFT = "Agronex.stage4.draft";
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const PEST_OPTIONS = [
     ["nematodes", "🪱 Nematodes", "Tiny worms that can damage crop roots"],
@@ -288,7 +288,7 @@
   }
   function showFarmScreen(i) {
     screenIndex=i;clearNotice();
-    try { sessionStorage.setItem("cropwise.stage4.layout", "premium-v1"); } catch(_err) {}
+    try { sessionStorage.setItem("Agronex.stage4.layout", "premium-v1"); } catch(_err) {}
     screens.forEach((id,j)=>el(id).hidden=j!==i);
     el("farmProgressText").textContent=`${i+1} of 4 · ${names[i]}`;
     el("farmMiniFill").style.width=`${(i+1)*25}%`;
@@ -337,7 +337,7 @@
       el("farmNext").textContent="✅ Profile saved";
       notify("Farm Profile saved. Opening your rotation planner…","info");
       el("resumeStage5Btn").hidden=false;
-      document.dispatchEvent(new CustomEvent("cropwise:profile-saved",{detail:{sessionId}}));
+      document.dispatchEvent(new CustomEvent("Agronex:profile-saved",{detail:{sessionId}}));
     } catch(error) {notify(error.message,"error");el("farmAutoSave").textContent="⚠️ Please fix these answers";el("farmNext").disabled=false;}
   }
   async function getSavedContext() {
@@ -355,15 +355,15 @@
       await activate();
       const fallback=screenCheck(0)?0:screenCheck(2)?2:1;
       // Refresh recovery returns to the last unfinished question section.
-      let previous=Number(sessionStorage.getItem('cropwise.stage4.screen'));
+      let previous=Number(sessionStorage.getItem('Agronex.stage4.screen'));
       // Older releases used Goals on screen 2 and Conditions on screen 3.
       // Translate the remembered position without changing the saved profile JSON.
-      if(sessionStorage.getItem('cropwise.stage4.layout') !== 'premium-v1') {
+      if(sessionStorage.getItem('Agronex.stage4.layout') !== 'premium-v1') {
         if(previous===1) previous=2; else if(previous===2) previous=1;
       }
       showFarmScreen(Number.isInteger(previous)&&previous>=0&&previous<=3?previous:fallback);
       if(saved.completed) {showFarmScreen(3);el("farmRawJson").textContent=JSON.stringify(saved.farmProfile,null,2);el("resumeStage5Btn").hidden=false;
-        if(sessionStorage.getItem("cropwise.activeStep")==="5") setTimeout(()=>document.dispatchEvent(new CustomEvent("cropwise:profile-saved",{detail:{sessionId}})),0);
+        if(sessionStorage.getItem("Agronex.activeStep")==="5") setTimeout(()=>document.dispatchEvent(new CustomEvent("Agronex:profile-saved",{detail:{sessionId}})),0);
       }
       el("farmAutoSave").textContent="✅ Answers restored";
       skipAutomaticLocation=true;
@@ -427,17 +427,17 @@
 
   // Section menu hooks: reuse existing Stage 4 autosave and restore paths.
   // This only controls navigation and does not alter the Farm Profile schema.
-  document.addEventListener("cropwise:section-leave", (event) => {
+  document.addEventListener("Agronex:section-leave", (event) => {
     if (event.detail?.from === 4 && profile && sessionId) {
       const before = JSON.stringify(profile);
       collect(); localBackup();
       // Do not invalidate an already-finalized profile by saving it again
       // when the user is merely navigating back to the plan.
       if (JSON.stringify(profile) !== before) saveSoon();
-      try { sessionStorage.setItem("cropwise.stage4.screen", String(screenIndex)); } catch (_err) {}
+      try { sessionStorage.setItem("Agronex.stage4.screen", String(screenIndex)); } catch (_err) {}
     }
   });
-  document.addEventListener("cropwise:open-farm-section", async () => {
+  document.addEventListener("Agronex:open-farm-section", async () => {
     const matchesSelectedLocation = !chosenLocation || !context?.location ||
       (Math.abs(context.location.latitude - chosenLocation.latitude) < 0.00015 &&
        Math.abs(context.location.longitude - chosenLocation.longitude) < 0.00015);
@@ -462,14 +462,14 @@
 
   // All controls in Stage 4 only; earlier stages' listeners are untouched.
   el("startFarmBtn").addEventListener("click",initializeFromStage3);
-  el("farmNext").addEventListener("click",async()=>{await next();sessionStorage.setItem('cropwise.stage4.screen',String(screenIndex));});
-  el("farmSkip").addEventListener("click",()=>{collect();saveSoon();showFarmScreen(2);sessionStorage.setItem('cropwise.stage4.screen','2');});
+  el("farmNext").addEventListener("click",async()=>{await next();sessionStorage.setItem('Agronex.stage4.screen',String(screenIndex));});
+  el("farmSkip").addEventListener("click",()=>{collect();saveSoon();showFarmScreen(2);sessionStorage.setItem('Agronex.stage4.screen','2');});
   el("farmBack").addEventListener("click",()=>{
     collect();saveSoon();
     if(screenIndex>0)showFarmScreen(screenIndex-1);
     else if(cropReport)showStep(3);
     else {showStep(1);notify("Your Stage 4 answers are saved. Redo location and crop matching to change earlier stages.","warning");}
-    sessionStorage.setItem('cropwise.stage4.screen',String(screenIndex));
+    sessionStorage.setItem('Agronex.stage4.screen',String(screenIndex));
   });
   for(const id of ["lastCrop","otherLastCrop","lastHarvest","olderCrop1","olderCrop2","currentState","currentCrop","expectedHarvestMonth","startSeason"]) {
     el(id).addEventListener("input",()=>{collectHistory();saveSoon();});

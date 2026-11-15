@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "title": "CropWise prototype crop screening assumptions",
+    "title": "Agronex prototype crop screening assumptions",
     "status": "unvalidated_prototype_ranges",
     "method": "Manually curated typical values with derived broad absolute screening bounds; NOT an exact FAO EcoCrop data extract.",
     "temperature_units": "degrees Celsius",

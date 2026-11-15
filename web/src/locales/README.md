@@ -1,4 +1,4 @@
-# CropWise local language packs (offline, no paid API)
+# Agronex local language packs (offline, no paid API)
 
 The three active bundled files `en.json`, `tw.json`, `ee.json` are loaded at build time. The English file defines **184 reusable strings**, including templates with `{{count}}` and `{{amount}}`; the values are inserted at runtime without contacting a translation service. **All numeric values, units, NASA data and farmer records remain untouched.**
 
@@ -10,7 +10,7 @@ The three active bundled files `en.json`, `tw.json`, `ee.json` are loaded at bui
 2. Add the same key in the desired language file. Translate the **whole sentence**—don't translate word by word.
 3. Keep variables spelled exactly the same, e.g. `{{amount}}` / `{{count}}`, and keep units `mm` where present.
 4. Have an Asante Twi or Ewe native speaker check the phrase, especially negative warnings, weather, planting, quantity, time and money.
-5. Run `python tools/translation_audit.py`, `./cropwise.sh test`, and `./cropwise.sh build` before presenting.
+5. Run `python tools/translation_audit.py`, `./Agronex.sh test`, and `./Agronex.sh build` before presenting.
 
 `src/i18n.tsx` resolves each phrase from its local JSON file and uses English if absent. To translate a new React view, import `useT` from `../i18n`, call `const t=useT()` inside its component, and render `{t('theKey')}`. For dynamic data: `{t('rainAmount',{amount:rainMm})}`.
 

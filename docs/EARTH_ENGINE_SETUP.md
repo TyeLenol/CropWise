@@ -1,4 +1,4 @@
-# CropWise — Connect real NASA SMAP and GPM to the demo
+# Agronex — Connect real NASA SMAP and GPM to the demo
 
 These are **two real NASA products**, available through a **Google Earth Engine** account. Without authorization, the dashboard explicitly reports `needs_setup`. No values are fabricated.
 
@@ -11,16 +11,16 @@ These are **two real NASA products**, available through a **Google Earth Engine*
    python -m pip install -r requirements-satellite.txt
    ```
 
-3. Tell CropWise your Earth Engine Cloud project ID. Replace `your-real-project-id` with the ID from Cloud Console:
+3. Tell Agronex your Earth Engine Cloud project ID. Replace `your-real-project-id` with the ID from Cloud Console:
 
    ```powershell
-   $env:CROPWISE_EE_PROJECT = "your-real-project-id"
+   $env:Agronex_EE_PROJECT = "your-real-project-id"
    ```
 
 4. Authorize **on your own computer**:
 
    ```powershell
-   python -c "import ee; ee.Authenticate(auth_mode='localhost'); ee.Initialize(project='$env:CROPWISE_EE_PROJECT'); print('Earth Engine authorized')"
+   python -c "import ee; ee.Authenticate(auth_mode='localhost'); ee.Initialize(project='$env:Agronex_EE_PROJECT'); print('Earth Engine authorized')"
    ```
 
    A browser sign-in may open. Use your account; **never paste passwords, access tokens or service-account private keys into chat**. Local Earth Engine credentials are stored in your user profile and reused when possible.
@@ -31,13 +31,13 @@ These are **two real NASA products**, available through a **Google Earth Engine*
    python -m uvicorn backend.main:app --reload
    ```
 
-6. Open your CropWise dashboard and click **Recheck satellite data**. If a recent quality-controlled observation is available, SMAP topsoil moisture and previous-day GPM rainfall will appear with their observation dates.
+6. Open your Agronex dashboard and click **Recheck satellite data**. If a recent quality-controlled observation is available, SMAP topsoil moisture and previous-day GPM rainfall will appear with their observation dates.
 
-To preserve the project ID for new PowerShell sessions, set the `CROPWISE_EE_PROJECT` environment variable in Windows User Environment Variables, then restart VS Code. Do not save secrets in code or upload them to GitHub.
+To preserve the project ID for new PowerShell sessions, set the `Agronex_EE_PROJECT` environment variable in Windows User Environment Variables, then restart VS Code. Do not save secrets in code or upload them to GitHub.
 
 ## Server deployment (later)
 
-Use a registered service account with Earth Engine permissions and set `GOOGLE_APPLICATION_CREDENTIALS` securely on the server. Set `CROPWISE_EE_PROJECT`. Do **not** commit credentials or private JSON keys to the repository. See <https://developers.google.com/earth-engine/guides/service_account>.
+Use a registered service account with Earth Engine permissions and set `GOOGLE_APPLICATION_CREDENTIALS` securely on the server. Set `Agronex_EE_PROJECT`. Do **not** commit credentials or private JSON keys to the repository. See <https://developers.google.com/earth-engine/guides/service_account>.
 
 ## Important data semantics
 

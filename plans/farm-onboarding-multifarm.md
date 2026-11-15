@@ -1,4 +1,4 @@
-# CropWise: Two-Step Onboarding and Multi-Farm Workspace
+# Agronex: Two-Step Onboarding and Multi-Farm Workspace
 
 ## Product outcome
 
@@ -15,7 +15,7 @@ The established eco visual direction and responsive design system remain. Existi
 
 - **Initial access:** a farmer completes first-farm setup before the main dashboard is available. They can close/reload the app and resume the incomplete setup; they are not dropped into an empty dashboard.
 - **Onboarding length:** exactly two intro screens after language choice:
-  1. What CropWise helps the farmer do.
+  1. What Agronex helps the farmer do.
   2. Display/listening preferences so accessibility is available before farm setup.
 - **Required first-farm setup:** farm name and point location/pin, crop selection, field situation, and planning priorities.
 - **Short questionnaire:** two profile screens only. Soil and irrigation remain optional refinements, available later from the farm profile.
@@ -31,7 +31,7 @@ The established eco visual direction and responsive design system remain. Existi
 Apply these exact selected-instance changes while simplifying onboarding:
 
 - Remove the selected `CloudRain` onboarding-art icon.
-- Remove the selected `MapPin` and `CropWise` content from the onboarding art card by deleting that art-card element.
+- Remove the selected `MapPin` and `Agronex` content from the onboarding art card by deleting that art-card element.
 - Remove the resulting selected `ob-art-card` surface.
 - Set the single `onboarding-shell` instance to:
   - `background-color: rgba(248, 250, 245, 0.9)`
@@ -44,11 +44,11 @@ The two remaining onboarding screens will not recreate the removed art-card/pin 
 
 ### State model
 
-Replace the current binary `cropwise.onboarded` behavior with explicit persisted setup state:
+Replace the current binary `Agronex.onboarded` behavior with explicit persisted setup state:
 
-- `cropwise.intro.completed`: the two intro screens have been acknowledged.
-- `cropwise.initial-farm.completed`: the first farm has a finalized profile and is linked to a mapped/point farm.
-- `cropwise.setup.draft`: current first-farm or additional-farm setup route, farm ID if one exists, planner session ID and last incomplete substep.
+- `Agronex.intro.completed`: the two intro screens have been acknowledged.
+- `Agronex.initial-farm.completed`: the first farm has a finalized profile and is linked to a mapped/point farm.
+- `Agronex.setup.draft`: current first-farm or additional-farm setup route, farm ID if one exists, planner session ID and last incomplete substep.
 
 Migration rules:
 
@@ -83,7 +83,7 @@ Migration rules:
    - collect main goal and rest/cover-crop preference;
    - seed three-year horizon and next detected season by default;
    - retain optional soil/water refinements inside a collapsed “Improve this plan” section; selecting nothing is valid and recorded as unknown.
-8. Finalize the profile, generate or load the first plan, set `cropwise.initial-farm.completed`, select the farm as active and route to its dashboard.
+8. Finalize the profile, generate or load the first plan, set `Agronex.initial-farm.completed`, select the farm as active and route to its dashboard.
 
 The detailed climate screen is not a first-run stop. Its climate request still occurs when profile context is initialized; the farmer can open the full seasons screen later from their dashboard/farm detail.
 

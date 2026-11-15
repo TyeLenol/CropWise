@@ -23,15 +23,15 @@ def test_navigation_uses_existing_real_stage_loader_and_location_guard():
     assert 'await loadCrops()' in JS
     assert 'sameLocation(climateReportLocation, chosenLocation)' in JS
     assert 'sameLocation(cropReport.location, chosenLocation)' in JS
-    assert 'cropwise:open-farm-section' in JS
-    assert 'cropwise:open-plan-section' in JS
+    assert 'Agronex:open-farm-section' in JS
+    assert 'Agronex:open-plan-section' in JS
 
 
 def test_saving_and_plan_prerequisites_are_respected():
-    assert 'cropwise:section-leave' in FARM
+    assert 'Agronex:section-leave' in FARM
     assert 'localBackup()' in FARM
     assert 'saved.completed' in JS
-    assert 'cropwise:open-plan-section' in ROT
+    assert 'Agronex:open-plan-section' in ROT
     assert '/api/farm-profile?session_id=' in JS
 
 

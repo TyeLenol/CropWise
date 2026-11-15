@@ -1,7 +1,7 @@
-/* CropWise shell-only PWA cache. Never cache /api responses or fabricate data. */
-const CACHE = 'cropwise-react-shell-v1';
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/manifest.webmanifest','/cropwise-icon.svg'])));self.skipWaiting();});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cropwise-react-shell-')&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+/* Agronex shell-only PWA cache. Never cache /api responses or fabricate data. */
+const CACHE = 'Agronex-react-shell-v1';
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/manifest.webmanifest','/Agronex-icon.svg'])));self.skipWaiting();});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('Agronex-react-shell-')&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  if(url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;

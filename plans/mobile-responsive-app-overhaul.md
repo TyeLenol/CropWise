@@ -1,8 +1,8 @@
-# CropWise: Whole-App Responsive Overhaul
+# Agronex: Whole-App Responsive Overhaul
 
 ## Objective
 
-Make CropWise reliably mobile-first across the entire farmer journey while intentionally adapting to tablets and desktops. Preserve all existing planner, map, climate, market, language, speech, accessibility, PDF, and local-storage functionality; replace the accumulated responsive override layers with one documented system so future changes do not reintroduce overlap, clipping, or desktop-density issues.
+Make Agronex reliably mobile-first across the entire farmer journey while intentionally adapting to tablets and desktops. Preserve all existing planner, map, climate, market, language, speech, accessibility, PDF, and local-storage functionality; replace the accumulated responsive override layers with one documented system so future changes do not reintroduce overlap, clipping, or desktop-density issues.
 
 ## Confirmed scope and constraints
 
@@ -161,7 +161,7 @@ Make CropWise reliably mobile-first across the entire farmer journey while inten
 
 - Keep `Location`, `Climate`, `CropReport`, `FarmProfile`, `SavedProfile`, `RotationReport`, `MappedFarm`, and API response interfaces unchanged.
 - Do not change `/api/*` route contracts or backend behavior.
-- Preserve `cropwise.*` local-storage keys, profile autosave timing, mapped-farm session linkage, GPS/search/manual location paths, TTS, language selection, alert speech, and integration-status loading.
+- Preserve `Agronex.*` local-storage keys, profile autosave timing, mapped-farm session linkage, GPS/search/manual location paths, TTS, language selection, alert speech, and integration-status loading.
 - Refactor markup only when necessary to remove invalid nested controls, expose accessible labels, or give a component a stable responsive layout hook.
 
 ## Failure modes and safeguards

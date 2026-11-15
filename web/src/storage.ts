@@ -1,5 +1,5 @@
 import type {Location,FarmProfile} from './types';
-export const keys={location:'cropwise.react.location',step:'cropwise.react.step',selected:'cropwise.react.selected',session:'cropwise.stage4.session',draft:'cropwise.react.draft',screen:'cropwise.react.farmScreen'};
+export const keys={location:'Agronex.react.location',step:'Agronex.react.step',selected:'Agronex.react.selected',session:'Agronex.stage4.session',draft:'Agronex.react.draft',screen:'Agronex.react.farmScreen'};
 export function read<T>(key:string,fallback:T):T {try{const s=localStorage.getItem(key);return s?JSON.parse(s) as T:fallback;}catch{return fallback;}}
 export function store(key:string,val:unknown){try{localStorage.setItem(key,JSON.stringify(val));}catch{}}
 export function startProfile(ids:string[],seasonId:number|null):FarmProfile{return {lastCropState:null,history:[],currentState:null,currentCrop:null,startSeasonId:seasonId,goal:null,mustGrow:[...ids],exclude:[],fallowPreference:null,horizonYears:3,intercropping:null,soil:{type:null,drainage:null},water:null,irrigationMonths:null,pests:null,inputs:{fertilizer:null,manure:null,organicOnly:null},labour:null,market:{channel:null,storage:null},plot:{size:null,unit:null,slope:null},risk:null,unknownFields:[]};}

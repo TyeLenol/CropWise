@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 REACT_DIST = ROOT / "web" / "dist"
 REACT_ASSETS = REACT_DIST / "assets"
-app = FastAPI(title="CropWise API", version="0.5.0")
+app = FastAPI(title="Agronex API", version="0.5.0")
 app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
 # Serve the compiled JS/CSS bundle from the assets directory, while the root HTML remains at /.
 app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
@@ -61,11 +61,11 @@ def landing_page():
     return RedirectResponse(url="/")
 
 
-@app.get("/cropwise-icon.svg", include_in_schema=False)
-def cropwise_icon():
-    icon = REACT_DIST / "cropwise-icon.svg"
+@app.get("/Agronex-icon.svg", include_in_schema=False)
+def Agronex_icon():
+    icon = REACT_DIST / "Agronex-icon.svg"
     if not icon.exists():
-        icon = ROOT / "web" / "public" / "cropwise-icon.svg"
+        icon = ROOT / "web" / "public" / "Agronex-icon.svg"
     if not icon.exists():
         raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
     return FileResponse(icon)
@@ -252,44 +252,44 @@ async def weather(lat: float, lon: float):
         raise HTTPException(status_code=503, detail=f'Weather forecast unavailable: {exc}')
 
 @app.get('/api/mapped-farms')
-def mapped_farms(x_cropwise_session: str = Header(...)):
+def mapped_farms(x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.list_farms(x_cropwise_session)
+        return farm_monitor.list_farms(x_Agronex_session)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 @app.post('/api/mapped-farms')
-def new_mapped_farm(payload: MappedFarmRequest, x_cropwise_session: str = Header(...)):
+def new_mapped_farm(payload: MappedFarmRequest, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.latitude, payload.longitude, payload.existingPlannerSessionId)
+        return farm_monitor.add_farm(x_Agronex_session, payload.name, payload.coordinates, payload.latitude, payload.longitude, payload.existingPlannerSessionId)
     except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 @app.patch('/api/mapped-farms/{farm_id}/boundary')
-def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
+def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.update_boundary(x_cropwise_session, farm_id, payload.coordinates)
+        return farm_monitor.update_boundary(x_Agronex_session, farm_id, payload.coordinates)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
 @app.get('/api/mapped-farms/{farm_id}/summary')
-def mapped_farm_summary(farm_id: str, x_cropwise_session: str = Header(...)):
+def mapped_farm_summary(farm_id: str, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.farm_summary(x_cropwise_session, farm_id)
+        return farm_monitor.farm_summary(x_Agronex_session, farm_id)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
 @app.patch('/api/mapped-farms/{farm_id}/planner')
-def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_cropwise_session: str = Header(...)):
+def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.link_planner(x_cropwise_session, farm_id, payload.plannerSessionId)
+        return farm_monitor.link_planner(x_Agronex_session, farm_id, payload.plannerSessionId)
     except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 @app.delete('/api/mapped-farms/{farm_id}')
-def delete_mapped_farm(farm_id: str, x_cropwise_session: str = Header(...)):
+def delete_mapped_farm(farm_id: str, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.remove_farm(x_cropwise_session,farm_id)
+        return farm_monitor.remove_farm(x_Agronex_session,farm_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -325,16 +325,16 @@ async def initialize_farm_context(payload: FarmContextRequest):
         raise HTTPException(503, str(exc))
 
 @app.patch('/api/mapped-farms/{farm_id}/boundary')
-def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
+def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.update_boundary(x_cropwise_session, farm_id, payload.coordinates)
+        return farm_monitor.update_boundary(x_Agronex_session, farm_id, payload.coordinates)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
 @app.get('/api/mapped-farms/{farm_id}/summary')
-def mapped_farm_summary(farm_id: str, x_cropwise_session: str = Header(...)):
+def mapped_farm_summary(farm_id: str, x_Agronex_session: str = Header(...)):
     try:
-        return farm_monitor.farm_summary(x_cropwise_session, farm_id)
+        return farm_monitor.farm_summary(x_Agronex_session, farm_id)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     except services.ProviderUnavailable as exc:
@@ -533,9 +533,9 @@ def integration_status():
     return {'nasaPOWER':{'status':'implemented','note':'Requests NASA POWER when a user requests climate; live response depends on NASA availability.'},
             'weatherForecast':{'status':'implemented','source':'Open-Meteo; live requests can fail.'},
             'modelSoilMoisture':{'status':'implemented','source':'Open-Meteo, explicitly NOT NASA SMAP'},
-            'nasaSMAP':{'status':'configured' if os.environ.get('CROPWISE_EE_PROJECT') else 'needs_credentials',
+            'nasaSMAP':{'status':'configured' if os.environ.get('Agronex_EE_PROJECT') else 'needs_credentials',
                         'source':'NASA SMAP via Google Earth Engine; auth and live sampling still required'},
-            'nasaGPM':{'status':'configured' if os.environ.get('CROPWISE_EE_PROJECT') else 'needs_credentials',
+            'nasaGPM':{'status':'configured' if os.environ.get('Agronex_EE_PROJECT') else 'needs_credentials',
                        'source':'NASA GPM IMERG via Google Earth Engine'},
             'ghanaMarkets':{'status':'records_available' if markets['records'] else 'no_records',
                             'lastImportedAt':markets['lastImportedAt'],'source':markets['sourcePage']},
@@ -581,7 +581,7 @@ async def khaya_translate_batch(payload:TranslateBatchRequest):
 async def khaya_speak(payload:SpeakRequest):
     try:
         audio,cached=await khaya.synthesize(payload.text,payload.language,payload.speaker_id)
-        return Response(audio,media_type='audio/mpeg',headers={'X-CropWise-Cached':str(cached).lower(),
+        return Response(audio,media_type='audio/mpeg',headers={'X-Agronex-Cached':str(cached).lower(),
                   'Cache-Control':'private,max-age=3600','X-Content-Type-Options':'nosniff'})
     except ValueError as exc:raise HTTPException(422,str(exc))
     except khaya.KhayaUnavailable as exc:raise HTTPException(503,str(exc))
