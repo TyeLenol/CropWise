@@ -15,15 +15,24 @@ from backend import services, climate, crops
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 REACT_DIST = ROOT / "web" / "dist"
+REACT_ASSETS = REACT_DIST / "assets"
 app = FastAPI(title="CropWise API", version="0.5.0")
 app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
-# React production assets (legacy static frontend remains available at /static).
-app.mount("/app-assets", StaticFiles(directory=str(REACT_DIST), check_dir=False), name="react-assets")
+# Serve the compiled JS/CSS bundle from the assets directory, while the root HTML remains at /.
+app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
 
 
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(REACT_DIST / "index.html" if (REACT_DIST / "index.html").is_file() else FRONTEND / "index.html")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def react_manifest():
+    manifest = REACT_DIST / "manifest.webmanifest"
+    if not manifest.exists():
+        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app manifest.")
+    return FileResponse(manifest, media_type="application/manifest+json")
 
 
 @app.get("/service-worker.js", include_in_schema=False)
@@ -32,6 +41,30 @@ def react_service_worker():
     if not worker.exists():
         raise HTTPException(status_code=404, detail="Build the React frontend to enable the PWA service worker.")
     return FileResponse(worker, media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
+
+
+@app.get("/cropwise-icon.svg", include_in_schema=False)
+def cropwise_icon():
+    icon = REACT_DIST / "cropwise-icon.svg"
+    if not icon.exists():
+        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
+    return FileResponse(icon)
+
+
+@app.get("/icon-192.png", include_in_schema=False)
+def icon_192():
+    icon = REACT_DIST / "icon-192.png"
+    if not icon.exists():
+        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
+    return FileResponse(icon)
+
+
+@app.get("/icon-512.png", include_in_schema=False)
+def icon_512():
+    icon = REACT_DIST / "icon-512.png"
+    if not icon.exists():
+        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
+    return FileResponse(icon)
 
 
 @app.get("/api/health")
@@ -111,11 +144,16 @@ from fastapi import Header
 
 class MappedFarmRequest(BaseModel):
     name: str
-    coordinates: list[list[float]]
+    coordinates: list[list[float]] | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     existingPlannerSessionId: str | None = None
 
 class LinkMappedPlannerRequest(BaseModel):
     plannerSessionId: str
+
+class BoundaryRequest(BaseModel):
+    coordinates: list[list[float]]
 
 @app.get('/api/weather')
 async def weather(lat: float, lon: float):
@@ -136,9 +174,23 @@ def mapped_farms(x_cropwise_session: str = Header(...)):
 @app.post('/api/mapped-farms')
 def new_mapped_farm(payload: MappedFarmRequest, x_cropwise_session: str = Header(...)):
     try:
-        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.existingPlannerSessionId)
+        return farm_monitor.add_farm(x_cropwise_session, payload.name, payload.coordinates, payload.latitude, payload.longitude, payload.existingPlannerSessionId)
     except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+@app.patch('/api/mapped-farms/{farm_id}/boundary')
+def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.update_boundary(x_cropwise_session, farm_id, payload.coordinates)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+@app.get('/api/mapped-farms/{farm_id}/summary')
+def mapped_farm_summary(farm_id: str, x_cropwise_session: str = Header(...)):
+    try:
+        return farm_monitor.farm_summary(x_cropwise_session, farm_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
 
 @app.patch('/api/mapped-farms/{farm_id}/planner')
 def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_cropwise_session: str = Header(...)):

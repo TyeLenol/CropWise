@@ -1,425 +1,447 @@
-import {useEffect,useState} from 'react';
-import {
- ArrowRight,
- CloudRain,
- CloudSun,
- MapPin,
- RefreshCw,
- ShieldCheck,
- Leaf,
- CalendarDays,
- Info,
- Volume2,
- Sun,
- Compass,
- Store,
- Sprout,
- BarChart2,
- ChevronRight,
- AlertTriangle
-} from 'lucide-react';
-import {EvidencePanel} from '../components/EvidencePanel';
-import {api,query} from '../api';
 import {useT} from '../i18n';
-import type {Location,Climate,RotationReport} from '../types';
-import {Button,Status} from '../components/UI';
+import {useEffect,useState} from 'react';
+import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,RefreshCw,Store,Wind,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout} from 'lucide-react';
+import {api,query} from '../api';
+import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
 
-export type Weather={
- source:string;
- updatedAt:string|null;
- timezone:string|null;
- current:{
-  temperatureC:number|null;
-  humidity:number|null;
-  precipitationMm:number|null;
-  weatherCode:number|null;
- };
- days:{
-  date:string;
-  highC:number|null;
-  lowC:number|null;
-  rainMm:number|null;
-  rainProbability:number|null;
-  weatherCode:number|null;
- }[];
- advisory:{
-  title:string;
-  message:string;
-  level:string;
-  evidence:string;
- };
- soilMoisture:{
-  status:string;
-  description:string;
- };
- caveat:string;
+export type Weather = {
+  updatedAt: string | null;
+  current: {
+    temperatureC: number | null;
+    humidity: number | null;
+    weatherCode: number | null;
+    windKmh?: number | null;
+  };
+  days: {
+    date: string;
+    rainMm: number | null;
+    rainProbability: number | null;
+    weatherCode: number | null;
+  }[];
+  advisory: {
+    title: string;
+    message: string;
+  };
 };
 
-const number=(v:number|null|undefined,unit='')=>
- typeof v==='number'&&Number.isFinite(v)?`${Math.round(v)}${unit}`:'—';
+const HERO_PHOTO = 'https://images.unsplash.com/photo-1647879826700-cfc5fd9d9a31?auto=format&fit=crop&w=1200&q=85';
+const ACTION_PHOTO = 'https://images.unsplash.com/photo-1733054434298-d1ad105d5c5b?auto=format&fit=crop&w=900&q=80';
 
-const dayName=(date:string)=>{
- const d=new Date(date+'T12:00:00');
- return Number.isNaN(+d)?date:d.toLocaleDateString('en-GH',{weekday:'short'});
+const number = (value: number | null | undefined, suffix = '') =>
+  typeof value === 'number' && Number.isFinite(value) ? `${Math.round(value)}${suffix}` : '—';
+
+const formatDayName = (value: string, index: number) => {
+  if (index === 0) return 'Today';
+  return new Date(`${value}T12:00`).toLocaleDateString('en-GH', { weekday: 'short' });
 };
 
-const symbol=(code:number|null|undefined)=>
- code==null?'☁️':code<3?'☀️':code<50?'⛅':code<70?'🌧️':'⛈️';
+const formatFullDate = (value: string, index: number) => {
+  const d = new Date(`${value}T12:00`);
+  const str = d.toLocaleDateString('en-GH', { weekday: 'short', month: 'short', day: 'numeric' });
+  return index === 0 ? `Today · ${str}` : str;
+};
+
+const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+};
+
+function weatherCondition(code: number | null | undefined): string {
+  if (code == null) return 'Clear conditions';
+  if (code === 0) return 'Clear sky';
+  if (code <= 3) return 'Partly cloudy';
+  if (code <= 48) return 'Foggy / Hazy';
+  if (code <= 55) return 'Light drizzle';
+  if (code <= 65) return 'Rain showers';
+  if (code <= 75) return 'Heavy rain';
+  if (code >= 95) return 'Thunderstorm';
+  return 'Overcast';
+}
+
+function WeatherIcon({code, size = 24}: {code: number | null | undefined; size?: number}) {
+  const p = {size, strokeWidth: 1.8, 'aria-hidden': true as const};
+  if (code == null) return <Cloud {...p} />;
+  if (code < 3) return <Sun {...p} color="#e59819" />;
+  if (code < 50) return <CloudSun {...p} color="#78909c" />;
+  if (code < 70) return <CloudRain {...p} color="#1e88e5" />;
+  return <CloudLightning {...p} color="#f57c00" />;
+}
 
 export function DashboardPage({
- location,
- climate,
- rotation,
- onLocation,
- onMap,
- onClimate,
- onCrops,
- onPlan,
+  location,
+  climate,
+  rotation,
+  profile,
+  catalog = [],
+  activeFarmName,
+  onSwitchFarm,
+  onLocation,
+  onMap,
+  onClimate,
+  onCrops,
+  onPlan,
+  onMarkets
 }: {
- location:Location|null;
- climate:Climate|null;
- rotation:RotationReport|null;
- onLocation:()=>void;
- onMap:()=>void;
- onClimate:()=>void;
- onCrops:()=>void;
- onPlan:()=>void;
-}){
- const [weather,setWeather]=useState<Weather|null>(null);
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState('');
- const [showEvidence,setShowEvidence]=useState(false);
- const [speaking,setSpeaking]=useState(false);
- const t=useT();
+  location: Location | null;
+  climate: Climate | null;
+  rotation: RotationReport | null;
+  profile?: FarmProfile | null;
+  catalog?: CatalogCrop[];
+  activeFarmName?: string;
+  onSwitchFarm?: () => void;
+  onLocation: () => void;
+  onMap: () => void;
+  onClimate: () => void;
+  onCrops: () => void;
+  onPlan: () => void;
+  onMarkets?: () => void;
+}) {
+  const t = useT();
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
 
- async function load(){
-  if(!location)return;
-  setBusy(true);
-  setError('');
-  try{
-   setWeather(
-    await api<Weather>(
-     `/api/weather?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
-     {},
-     25000
-    )
-   );
-  }catch(e){
-   setWeather(null);
-   setError((e as Error).message);
-  }finally{
-   setBusy(false);
+  async function load() {
+    if (!location) return;
+    setBusy(true);
+    setError('');
+    try {
+      setWeather(
+        await api<Weather>(
+          `/api/weather?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
+          {},
+          25000
+        )
+      );
+    } catch (e) {
+      setWeather(null);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
- }
 
- useEffect(()=>{
-  void load();
- },[location?.latitude,location?.longitude]);
+  useEffect(() => {
+    void load();
+    if (location) {
+      api<{ valueFraction: number }>(
+        `/api/model-soil?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
+        {},
+        15000
+      )
+        .then(res => setSoilMoisture(res.valueFraction))
+        .catch(() => setSoilMoisture(null));
+    }
+  }, [location?.latitude, location?.longitude]);
 
- function speakAdvisory(){
-  const title=weather?.advisory?.title||'Rain expected tomorrow.';
-  const msg=weather?.advisory?.message||'Check your field before watering.';
-  if('speechSynthesis' in window){
-   window.speechSynthesis.cancel();
-   setSpeaking(true);
-   const u=new SpeechSynthesisUtterance(`${title}. ${msg}`);
-   u.lang='en-GB';
-   u.rate=0.75;
-   u.onend=()=>setSpeaking(false);
-   u.onerror=()=>setSpeaking(false);
-   window.speechSynthesis.speak(u);
+  function speak() {
+    const message = weather?.advisory
+      ? `${weather.advisory.title}. ${weather.advisory.message}`
+      : 'Choose your farm location to receive local guidance.';
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(message));
+    }
   }
- }
 
- const activePlanSummary=rotation?.options?.[0];
- const currentCrop=activePlanSummary?.seasons?.[0]?.cropName||'Maize';
- const nextCrop=activePlanSummary?.seasons?.[1]?.cropName||'Cowpea';
+  const plan = rotation?.options?.[0];
+  const days = weather?.days || [];
+  const activeDay = days[selectedDayIdx] || days[0];
 
- return (
-  <div className="farmer-home screen-main space-y-4">
-   {/* Pastoral Farm Greeting Banner with Ghanaian Farmscape */}
-   <section className="farm-landscape-card" aria-label="Farm greeting">
-    <div className="farm-landscape-art" aria-hidden="true">
-     <svg viewBox="0 0 600 220" preserveAspectRatio="none" className="landscape-svg">
-      <defs>
-       <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#c5e8fa"/>
-        <stop offset="65%" stopColor="#eef7fb"/>
-        <stop offset="100%" stopColor="#d5eedb"/>
-       </linearGradient>
-       <linearGradient id="hillGradDistant" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#8cc99f"/>
-        <stop offset="100%" stopColor="#5aa873"/>
-       </linearGradient>
-       <linearGradient id="hillGradMid" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#67b27e"/>
-        <stop offset="100%" stopColor="#358451"/>
-       </linearGradient>
-       <linearGradient id="fieldGradFore" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#489d64"/>
-        <stop offset="100%" stopColor="#1f6938"/>
-       </linearGradient>
-      </defs>
-      {/* Sky */}
-      <rect width="600" height="220" fill="url(#skyGrad)"/>
-      {/* Sun glow */}
-      <circle cx="520" cy="50" r="45" fill="#fde047" opacity="0.35"/>
-      <circle cx="520" cy="50" r="28" fill="#fef08a" opacity="0.5"/>
-      {/* Distant Hills */}
-      <path d="M0 120 Q140 65 290 105 T540 80 T600 110 L600 220 L0 220 Z" fill="url(#hillGradDistant)" opacity="0.7"/>
-      <path d="M0 138 Q180 88 350 128 T600 105 L600 220 L0 220 Z" fill="url(#hillGradMid)" opacity="0.85"/>
-      {/* Foreground Rolling Field */}
-      <path d="M0 160 Q190 120 380 155 T600 135 L600 220 L0 220 Z" fill="url(#fieldGradFore)"/>
-      {/* Farmhouse / Thatched Cottage */}
-      <rect x="465" y="128" width="90" height="46" fill="#c49a6c" rx="4"/>
-      <polygon points="455,130 510,95 565,130" fill="#8c6239"/>
-      <rect x="492" y="146" width="18" height="28" fill="#4a2e16" rx="2"/>
-      <rect x="522" y="138" width="16" height="16" fill="#fff" opacity="0.85" rx="2"/>
-      {/* Foliage & Tropical Trees */}
-      <circle cx="430" cy="142" r="26" fill="#1b542c"/>
-      <rect x="427" y="158" width="7" height="22" fill="#3e2714"/>
-      <circle cx="580" cy="145" r="24" fill="#2d6d3d"/>
-      {/* Palm Fronds Framing Top Left */}
-      <path d="M0 0 C40 40 50 100 20 150 C50 110 80 80 40 10 Z" fill="#1e5830" opacity="0.45"/>
-      <path d="M0 10 C60 50 80 120 40 170 C70 120 100 90 50 20 Z" fill="#154d26" opacity="0.6"/>
-     </svg>
-    </div>
+  // Resolve crops list for the snapshot
+  const rawCropIds = profile?.mustGrow || plan?.seasons.map(s => s.action).filter(a => a !== 'soil_rest') || [];
+  const uniqueCropIds = [...new Set(rawCropIds)];
+  const displayCrops = uniqueCropIds
+    .map(id => catalog.find(c => c.id === id)?.name || id)
+    .slice(0, 3)
+    .join(', ');
 
-    <div className="farm-landscape-content">
-     <button
-      type="button"
-      className="farm-location-badge"
-      onClick={onLocation}
-      title="Tap to change farm location"
-      aria-label="Farm location"
-     >
-      <MapPin size={15}/>
-      <span>{location?.label||'Akosua’s Farm • Ejisu'}</span>
-     </button>
-     <h1 className="farm-greeting-title">
-      Good morning,<br/>
-      <strong>My Farm</strong>
-     </h1>
-    </div>
-   </section>
+  const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || 'My Farm';
 
-   {/* High-Contrast Actionable Weather Alert Banner */}
-   <section className="farm-alert-banner" aria-label="Farm weather alert">
-    <div className="alert-banner-icon-box" aria-hidden="true">
-     <AlertTriangle size={26} className="alert-triangle-icon"/>
-     <CloudRain size={16} className="alert-cloud-icon"/>
-    </div>
-    <div className="alert-banner-text">
-     <strong>{weather?.advisory?.title||'Rain expected tomorrow.'}</strong>
-     <p>{weather?.advisory?.message||'Check your field before watering.'}</p>
-    </div>
-    <button
-     type="button"
-     className="alert-listen-pill"
-     onClick={speakAdvisory}
-     aria-label="Listen to weather alert"
-    >
-     <Volume2 size={17}/>
-     <span>{speaking?'Playing…':'Listen'}</span>
-    </button>
-   </section>
+  return (
+    <main className="eco-home">
+      {/* Hero with Natural Greeting and the Farm Picker Button */}
+      <section className="eco-hero">
+        <img src={HERO_PHOTO} alt="Lush farm field" />
+        <div className="eco-hero-shade" />
+        <div className="eco-hero-content">
+          <button
+            type="button"
+            className="eco-location"
+            onClick={onSwitchFarm || onLocation}
+            title="Switch active farm"
+          >
+            <MapPin size={15} />
+            <span>{farmDisplayName}</span>
+            <ChevronDown size={15} />
+          </button>
+          <div>
+            <span className="eco-overline">FARM JOURNAL</span>
+            <h1>
+              {greeting()},<br />
+              <em>welcome to Agronex.</em>
+            </h1>
+            <p>
+              {location?.label
+                ? `Field insights for ${location.label}`
+                : 'Small, clear decisions for a healthier harvest.'}
+            </p>
+          </div>
+        </div>
+      </section>
 
-   {/* "Today" Weather Card + Next 7 Days Strip */}
-   <section className="tactile-card today-weather-card">
-    <div className="card-top-bar">
-     <span className="card-title-label">Today</span>
-     <span className="badge-demo-tag">DEMO • illustrative values</span>
-    </div>
+      {!location ? (
+        <section className="eco-empty">
+          <div className="eco-icon">
+            <MapPin />
+          </div>
+          <div>
+            <h2>Start with your field</h2>
+            <p>Choose a town or use your phone location. We will use it to find your local growing conditions.</p>
+            <button className="eco-primary" onClick={onLocation}>
+              Choose my location <ArrowRight />
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Farm Snapshot - Fast info for typical farmer */}
+          <section className="home-card farm-summary-card">
+            <div className="section-head-simple">
+              <h2>🌱 {farmDisplayName} Snapshot</h2>
+              <span className="data-pill">Active Field</span>
+            </div>
 
-    <div className="today-metrics-row">
-     <div className="temp-cluster">
-      <span className="weather-glyph" role="img" aria-label="Weather condition">
-       {symbol(weather?.current?.weatherCode)}
-      </span>
-      <span className="temp-large">
-       {number(weather?.current?.temperatureC??27,'°C')}
-      </span>
-     </div>
+            <div className="summary-tiles-grid">
+              <div className="summary-tile">
+                <span className="summary-tile-icon">
+                  <Sprout size={20} />
+                </span>
+                <div>
+                  <small>Season Crops</small>
+                  <strong>{displayCrops || 'Planning in progress'}</strong>
+                </div>
+              </div>
 
-     <div className="rain-cluster">
-      <div className="rain-chance-line">
-       <span className="drop-icon">💧</span>
-       <span className="rain-text">
-        Rain chance: <strong>{weather?.days?.[0]?.rainProbability??65}%</strong>
-       </span>
-      </div>
-      <span className="forecast-time-note">
-       {t('rainAmount',{amount:number(weather?.days?.[0]?.rainMm)})} · Updated {weather?.updatedAt||'8:00 AM'}
-      </span>
-     </div>
-    </div>
+              <div className="summary-tile">
+                <span className="summary-tile-icon">
+                  <Droplets size={20} />
+                </span>
+                <div>
+                  <small>Soil Moisture</small>
+                  <strong>
+                    {soilMoisture !== null
+                      ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? 'Good' : 'Dry'})`
+                      : 'Adequate'}
+                  </strong>
+                </div>
+              </div>
 
-    <div className="card-divider"/>
+              <div className="summary-tile">
+                <span className="summary-tile-icon">
+                  <CloudSun size={20} />
+                </span>
+                <div>
+                  <small>Air Humidity</small>
+                  <strong>{number(weather?.current.humidity, '%')}</strong>
+                </div>
+              </div>
 
-    <div className="seven-day-section">
-     <span className="seven-day-heading">Next 7 days</span>
-     <div className="seven-day-strip" tabIndex={0} aria-label="7 day weather forecast">
-      {(weather?.days&&weather.days.length>0
-       ? weather.days
-       : [
-          {date:'2026-11-17',weatherCode:61,rainMm:6},
-          {date:'2026-11-18',weatherCode:63,rainMm:8},
-          {date:'2026-11-19',weatherCode:3,rainMm:0},
-          {date:'2026-11-20',weatherCode:1,rainMm:0},
-          {date:'2026-11-21',weatherCode:2,rainMm:1},
-          {date:'2026-11-22',weatherCode:61,rainMm:5},
-          {date:'2026-11-23',weatherCode:0,rainMm:0},
-         ]
-      ).slice(0,7).map((d,idx)=>(
-       <div key={d.date||idx} className="seven-day-col">
-        <span className="day-name">{dayName(d.date)}</span>
-        <span className="day-symbol">{symbol(d.weatherCode)}</span>
-        <span className="day-rain-dot">{d.rainMm&&d.rainMm>0?`💧${Math.round(d.rainMm)}`:'—'}</span>
-       </div>
-      ))}
-     </div>
-    </div>
-   </section>
+              <div className="summary-tile">
+                <span className="summary-tile-icon">
+                  <CloudRain size={20} />
+                </span>
+                <div>
+                  <small>Water Access</small>
+                  <strong>
+                    {profile?.water === 'full_irrigation'
+                      ? 'Irrigated'
+                      : profile?.water === 'some_irrigation'
+                      ? 'Partial irrigation'
+                      : 'Rain-fed'}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </section>
 
-   {/* "Farm condition" Split Card */}
-   <section className="tactile-card two-col-card farm-condition-card">
-    <div className="col-left">
-     <div className="condition-icon-badge">
-      <Sprout size={26} className="sprout-icon"/>
-     </div>
-     <h2 className="col-card-title">
-      Farm<br/>condition
-     </h2>
-    </div>
+          {/* Today's Field Note / Advisory */}
+          <section className="eco-advisory">
+            <div className="eco-advisory-top">
+              <span className="eco-live">
+                <i /> TODAY'S FIELD NOTE
+              </span>
+              <button
+                type="button"
+                aria-label="Listen to today’s field note"
+                onClick={speak}
+                className="advisory-listen-btn"
+              >
+                <Mic size={16} />
+                <span>Listen</span>
+              </button>
+            </div>
+            <div className="eco-advisory-body">
+              <h2>{weather?.advisory.title || 'Preparing your local guidance'}</h2>
+              <p>{weather?.advisory.message || 'We are checking the weather around your farm.'}</p>
+            </div>
+          </section>
 
-    <div className="col-divider"/>
+          {/* OpenWeather-Style Interactive Weather Card with Location */}
+          <section className="home-card weather-card">
+            <div className="weather-card-header">
+              <div>
+                <span className="eco-overline">FIELD WEATHER & FORECAST</span>
+                <div className="weather-location-pill">
+                  <MapPin size={14} />
+                  <span>{location?.label || 'Your farm area'}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="weather-refresh-btn"
+                aria-label="Refresh weather"
+                disabled={busy}
+                onClick={() => void load()}
+              >
+                <RefreshCw size={17} className={busy ? 'spin' : ''} />
+              </button>
+            </div>
 
-    <div className="col-right">
-     <div className="condition-row">
-      <span className="metric-label">💧 Recent rain:</span>
-      <span className="pill-tag pill-amber">
-       {weather?.advisory?.level==='caution'?'Below usual':'Normal'}
-      </span>
-     </div>
-     <div className="condition-row">
-      <span className="metric-label">🟫 Soil moisture:</span>
-      <span className="pill-tag pill-green">
-       {weather?.soilMoisture?.status||'Regional estimate'}
-      </span>
-     </div>
-    </div>
-   </section>
+            {/* Selected Day Feature View */}
+            <div className="weather-feature-view">
+              <div className="weather-primary-info">
+                <span className="weather-selected-date">
+                  {activeDay ? formatFullDate(activeDay.date, selectedDayIdx) : 'Today'}
+                </span>
+                <div className="weather-temp-row">
+                  <WeatherIcon
+                    code={activeDay?.weatherCode ?? weather?.current.weatherCode}
+                    size={42}
+                  />
+                  <strong className="weather-temp-num">
+                    {number(weather?.current.temperatureC, '°C')}
+                  </strong>
+                  <span className="weather-condition-desc">
+                    {weatherCondition(activeDay?.weatherCode ?? weather?.current.weatherCode)}
+                  </span>
+                </div>
+              </div>
 
-   {/* "My planting plan" Split Card */}
-   <section
-    className="tactile-card two-col-card planting-plan-card"
-    onClick={onPlan}
-    role="button"
-    tabIndex={0}
-    onKeyDown={e=>e.key==='Enter'&&onPlan()}
-    aria-label="View and compare rotation planting plans"
-   >
-    <div className="col-left">
-     <div className="plan-icon-badge">
-      <CalendarDays size={26} className="calendar-icon"/>
-     </div>
-     <h2 className="col-card-title">
-      My<br/>planting<br/>plan
-     </h2>
-    </div>
+              {/* Day Key Metrics Grid */}
+              <div className="weather-metrics-grid">
+                <div className="weather-metric-tile">
+                  <Droplets size={17} className="metric-icon-blue" />
+                  <div>
+                    <small>Humidity</small>
+                    <strong>{number(weather?.current.humidity, '%')}</strong>
+                  </div>
+                </div>
+                <div className="weather-metric-tile">
+                  <CloudRain size={17} className="metric-icon-blue" />
+                  <div>
+                    <small>Rain chance</small>
+                    <strong>{number(activeDay?.rainProbability, '%')}</strong>
+                  </div>
+                </div>
+                <div className="weather-metric-tile">
+                  <Wind size={17} className="metric-icon-green" />
+                  <div>
+                    <small>Wind</small>
+                    <strong>{number(weather?.current.windKmh, ' km/h')}</strong>
+                  </div>
+                </div>
+                <div className="weather-metric-tile">
+                  <Sun size={17} className="metric-icon-amber" />
+                  <div>
+                    <small>Rain volume</small>
+                    <strong>{number(activeDay?.rainMm, ' mm')}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-    <div className="col-divider"/>
+            {/* 7-Day Forecast Carousel / Clickable Day Row */}
+            {days.length > 0 && (
+              <div className="weather-week-section">
+                <span className="weather-week-label">7-DAY FORECAST · TAP A DAY TO VIEW</span>
+                <div className="weather-week-carousel" role="tablist" aria-label="7 day forecast">
+                  {days.slice(0, 7).map((d, i) => {
+                    const isSelected = i === selectedDayIdx;
+                    return (
+                      <button
+                        key={d.date}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`weather-day-tile ${isSelected ? 'active' : ''}`}
+                        onClick={() => setSelectedDayIdx(i)}
+                      >
+                        <span className="day-name">{formatDayName(d.date, i)}</span>
+                        <WeatherIcon code={d.weatherCode} size={22} />
+                        <span className="day-rain-prob">
+                          {d.rainProbability ? `${Math.round(d.rainProbability)}%` : '0%'}
+                        </span>
+                        <small className="day-rain-mm">{t('rainAmount',{amount:number(d.rainMm)})}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-    <div className="col-right">
-     <div className="rotation-flow-box">
-      <div className="crop-pill current-crop">
-       <span className="crop-emoji">🌽</span>
-       <div className="crop-pill-text">
-        <strong>{currentCrop}</strong>
-        <small>(Current crop)</small>
-       </div>
-      </div>
+            {error && <p className="eco-error">Weather update unavailable. {error}</p>}
+          </section>
 
-      <span className="flow-arrow" aria-hidden="true">➔</span>
+          {/* Action Photo Banner */}
+          <section className="eco-action-photo">
+            <img src={ACTION_PHOTO} alt="Aerial green agricultural fields" />
+            <div className="eco-action-shade" />
+            <div>
+              <span className="eco-overline">GROW WITH PURPOSE</span>
+              <h2>{plan ? plan.name : 'Create your next crop plan'}</h2>
+              <p>
+                {plan
+                  ? `${plan.seasons.length} growing periods shaped around your farm.`
+                  : 'Choose crops and we will build a seasonal plan around your farm.'}
+              </p>
+              <button onClick={plan ? onPlan : onCrops}>
+                {plan ? 'Open my plan' : 'Choose crops'} <ArrowRight size={18} />
+              </button>
+            </div>
+          </section>
 
-      <div className="crop-pill next-crop">
-       <span className="crop-emoji">🫘</span>
-       <div className="crop-pill-text">
-        <strong>{nextCrop}</strong>
-        <small>(Next in rotation)</small>
-       </div>
-      </div>
-     </div>
-    </div>
-   </section>
-
-   {/* "Market prices" Split Card */}
-   <section
-    className="tactile-card two-col-card market-prices-card"
-    onClick={onCrops}
-    role="button"
-    tabIndex={0}
-    onKeyDown={e=>e.key==='Enter'&&onCrops()}
-    aria-label="Check crop market prices"
-   >
-    <div className="col-left">
-     <div className="market-icon-badge">
-      <Store size={26} className="market-icon"/>
-     </div>
-     <h2 className="col-card-title">
-      Market<br/>prices
-     </h2>
-    </div>
-
-    <div className="col-divider"/>
-
-    <div className="col-right market-right-content">
-     <div className="market-status-cluster">
-      <div className="market-state-badge">
-       <BarChart2 size={15}/>
-       <span>Price data not available</span>
-      </div>
-      <p className="market-notice-sub">
-       Check again later for market updates in your area.
-      </p>
-     </div>
-     <ChevronRight size={20} className="market-chevron"/>
-    </div>
-   </section>
-
-   {/* Technical Scientific Transparency Section (Collapsible) */}
-   <details className="farmer-expert">
-    <summary>
-     <Info size={18}/>
-     <span>Scientific details & satellite observations</span>
-    </summary>
-    <p>
-     CropWise estimates historical trends from NASA POWER and regional weather forecasts from Open-Meteo. These are regional estimates and not direct plot sensor readings.
-    </p>
-    <button
-     type="button"
-     className="evidence-toggle-btn"
-     onClick={()=>setShowEvidence(v=>!v)}
-    >
-     {showEvidence?'Hide technical observations':'Show satellite and market details'}
-    </button>
-    {showEvidence&&<EvidencePanel location={location}/>}
-   </details>
-
-   <footer className="farmer-footnote">
-    <Sun size={17}/>
-    <span>Always inspect your field and confirm planting decisions with a local agricultural extension officer.</span>
-   </footer>
-
-   {/* Persistent Floating Audio Reader on Mobile */}
-   <button
-    type="button"
-    className="farmer-float-listen"
-    aria-label="Read this page aloud"
-    onClick={speakAdvisory}
-   >
-    🔊
-   </button>
-  </div>
- );
+          {/* Clean Quick Actions: My fields, Planting plan, Market prices */}
+          <section className="eco-quick-actions">
+            <button onClick={onMap}>
+              <MapPin size={22} />
+              <span>
+                <strong>My fields</strong>
+                <small>Map and save your land</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+            <button onClick={onPlan}>
+              <CalendarDays size={22} />
+              <span>
+                <strong>Planting plan</strong>
+                <small>{plan ? 'See your rotation' : 'Build it step by step'}</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+            <button onClick={onMarkets || onCrops}>
+              <Store size={22} />
+              <span>
+                <strong>Market prices</strong>
+                <small>Check prices across Ghana markets</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          </section>
+        </>
+      )}
+    </main>
+  );
 }

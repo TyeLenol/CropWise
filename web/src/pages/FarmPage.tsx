@@ -1,43 +1,382 @@
 import {useT} from '../i18n';
-import {useState} from 'react';
-import {ArrowRight,CheckCircle2,CloudRain,Droplets,Leaf,ShieldCheck,Sprout,Sun,CalendarDays} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,CloudRain,Leaf,MapPin,Sprout,Sun,Target} from 'lucide-react';
+import type {ReactNode} from 'react';
 import type {CatalogCrop,FarmProfile,SavedProfile,CropRef} from '../types';
-import {Button,ChoiceGrid,Field,Status} from '../components/UI';
-const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const HARVESTS:[string,string][]=[['this_season','This season'],['last_season','Last season'],['2_seasons_ago','Two seasons ago'],['over_a_year_ago','Over a year ago']];
-type Props={saved:SavedProfile;profile:FarmProfile;onChange:(p:FarmProfile)=>void;catalog:CatalogCrop[];screen:number;setScreen:(n:number)=>void;saveState:string;onFinalize:()=>Promise<void>;onBack:()=>void;onSaveNow:()=>Promise<void>;error:string};
-export function FarmPage({saved,profile:p,onChange,catalog,saveState,onFinalize,onBack,onSaveNow,error}:Props){
- const [localError,setLocalError]=useState('');
- const t=useT();
- const update=(patch:Partial<FarmProfile>)=>{setLocalError('');onChange({...p,...patch});};
- const cropName=(id:string)=>catalog.find(c=>c.id===id)?.name||id;
- const cropId=(v:string):CropRef=>({crop:v,isOther:!catalog.some(c=>c.id===v)});
- const next=()=>{
-  if(!p.lastCropState){setLocalError('Tell us what you grew here last, or choose New farm.');return;}
-  if(p.lastCropState==='crop' && (!p.history[0]?.crop||!p.history[0]?.harvested)){setLocalError('Tell us which crop you grew and when you harvested it.');return;}
-  if(!p.currentState){setLocalError('Is anything growing on this land now?');return;}
-  if(p.currentState==='growing'&&(!p.currentCrop?.crop||!p.currentCrop?.expectedHarvestMonth)){setLocalError("Tell us what's growing now and when you expect to harvest it.");return;}
-  if(!p.goal||!p.fallowPreference){setLocalError('Choose what matters most to you and whether the land can rest.');return;}
-  if(p.startSeasonId===null){setLocalError("We couldn't find a planting season yet. Go back to the rainy seasons page.");return;}
-  if(p.mustGrow.length<2){setLocalError('Go back and pick at least two crops.');return;}
-  void onFinalize();
- };
- const cropOptions=<><option value="">Choose crop</option>{catalog.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</>;
- return <div className="farmer-profile space-y-4"><div className="farmer-step-intro"><span className="farmer-kicker">{t('quickChoices')}</span><h1>{t('profileTitle')}</h1><p>{t('profileHelp')}</p></div>
- <div className="farmer-profile-summary"><span><CheckCircle2 size={17}/> Crops selected: <b>{p.mustGrow.map(cropName).join(', ')}</b></span><span><CalendarDays size={17}/> Planting: next rainy season</span></div>
- <section className="farmer-question"><div className="farmer-question-head"><div className="farmer-question-icon"><Sprout size={24}/></div><div><small>1 OF 5</small><h2>{t('lastGrown')}</h2></div></div>
- <ChoiceGrid value={p.lastCropState} onChange={v=>update({lastCropState:v as FarmProfile['lastCropState'],history:v==='none'?[]:p.history})} options={[["crop","🌽 "+t('grewHere')],["none","🌱 "+t('newPlot')]]}/>
- {p.lastCropState==='crop'&&<div className="farmer-conditional"><Field label={t('previousCrop')}><select value={p.history[0]?.crop||''} onChange={e=>update({history:e.target.value?[{...cropId(e.target.value),harvested:p.history[0]?.harvested}]:[]})}>{cropOptions}</select></Field><Field label={t('harvestWhen')}><select value={p.history[0]?.harvested||''} onChange={e=>update({history:p.history[0]?[{...p.history[0],harvested:e.target.value}]:[]})}><option value="">Choose harvest period</option>{HARVESTS.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></Field></div>}
- </section>
- <section className="farmer-question"><div className="farmer-question-head"><div className="farmer-question-icon"><Sun size={24}/></div><div><small>2 OF 5</small><h2>{t('growingNow')}</h2></div></div>
- <ChoiceGrid value={p.currentState} onChange={v=>update({currentState:v as FarmProfile['currentState'],currentCrop:v==='empty'?null:p.currentCrop})} options={[["empty","☀️ "+t('nothingGrowing')],["growing","🌿 "+t('cropsGrowing')]]}/>
- {p.currentState==='growing'&&<div className="farmer-conditional"><Field label={t('currentCrop')}><select value={p.currentCrop?.crop||''} onChange={e=>update({currentCrop:e.target.value?{...cropId(e.target.value),expectedHarvestMonth:p.currentCrop?.expectedHarvestMonth}:null})}>{cropOptions}</select></Field><Field label={t('harvestMonth')}><select value={p.currentCrop?.expectedHarvestMonth||''} onChange={e=>update({currentCrop:p.currentCrop?{...p.currentCrop,expectedHarvestMonth:e.target.value?Number(e.target.value):undefined}:null})}><option value="">Choose month</option>{MONTHS.map((month,i)=><option key={month} value={i+1}>{month}</option>)}</select></Field></div>}
- </section>
- <section className="farmer-question"><div className="farmer-question-head"><div className="farmer-question-icon"><Droplets size={24}/></div><div><small>3 OF 5 · OPTIONAL</small><h2>{t('waterCrops')}</h2></div></div><ChoiceGrid value={p.water} onChange={v=>update({water:v as FarmProfile['water'],irrigationMonths:v==='rain_only'?[]:null})} options={[["rain_only","🌧️ "+t('rainOnly')],["some_irrigation","💧 "+t('sometimes')],["full_irrigation","🚿 Yes, regularly"]]}/><small className="farmer-helper">Not sure? You can skip this one.</small></section>
- <section className="farmer-question"><div className="farmer-question-head"><div className="farmer-question-icon"><Leaf size={24}/></div><div><small>4 OF 5</small><h2>{t('yourPriority')}</h2></div></div><ChoiceGrid value={p.goal} onChange={v=>update({goal:v as FarmProfile['goal']})} options={[["household","🏡 "+t('food')],["income","💰 "+t('income')],["soil","🌿 "+t('soilHealth')],["balanced","⚖️ "+t('balanced')]]}/></section>
- <section className="farmer-question"><div className="farmer-question-head"><div className="farmer-question-icon"><CloudRain size={24}/></div><div><small>5 OF 5</small><h2>{t('restLand')}</h2></div></div><ChoiceGrid value={p.fallowPreference} onChange={v=>update({fallowPreference:v as FarmProfile['fallowPreference']})} options={[["short_cover_crop","🌱 Short rest or cover"],["no_fallow","🚜 Need to keep farming"],["full_season","🍃 Yes, one whole season"]]}/><small className="farmer-helper">We'll use your answer when making your plan.</small></section>
- <details className="farmer-optional"><summary>Want to tell us more?</summary><div className="farmer-conditional"><Field label={t('soilType')}><select value={p.soil.type||''} onChange={e=>update({soil:{...p.soil,type:(e.target.value||null) as FarmProfile['soil']['type']}})}><option value="">{t('unknown')}</option><option value="sandy">Sandy</option><option value="loam">Loamy</option><option value="clay">Clay</option></select></Field><Field label="When should the plan start?"><select value={p.startSeasonId??''} onChange={e=>update({startSeasonId:e.target.value?Number(e.target.value):null})}>{saved.context.seasons.map(s=><option key={s.id} value={s.id}>{s.label} ({s.start_name}–{s.end_name})</option>)}</select></Field><Field label="How many years should we plan?"><select value={p.horizonYears} onChange={e=>update({horizonYears:Number(e.target.value)})}><option value={2}>2 years</option><option value={3}>3 years</option><option value={4}>4 years</option></select></Field></div></details>
- {localError&&<Status type="warn">{localError}</Status>}{error&&<Status type="error">{error}</Status>}
- <div className="farmer-form-footer"><Button kind="outline" onClick={onBack}>{t('back')}</Button><Button onClick={next}>{t('reviewPlan')} <ArrowRight size={19}/></Button></div><div className="farmer-save-note"><ShieldCheck size={16}/> {saveState} · <button type="button" onClick={()=>void onSaveNow()}>{t('saveDraft')}</button></div>
- </div>;
+import {Button,Field,Status} from '../components/UI';
+
+const HARVESTS: [string, string][] = [
+  ['this_season', 'This season'],
+  ['last_season', 'Last season'],
+  ['2_seasons_ago', 'Two seasons ago'],
+  ['over_a_year_ago', 'Over a year ago']
+];
+
+type Props = {
+  saved: SavedProfile;
+  profile: FarmProfile;
+  onChange: (p: FarmProfile) => void;
+  catalog: CatalogCrop[];
+  screen: number;
+  setScreen: (n: number) => void;
+  saveState: string;
+  onFinalize: () => Promise<void>;
+  onBack: () => void;
+  onSaveNow: () => Promise<void>;
+  error: string;
+};
+
+export function FarmPage({
+  saved,
+  profile,
+  onChange,
+  catalog,
+  screen,
+  setScreen,
+  saveState,
+  onFinalize,
+  onBack,
+  onSaveNow,
+  error
+}: Props) {
+  const t = useT();
+  const current = Math.max(0, Math.min(1, screen));
+  const update = (patch: Partial<FarmProfile>) => onChange({ ...profile, ...patch });
+  const crop = (id: string): CropRef => ({ crop: id, isOther: !catalog.some(c => c.id === id) });
+
+  const steps = [
+    { label: 'Your field', title: 'What is happening in this field?', copy: 'A recent or current crop affects what can be planted next.', icon: Sprout },
+    { label: 'Your plan', title: 'What matters this season?', copy: 'We use these choices to balance your crop plan.', icon: Target }
+  ];
+  const data = steps[current];
+  const Icon = data.icon;
+
+  const fieldReady =
+    !!profile.lastCropState &&
+    !!profile.currentState &&
+    !(profile.lastCropState === 'crop' && !profile.history[0]?.crop) &&
+    !(profile.currentState === 'growing' && !profile.currentCrop?.crop);
+
+  const prioritiesReady = !!profile.goal && !!profile.fallowPreference;
+
+  async function next() {
+    if (current === 0) {
+      if (fieldReady) {
+        setScreen(1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+    if (prioritiesReady) {
+      // Auto-populate season if missing
+      const patch: Partial<FarmProfile> = {};
+      if (profile.startSeasonId === null && saved?.context?.seasons?.length) {
+        patch.startSeasonId = saved.context.seasons[0].id;
+      }
+      if (!profile.horizonYears) {
+        patch.horizonYears = 3;
+      }
+      if (Object.keys(patch).length > 0) {
+        onChange({ ...profile, ...patch });
+      }
+      await onFinalize();
+    }
+  }
+
+  return (
+    <section className="plan-flow">
+      <header className="plan-flow-header">
+        <button onClick={() => (current === 0 ? onBack() : setScreen(0))} aria-label="Back">
+          <ArrowLeft size={20} />
+        </button>
+        <div>
+          <span>FARM DETAILS</span>
+          <strong>Step {current + 1} of 2</strong>
+        </div>
+        <button onClick={() => void onSaveNow()} className="plan-save">
+          {t('saveDraft') || 'Save'}
+        </button>
+      </header>
+
+      <div className="plan-progress" aria-label={`Step ${current + 1} of 2`}>
+        {steps.map((step, index) => (
+          <button
+            key={step.label}
+            type="button"
+            aria-label={`Go to ${step.label}`}
+            aria-current={index === current ? 'step' : undefined}
+            onClick={() => index <= current && setScreen(index)}
+            className={index < current ? 'done' : ''}
+          >
+            <i>{index < current ? <Check size={14} /> : index + 1}</i>
+            <span>{step.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="plan-question">
+        <div className="plan-question-art">
+          <Icon size={28} />
+          <span>{data.label.toUpperCase()}</span>
+        </div>
+        <span className="eco-overline">A PLAN THAT FITS YOUR FIELD</span>
+        <h1>{data.title}</h1>
+        <p>{data.copy}</p>
+
+        {current === 0 && (
+          <div className="plan-options">
+            <div className="question-group">
+              <h2>Was a crop grown here recently?</h2>
+              <Choice
+                selected={profile.lastCropState === 'crop'}
+                icon={<Leaf size={22} />}
+                title="Yes, a crop was here"
+                copy="Tell us the latest crop grown on this land."
+                onClick={() => update({ lastCropState: 'crop' })}
+              />
+              <Choice
+                selected={profile.lastCropState === 'none'}
+                icon={<Sun size={22} />}
+                title="No, this is a new or resting field"
+                copy="Start with a clean field history."
+                onClick={() => update({ lastCropState: 'none', history: [] })}
+              />
+              {profile.lastCropState === 'crop' && (
+                <div className="plan-detail grid-two">
+                  <Field label="Most recent crop">
+                    <select
+                      value={profile.history[0]?.crop || ''}
+                      onChange={e =>
+                        update({
+                          history: e.target.value
+                            ? [{ ...crop(e.target.value), harvested: profile.history[0]?.harvested || 'last_season' }]
+                            : []
+                        })
+                      }
+                    >
+                      <option value="">Choose a crop</option>
+                      {catalog.map(item => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="When was it harvested?">
+                    <select
+                      value={profile.history[0]?.harvested || 'last_season'}
+                      onChange={e =>
+                        update({
+                          history: profile.history[0] ? [{ ...profile.history[0], harvested: e.target.value }] : []
+                        })
+                      }
+                    >
+                      {HARVESTS.map(([val, label]) => (
+                        <option key={val} value={val}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              )}
+            </div>
+
+            <div className="question-group">
+              <h2>Is anything growing there now?</h2>
+              <Choice
+                selected={profile.currentState === 'growing'}
+                icon={<Sprout size={22} />}
+                title="Yes, a crop is growing"
+                copy="We will plan around it so you can harvest first."
+                onClick={() => update({ currentState: 'growing' })}
+              />
+              <Choice
+                selected={profile.currentState === 'empty'}
+                icon={<Sun size={22} />}
+                title="No, the field is ready"
+                copy="Nothing is growing right now."
+                onClick={() => update({ currentState: 'empty', currentCrop: null })}
+              />
+              {profile.currentState === 'growing' && (
+                <div className="plan-detail">
+                  <Field label="Crop growing now">
+                    <select
+                      value={profile.currentCrop?.crop || ''}
+                      onChange={e =>
+                        update({
+                          currentCrop: e.target.value
+                            ? {
+                                ...crop(e.target.value),
+                                expectedHarvestMonth: profile.currentCrop?.expectedHarvestMonth || new Date().getMonth() + 1
+                              }
+                            : null
+                        })
+                      }
+                    >
+                      <option value="">Choose a crop</option>
+                      {catalog.map(item => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {current === 1 && (
+          <div className="plan-options">
+            <div className="question-group">
+              <h2>What is most important this season?</h2>
+              <Choice
+                selected={profile.goal === 'income'}
+                icon={<Target size={22} />}
+                title="Earn more income"
+                copy="Prioritise high-value market crop options."
+                onClick={() => update({ goal: 'income' })}
+              />
+              <Choice
+                selected={profile.goal === 'household'}
+                icon={<Leaf size={22} />}
+                title="Feed my household"
+                copy="Prioritise nutritious food security for home."
+                onClick={() => update({ goal: 'household' })}
+              />
+              <Choice
+                selected={profile.goal === 'soil'}
+                icon={<Sprout size={22} />}
+                title="Build healthier soil"
+                copy="Prioritise soil nitrogen recovery and vitality."
+                onClick={() => update({ goal: 'soil' })}
+              />
+              <Choice
+                selected={profile.goal === 'balanced'}
+                icon={<Sun size={22} />}
+                title="Balance my priorities"
+                copy="Find a practical middle ground for income and soil."
+                onClick={() => update({ goal: 'balanced' })}
+              />
+            </div>
+
+            <div className="question-group">
+              <h2>Can the land rest between crops?</h2>
+              <Choice
+                selected={profile.fallowPreference === 'short_cover_crop'}
+                icon={<Sprout size={22} />}
+                title="Use a short cover crop"
+                copy="Keep the soil protected and fed between main seasons."
+                onClick={() => update({ fallowPreference: 'short_cover_crop' })}
+              />
+              <Choice
+                selected={profile.fallowPreference === 'full_season'}
+                icon={<Sun size={22} />}
+                title="Rest for a full season"
+                copy="Leave the land to recover fully before next planting."
+                onClick={() => update({ fallowPreference: 'full_season' })}
+              />
+              <Choice
+                selected={profile.fallowPreference === 'no_fallow'}
+                icon={<CloudRain size={22} />}
+                title="Keep farming"
+                copy="Plant continuously each available rainy season."
+                onClick={() => update({ fallowPreference: 'no_fallow' })}
+              />
+            </div>
+
+            <details className="farmer-optional">
+              <summary>Improve this plan (optional)</summary>
+              <div className="grid-two" style={{ marginTop: '12px' }}>
+                <Field label="Soil type">
+                  <select
+                    value={profile.soil.type || ''}
+                    onChange={e =>
+                      update({
+                        soil: {
+                          ...profile.soil,
+                          type: (e.target.value || null) as FarmProfile['soil']['type']
+                        }
+                      })
+                    }
+                  >
+                    <option value="">Not sure (standard loam)</option>
+                    <option value="sandy">Sandy</option>
+                    <option value="loam">Loamy</option>
+                    <option value="clay">Clay</option>
+                  </select>
+                </Field>
+                <Field label="Water access">
+                  <select
+                    value={profile.water || ''}
+                    onChange={e =>
+                      update({
+                        water: (e.target.value || null) as FarmProfile['water'],
+                        irrigationMonths: e.target.value === 'rain_only' ? [] : null
+                      })
+                    }
+                  >
+                    <option value="">Not sure</option>
+                    <option value="rain_only">Rain-fed only</option>
+                    <option value="some_irrigation">Some irrigation</option>
+                    <option value="full_irrigation">Regular irrigation</option>
+                  </select>
+                </Field>
+              </div>
+            </details>
+          </div>
+        )}
+      </div>
+
+      {error && <Status type="error">{error}</Status>}
+
+      <footer className="plan-flow-footer">
+        <button type="button" onClick={() => (current === 0 ? onBack() : setScreen(0))}>
+          <ArrowLeft size={18} /> {t('back') || 'Back'}
+        </button>
+        <Button disabled={current === 0 ? !fieldReady : !prioritiesReady} onClick={next}>
+          {current === 1 ? 'Create my plan' : 'Continue'} <ArrowRight size={18} />
+        </Button>
+      </footer>
+
+      <p className="plan-autosave">
+        <MapPin size={15} /> {saveState}. Your plan stays private to this device.
+      </p>
+    </section>
+  );
+}
+
+function Choice({
+  selected,
+  icon,
+  title,
+  copy,
+  onClick
+}: {
+  selected: boolean;
+  icon: ReactNode;
+  title: string;
+  copy: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`plan-choice ${selected ? 'selected' : ''}`}
+      aria-pressed={selected}
+      onClick={onClick}
+    >
+      <span>{icon}</span>
+      <div>
+        <strong>{title}</strong>
+        <small>{copy}</small>
+      </div>
+      {selected && (
+        <i>
+          <Check size={16} />
+        </i>
+      )}
+    </button>
+  );
 }

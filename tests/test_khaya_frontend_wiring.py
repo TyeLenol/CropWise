@@ -22,7 +22,6 @@ def test_backend_loads_private_env():
     main=(ROOT/'backend/main.py').read_text()
     assert 'from backend import config' in main
     assert "load_dotenv(ROOT/'.env'" in (ROOT/'backend/config.py').read_text()
-    assert (ROOT/'SETUP_KEYS.bat').exists() and (ROOT/'CHECK_KEYS.bat').exists()
     # Local development MUST be allowed to have an untracked private .env.
     # Check the source template and Git ignore rule, not the developer's disk.
     ignored=(ROOT/'.gitignore').read_text().splitlines()

@@ -1,23 +1,325 @@
 import {useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
-import {ArrowRight,CalendarDays,Download,RefreshCw,Printer,ShieldCheck,Leaf,ChevronDown,Check,AlertTriangle} from 'lucide-react';
+import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2} from 'lucide-react';
 import type {RotationReport,RotationOption,FarmProfile,CatalogCrop} from '../types';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
-const ICONS:Record<string,string>={maize:'🌽',cowpea:'🫘',groundnut:'🥜',cassava:'🥔',okra:'🌱',tomato:'🍅',cabbage:'🥬',rice:'🌾'};
-export function RotationPage({report,profile,loading,error,onBack,onGenerate,onUpdate,sessionId,catalog}:{report:RotationReport|null;profile:FarmProfile|null;loading:boolean;error:string;onBack:()=>void;onGenerate:()=>void;onUpdate:(r:RotationReport)=>void;sessionId:string;catalog:CatalogCrop[]}){
- const [chosen,setChosen]=useState(()=>localStorage.getItem('cropwise.chosen.strategy.'+sessionId)||''),[swapError,setSwapError]=useState(''),[busy,setBusy]=useState(false),[moreSeasons,setMoreSeasons]=useState(false),[moreFinance,setMoreFinance]=useState(false);
- const t=useT();
- const current=report?.options.find(o=>o.id===chosen)||report?.options[0];
- async function swap(option:RotationOption,index:number,action:string){if(!report)return;setSwapError('');setBusy(true);try{const actions=option.seasons.map(s=>s.action);actions[index]=action;const result=await post<{valid:boolean;errors:string[];option?:RotationOption}>('/api/rotation/swap',{sessionId,optionId:option.id,actions});if(!result.valid){setSwapError(result.errors.join(' '));return;}if(result.option)onUpdate({...report,options:report.options.map(o=>o.id===option.id?result.option!:o)});}catch(err){setSwapError((err as Error).message);}finally{setBusy(false);}}
- function choosePlan(id:string){setChosen(id);localStorage.setItem('cropwise.chosen.strategy.'+sessionId,id);}
- async function pdf(){if(!current)return;setBusy(true);setSwapError('');try{const response=await fetch('/api/rotation/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,optionId:current.id})});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||'Could not generate PDF');}const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CropWise_Rotation_Plan.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);}catch(e){setSwapError((e as Error).message);}finally{setBusy(false);}}
- return <><div className="page-title"><Eyebrow>STEP 05 · YOUR PLANTING PLAN</Eyebrow><h1>{t('planTitle')}</h1><p>{t('planHelp')}</p></div>
- {loading&&<Loading label="Putting your planting options together…"/>}{error&&<Status type="error" onRetry={onGenerate}>{error}</Status>}
- {report&&current&&!loading&&<><section className="home-card choices-featured"><div className="section-head-simple"><h2>🌾 {t('compareDecide')}</h2><span className="data-pill">{t('yourChoice')}</span></div><p>Have a look at the options below. Pick one that works for your farm.</p><div className="compare-options">{report.options.map(o=><button className={`compare-option ${o.id===current.id?'active':''}`} aria-pressed={o.id===current.id} key={o.id} onClick={()=>choosePlan(o.id)}><span className="option-heading"><span>{o.id===current.id?'✅':'🌱'}</span><strong>{o.name}</strong></span><small>{o.seasons.slice(0,4).map(x=>x.cropName).join(' → ')}{o.seasons.length>4?'…':''}</small><span className="option-metrics"><span>🌱 {o.soilHealth.families} crop families</span><span>{t('tapStrategy')}</span></span></button>)}</div>{report.options.length<3&&<Status type="warn">Only {report.options.length} distinct valid strategy{report.options.length===1?' was':' were'} found with your chosen crops and rotation restrictions. We won't invent alternatives. Try another crop family or a different planning horizon to see more.</Status>}<details className="farmer-optional"><summary>{t('planWarnings')}</summary><div className="compare-cautions"><strong>Things to think about</strong><p>Some choices may need more work, different seeds or a longer rest period. Check your own costs and selling prices before deciding.</p><p><b>Weather and disease:</b> Check the crop notes below. Changing crops may help with some pests, but you'll still need to watch your field.</p></div></details><p className="chosen-confirmation">{chosen===current.id?"✓ You've picked this option. It's saved on this device.":'Tap a plan to take a closer look.'}</p></section>{profile?.history?.length?<section className="home-card practice-baseline"><div className="section-head-simple"><h2>🧑🏾‍🌾 {t('history')}</h2><span className="data-pill">What you've grown before</span></div><p>Here's what you told us you've grown before. Compare it with the new options to see what suits you.</p><div className="practice-crops">{profile.history.map((h,i)=><span className="practice-chip" key={i}>{h.crop||'Unknown crop'} <small>{h.harvested||'Harvest timing unknown'}</small></span>)}</div><p className="fine-print">To compare money made before and after, you'll need your harvest amounts, costs and selling prices.</p></section>:<section className="home-card"><p>Want to compare with your usual crops? Add what you've planted before in your farm details.</p></section>}<details className="farmer-optional" onToggle={e=>setMoreFinance(e.currentTarget.open)}><summary>Market prices and money estimates (optional)</summary>{moreFinance&&<RotationFinance report={report} sessionId={sessionId}/>}</details>
-<div className="plan-overview"><div className="overview-icon"><Leaf size={33}/></div><div><span className="eyebrow">YOUR PLANTING CHOICE</span><h2>{current.name}</h2><p>{current.seasons.length} growing periods · {current.soilHealth.families} crop families · {current.soilHealth.fixerShare}% nitrogen-fixing crops</p></div><div className="plan-index"><strong>{current.soilHealth.index}<small>/100</small></strong><span>Plan score*</span></div></div>
- {report.warnings.length>0&&<Status type="warn">{report.warnings[0]}</Status>}
- <Panel><div className="section-header"><div className="section-icon"><CalendarDays/></div><div><h2>{t('timeline')}</h2><p>{t('timelineHelp')}</p></div></div><div className="rotation-timeline">{current.seasons.slice(0,moreSeasons?undefined:3).map((s,i)=><article className="timeline-row" key={`${current.id}-${i}`}><div className="timeline-marker"><div>{i+1}</div></div><div className="timeline-card"><div className="timeline-head"><span className="crop-art small">{s.action==='soil_rest'?'🌿':ICONS[s.action]||'🌾'}</span><div><span className="eyebrow">{s.season} · {s.year}</span><h3>{s.cropName}</h3><p>{s.monthRange} {s.cycleDays?`· ${s.cycleDays} days`:''}</p></div><span className="timeline-fit">{s.score===null?'Rest':`${s.score}/100`}</span></div><p className="reason">{s.why}</p><div className="timeline-tags"><span>📅 {s.plantingWindow||s.monthRange}</span>{s.harvestWindow&&<span>🌾 Harvest {s.harvestWindow}</span>}{s.soilHealthAddition&&<span>🌿 Added for soil recovery</span>}</div><details className="expand-details compact"><summary><span>Tips and crop swap</span><ChevronDown size={16}/></summary><p className="muted">{s.spacing&&`Spacing: ${s.spacing}. `}{s.pests?.length?`Watch for: ${s.pests.join(', ')}. `:''}{(s.riskNotes||[]).join(' ')}</p><label className="field-label" htmlFor={`swap-${i}`}>Change crop in this season</label><select id={`swap-${i}`} disabled={busy} value={s.action} onChange={e=>swap(current,i,e.target.value)}><option value={s.action}>{s.cropName}</option>{[...new Set([...(profile?.mustGrow||[]),...(current.addedCrops||[]),...(profile?.fallowPreference!=='no_fallow'?['soil_rest']:[])])].filter(x=>x!==s.action).map(id=><option key={id} value={id}>{id==='soil_rest'?'Soil rest':catalog.find(c=>c.id===id)?.name||id}</option>)}</select><small>Every change is checked on the server before it is saved.</small></details></div></article>)}</div>{current.seasons.length>3&&<Button kind="outline" onClick={()=>setMoreSeasons(v=>!v)}>{moreSeasons?t('firstSteps'):t('viewAllSteps',{count:current.seasons.length})}</Button>}{swapError&&<Status type="error">{swapError}</Status>}</Panel>
- <Panel><div className="section-header"><div className="section-icon"><ShieldCheck/></div><div><h2>Why this plan?</h2><p>Here's what we looked at when putting your plan together.</p></div></div><div className="metrics mini-metrics"><div className="mini-stat"><strong>{current.soilHealth.families}</strong><span>Crop families</span></div><div className="mini-stat"><strong>{current.soilHealth.fixerShare}%</strong><span>Nitrogen-fixing crops</span></div><div className="mini-stat"><strong>{current.soilHealth.restShare}%</strong><span>Land rest</span></div></div><p className="fine-print">*This score helps compare your options. It is not a soil test and doesn't tell you how much you'll harvest.</p><details className="expand-details"><summary><span>{t('compareOther')}</span><ChevronDown size={18}/></summary><div className="strategy-grid">{report.options.map(o=><button className={`strategy-card ${o.id===current.id?'active':''}`} key={o.id} onClick={()=>choosePlan(o.id)}><span>{o.id===current.id?<Check size={18}/>:<Leaf size={18}/>}</span><strong>{o.name}</strong><small>{o.seasons.length} seasons · {o.soilHealth.families} families · {o.soilHealth.restShare}% resting</small></button>)}</div></details><details className="expand-details"><summary><span>All warnings and assumptions</span><ChevronDown size={18}/></summary>{report.warnings.map((w,i)=><Status key={i} type="warn">{w}</Status>)}<p className="source-note">NASA POWER {report.climatePeriod} · {report.climateSource}. The backend constraint solver generates the plan, never the browser.</p></details></Panel>
- <div className="form-actions"><Button kind="outline" onClick={onBack}>← Farm profile</Button><Button kind="secondary" onClick={onGenerate} disabled={busy}><RefreshCw size={17}/> {t('recalculate')}</Button><Button kind="secondary" onClick={()=>window.print()}><Printer size={17}/> {t('print')}</Button><Button onClick={pdf} disabled={busy}><Download size={17}/> {t('downloadPdf')}</Button></div></>}</>}
+
+const ICONS: Record<string, string> = {
+  maize: '🌽',
+  cowpea: '🫘',
+  groundnut: '🥜',
+  cassava: '🥔',
+  okra: '🌱',
+  tomato: '🍅',
+  cabbage: '🥬',
+  rice: '🌾'
+};
+
+function formatWhy(s: { why: string; action: string; nitrogenRole?: string | null; cropName: string }): string {
+  if (s.action === 'soil_rest') {
+    return 'Gives the land time to rest, hold moisture, and recover naturally.';
+  }
+  // If backend already generated a clean short explanation, use it
+  if (s.why && !s.why.includes('NASA-informed') && !s.why.includes('Poaceae;') && !s.why.includes('Family gaps')) {
+    return s.why;
+  }
+  if (s.nitrogenRole === 'fixer' || ['cowpea', 'groundnut', 'soybean'].includes(s.action)) {
+    return `${s.cropName} fixes nitrogen and restores natural fertility to your soil.`;
+  }
+  if (['maize', 'rice', 'sorghum', 'millet'].includes(s.action)) {
+    return `${s.cropName} thrives in this rainy period to produce staple food and grain.`;
+  }
+  if (['cassava', 'yam', 'sweet_potato'].includes(s.action)) {
+    return `${s.cropName} is a dependable root crop that stores well and feeds the household.`;
+  }
+  if (['tomato', 'okra', 'pepper', 'cabbage'].includes(s.action)) {
+    return `${s.cropName} offers strong market return during this growing period.`;
+  }
+  return `${s.cropName} grows well in this seasonal rainfall and protects soil balance.`;
+}
+
+export function RotationPage({
+  report,
+  profile,
+  loading,
+  error,
+  onBack,
+  onGenerate,
+  onUpdate,
+  sessionId,
+  catalog,
+  onSavePlanAndGoHome,
+  isSavedPlan = false
+}: {
+  report: RotationReport | null;
+  profile: FarmProfile | null;
+  loading: boolean;
+  error: string;
+  onBack: () => void;
+  onGenerate: () => void;
+  onUpdate: (r: RotationReport) => void;
+  sessionId: string;
+  catalog: CatalogCrop[];
+  onSavePlanAndGoHome?: () => void;
+  isSavedPlan?: boolean;
+}) {
+  const [chosen, setChosen] = useState(() => localStorage.getItem('cropwise.chosen.strategy.' + sessionId) || '');
+  const [swapError, setSwapError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [moreSeasons, setMoreSeasons] = useState(false);
+  const [moreFinance, setMoreFinance] = useState(false);
+  const t = useT();
+
+  const current = report?.options.find(o => o.id === chosen) || report?.options[0];
+
+  async function swap(option: RotationOption, index: number, action: string) {
+    if (!report) return;
+    setSwapError('');
+    setBusy(true);
+    try {
+      const actions = option.seasons.map(s => s.action);
+      actions[index] = action;
+      const result = await post<{ valid: boolean; errors: string[]; option?: RotationOption }>('/api/rotation/swap', {
+        sessionId,
+        optionId: option.id,
+        actions
+      });
+      if (!result.valid) {
+        setSwapError(result.errors.join(' '));
+        return;
+      }
+      if (result.option) {
+        onUpdate({
+          ...report,
+          options: report.options.map(o => (o.id === option.id ? result.option! : o))
+        });
+      }
+    } catch (err) {
+      setSwapError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function choosePlan(id: string) {
+    setChosen(id);
+    localStorage.setItem('cropwise.chosen.strategy.' + sessionId, id);
+  }
+
+  function savePlanAndGoHome() {
+    if (current) choosePlan(current.id);
+    if (onSavePlanAndGoHome) onSavePlanAndGoHome();
+  }
+
+  async function pdf() {
+    if (!current) return;
+    setBusy(true);
+    setSwapError('');
+    try {
+      const response = await fetch('/api/rotation/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, optionId: current.id })
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || 'Could not generate PDF');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Agronex_Crop_Rotation_Plan.pdf';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) {
+      setSwapError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="page-title">
+        <Eyebrow>{isSavedPlan ? 'YOUR FARM PLAN' : 'STEP 05 · YOUR PLANTING PLAN'}</Eyebrow>
+        <h1>{isSavedPlan ? 'Your Crop Planting Plan' : t('planTitle')}</h1>
+        <p>
+          {isSavedPlan
+            ? 'Here is your seasonal planting sequence, tailored to your field and rainfall patterns.'
+            : t('planHelp')}
+        </p>
+      </div>
+
+      {loading && <Loading label="Putting your planting options together…" />}
+      {error && <Status type="error" onRetry={onGenerate}>{error}</Status>}
+
+      {report && current && !loading && (
+        <>
+          {/* Strategy selector only shown during initial setup when user is comparing */}
+          {!isSavedPlan && (
+            <section className="home-card choices-featured">
+              <div className="section-head-simple">
+                <h2>{t('compareDecide')}</h2>
+                <span className="data-pill">{t('yourChoice')}</span>
+              </div>
+              <p>Pick the rotation strategy that fits your field goals best.</p>
+              <div className="compare-options">
+                {report.options.map(o => (
+                  <button
+                    className={`compare-option ${o.id === current.id ? 'active' : ''}`}
+                    aria-pressed={o.id === current.id}
+                    key={o.id}
+                    onClick={() => choosePlan(o.id)}
+                  >
+                    <span className="option-heading">
+                      <span>{o.id === current.id ? <CheckCircle2 size={17} /> : <Leaf size={17} />}</span>
+                      <strong>{o.name}</strong>
+                    </span>
+                    <small>
+                      {o.seasons.slice(0, 4).map(x => x.cropName).join(' → ')}
+                      {o.seasons.length > 4 ? '…' : ''}
+                    </small>
+                    <span className="option-metrics">
+                      <span>{o.seasons.length} seasons</span>
+                      <span>{t('tapStrategy')}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Plan Header Info */}
+          <div className="plan-overview">
+            <div className="overview-icon">
+              <Leaf size={30} />
+            </div>
+            <div>
+              <span className="eyebrow">PLANTING SCHEDULE</span>
+              <h2>{current.name}</h2>
+              <p>
+                {current.seasons.length} growing seasons · {current.soilHealth.families} crop families
+              </p>
+            </div>
+          </div>
+
+          {/* Centered Download PDF button in place of prototype assumption text */}
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 20px' }}>
+            <Button onClick={pdf} disabled={busy}>
+              <Download size={18} /> Download as PDF
+            </Button>
+          </div>
+
+          {/* Timeline Details */}
+          <Panel>
+            <div className="section-header">
+              <div className="section-icon">
+                <CalendarDays size={24} />
+              </div>
+              <div>
+                <h2>{t('timeline')}</h2>
+                <p>{t('timelineHelp')}</p>
+              </div>
+            </div>
+
+            <div className="rotation-timeline">
+              {current.seasons.slice(0, moreSeasons ? undefined : 3).map((s, i) => (
+                <article className="timeline-row" key={`${current.id}-${i}`}>
+                  <div className="timeline-marker">
+                    <div>{i + 1}</div>
+                  </div>
+                  <div className="timeline-card">
+                    <div className="timeline-head">
+                      <span className="crop-art small">{s.action === 'soil_rest' ? '🌿' : ICONS[s.action] || '🌾'}</span>
+                      <div>
+                        <span className="eyebrow">
+                          {s.season} · {s.year}
+                        </span>
+                        <h3>{s.cropName}</h3>
+                        <p>
+                          {s.monthRange} {s.cycleDays ? `· ${s.cycleDays} days` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="reason">{formatWhy(s)}</p>
+                    <div className="timeline-tags">
+                      <span>Plant {s.plantingWindow || s.monthRange}</span>
+                      {s.harvestWindow && <span>Harvest {s.harvestWindow}</span>}
+                      {s.soilHealthAddition && <span>Added for soil recovery</span>}
+                    </div>
+                    <details className="expand-details compact">
+                      <summary>
+                        <span>Tips and crop swap</span>
+                        <ChevronDown size={16} />
+                      </summary>
+                      <p className="muted">
+                        {s.spacing && `Spacing: ${s.spacing}. `}
+                        {s.pests?.length ? `Watch for: ${s.pests.join(', ')}. ` : ''}
+                        {(s.riskNotes || []).join(' ')}
+                      </p>
+                      <label className="field-label" htmlFor={`swap-${i}`}>
+                        Change crop in this season
+                      </label>
+                      <select
+                        id={`swap-${i}`}
+                        disabled={busy}
+                        value={s.action}
+                        onChange={e => swap(current, i, e.target.value)}
+                      >
+                        <option value={s.action}>{s.cropName}</option>
+                        {[
+                          ...new Set([
+                            ...(profile?.mustGrow || []),
+                            ...(current.addedCrops || []),
+                            ...(profile?.fallowPreference !== 'no_fallow' ? ['soil_rest'] : [])
+                          ])
+                        ]
+                          .filter(x => x !== s.action)
+                          .map(id => (
+                            <option key={id} value={id}>
+                              {id === 'soil_rest' ? 'Soil rest' : catalog.find(c => c.id === id)?.name || id}
+                            </option>
+                          ))}
+                      </select>
+                      <small>Every change is checked against agronomic rotation rules.</small>
+                    </details>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {current.seasons.length > 3 && (
+              <Button kind="outline" onClick={() => setMoreSeasons(v => !v)}>
+                {moreSeasons ? t('firstSteps') : t('viewAllSteps', { count: current.seasons.length })}
+              </Button>
+            )}
+            {swapError && <Status type="error">{swapError}</Status>}
+          </Panel>
+
+          <details className="farmer-optional" onToggle={e => setMoreFinance(e.currentTarget.open)}>
+            <summary>Market prices and money estimates (optional)</summary>
+            {moreFinance && <RotationFinance report={report} sessionId={sessionId} />}
+          </details>
+
+          {/* Setup CTA only shown during initial setup */}
+          {!isSavedPlan && (
+            <div className="plan-save-cta" style={{ marginTop: '20px' }}>
+              <Button onClick={savePlanAndGoHome} disabled={busy}>
+                <CheckCircle2 size={18} /> Choose this plan
+              </Button>
+            </div>
+          )}
+
+          <div className="form-actions" style={{ marginTop: '16px' }}>
+            <Button kind="outline" onClick={onBack}>
+              ← Back
+            </Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

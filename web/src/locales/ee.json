@@ -2,6 +2,7 @@
   "home": "Aƒeme",
   "farms": "Nye agblewo",
   "plans": "Nye ɖoɖo",
+  "settings": "Đoɖowo",
   "alerts": "Yame ƒe nɔnɔme",
   "help": "Kpekpeɖeŋu",
   "welcome": "Woezɔ",
@@ -108,7 +109,7 @@
   "needsLonger": "Ehiã kpɔkpɔ gã aɖe",
   "notYield": "Menye nukuƒe ŋusẽ ŋutinya o",
   "continue": "Yi ŋgɔ",
-  "profileTitle": "Gblɔ nu tso wò agble ŋu.",
+  "profileTitle": "Agble ŋuti nyawo",
   "profileHelp": "Nyawo ɖevi ko míehiã.",
   "quickChoices": "TIATIA VI AƉEWO",
   "lastGrown": "Nu kae nèɖe le afisia tsã?",
@@ -166,5 +167,14 @@
   "viewAdvice": "Kpɔ aɖaŋuɖoɖo",
   "forecastRain": "Tsi si woatsɔ va: {{amount}} mm",
   "tomorrowRain": "Tsi le ŋkeke {{days}} me: {{amount}} mm",
-  "availableFarms": "Agble {{count}} siwo wodzra ɖo"
+  "availableFarms": "Agble {{count}} siwo wodzra ɖo",
+  "goodMorning": "Ŋdi na mi,",
+  "farmCondition": "Agble ƒe nɔnɔme",
+  "recentRain": "Tsi si dza nyitsɔ",
+  "marketPrices": "Asi me home",
+  "belowUsual": "Le ete wu alesi wòva nɔna",
+  "regionalEstimate": "Nutome buame",
+  "priceUnavailable": "Asi me home mele afi sia o",
+  "nextSevenDays": "Ŋkeke 7 siwo gbɔna",
+  "market": "Asi"
 }

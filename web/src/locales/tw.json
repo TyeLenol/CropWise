@@ -2,6 +2,7 @@
   "home": "Fie",
   "farms": "Me mfuo",
   "plans": "Me nhyehyɛe",
+  "settings": "Nnwuma",
   "alerts": "Wiem tebea",
   "help": "Mmoa",
   "welcome": "Akwaaba",
@@ -110,7 +111,7 @@
   "needsLonger": "Ɛhwehwɛ bere tenten",
   "notYield": "Ɛnyɛ otwa nkɔmhyɛ",
   "continue": "Kɔ so",
-  "profileTitle": "Ka w’afuo ho asɛm kyerɛ yɛn.",
+  "profileTitle": "Afuw nkyerɛkyerɛmu",
   "profileHelp": "Nsɛm kakraa bi na ɛhia.",
   "quickChoices": "PƐƐPƐƐPƐ A WOPAW",
   "lastGrown": "Dɛn na woduaa wɔ ha kan?",
@@ -168,5 +169,14 @@
   "viewAdvice": "Hwɛ afotu",
   "forecastRain": "Osutɔ a wɔhwɛ kwan: {{amount}} mm",
   "tomorrowRain": "Nnansa {{days}} a ɛreba mu osutɔ: {{amount}} mm",
-  "availableFarms": "Mfuo {{count}} a wɔasie"
+  "availableFarms": "Mfuo {{count}} a wɔasie",
+  "goodMorning": "Mema wo akye,",
+  "farmCondition": "Afuo tebea",
+  "recentRain": "Nnansa yi osutɔ",
+  "marketPrices": "Gua so boɔ",
+  "belowUsual": "Ɛba fam sen sɛnea ɛtaa ba",
+  "regionalEstimate": "Mpɔtam akontaabu",
+  "priceUnavailable": "Boɔ ho nsɛm nni hɔ",
+  "nextSevenDays": "Nna 7 a ɛreba",
+  "market": "Gua"
 }

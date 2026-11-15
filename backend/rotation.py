@@ -336,6 +336,19 @@ def _item(action, slot, by_season, profile, additions, climate_report):
         expected = start + timedelta(days=c['cycle_days'] - 1)
     else:
         expected = date(sow_year + (harvest_month < start_month), harvest_month, 1)
+    if action in additions:
+        short_why = f"Added for soil recovery — {c['name']} replenishes nitrogen after previous crops."
+    elif c['nitrogen_role'] == 'fixer':
+        short_why = f"Restores soil fertility and fixes natural nitrogen for future planting."
+    elif c['family'] in ('Poaceae', 'Gramineae'):
+        short_why = f"Thrives in this rainy period and yields staple grain."
+    elif c['family'] == 'Solanaceae':
+        short_why = f"High-value cash crop suited for warm seasonal temperatures."
+    elif c['family'] in ('Euphorbiaceae', 'Convolvulaceae', 'Dioscoreaceae'):
+        short_why = f"Hardy root crop that provides dependable harvest and stores well."
+    else:
+        short_why = f"Well-suited to this rainy season and balances your crop rotation."
+
     result.update({'action': action, 'crop': action, 'cropName': c['name'], 'family': c['family'],
                    'nitrogenRole': c['nitrogen_role'], 'rootDepth': c['root_depth'],
                    'score': score['score'], 'soilHealthAddition': action in additions,
@@ -343,9 +356,7 @@ def _item(action, slot, by_season, profile, additions, climate_report):
                    'harvestWindow': calendar.month_name[expected.month] + ' ' + str(expected.year) + ' (indicative)',
                    'cycleDays': c['cycle_days'], 'pests': c['common_pests_diseases'],
                    'spacing': 'Check local variety and extension advice',
-                   'why': ('Added to diversify nitrogen-fixing crops for soil health. ' if action in additions else '') +
-                          f"{c['name']} is in {c['family']}; {c['nitrogen_role']} with {c['root_depth']} roots. " +
-                          f"NASA-informed preliminary seasonal match: {score['score']}/100. Family gaps, nutrient roles and plot history were checked.",
+                   'why': short_why,
                    'riskNotes': tailored_risks})
     return result
 

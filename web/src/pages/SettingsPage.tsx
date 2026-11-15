@@ -1,0 +1,186 @@
+import {useState} from 'react';
+import {ArrowLeft,Languages,MapPin,RotateCcw,ShieldCheck,CheckCircle2,Globe} from 'lucide-react';
+import {Button,Status} from '../components/UI';
+import type {LanguageChoice} from '../components/LanguageGate';
+
+export function SettingsPage({
+  onBack,
+  language: parentLanguage,
+  onChangeLanguage,
+  largeText: parentLargeText,
+  onToggleLargeText,
+  contrast: parentContrast,
+  onToggleContrast,
+  reduceMotion: parentReduceMotion,
+  onToggleReduceMotion,
+  location: _location,
+  onResetSession
+}: {
+  onBack: () => void;
+  language?: LanguageChoice | null;
+  onChangeLanguage?: (v: LanguageChoice) => void;
+  largeText?: boolean;
+  onToggleLargeText?: () => void;
+  contrast?: boolean;
+  onToggleContrast?: () => void;
+  reduceMotion?: boolean;
+  onToggleReduceMotion?: () => void;
+  location?: unknown;
+  onResetSession?: () => void;
+}) {
+  const [internalLargeText, setInternalLargeText] = useState(() => localStorage.getItem('cropwise.large-text') === 'true');
+  const [internalContrast, setInternalContrast] = useState(() => localStorage.getItem('cropwise.high-contrast') === 'true');
+  const [internalReduceMotion, setInternalReduceMotion] = useState(() => localStorage.getItem('cropwise.reduce-motion') === 'true');
+  const [internalLanguage, setInternalLanguage] = useState<LanguageChoice>(
+    () => (localStorage.getItem('cropwise.language') as LanguageChoice) || 'en'
+  );
+  const [resetDone, setResetDone] = useState(false);
+
+  const largeText = parentLargeText !== undefined ? parentLargeText : internalLargeText;
+  const contrast = parentContrast !== undefined ? parentContrast : internalContrast;
+  const reduceMotion = parentReduceMotion !== undefined ? parentReduceMotion : internalReduceMotion;
+  const language = parentLanguage || internalLanguage;
+
+  const toggleLargeText = () => {
+    if (onToggleLargeText) {
+      onToggleLargeText();
+    } else {
+      setInternalLargeText(v => {
+        localStorage.setItem('cropwise.large-text', String(!v));
+        return !v;
+      });
+    }
+  };
+
+  const toggleContrast = () => {
+    if (onToggleContrast) {
+      onToggleContrast();
+    } else {
+      setInternalContrast(v => {
+        localStorage.setItem('cropwise.high-contrast', String(!v));
+        return !v;
+      });
+    }
+  };
+
+  const toggleReduceMotion = () => {
+    if (onToggleReduceMotion) {
+      onToggleReduceMotion();
+    } else {
+      setInternalReduceMotion(v => {
+        localStorage.setItem('cropwise.reduce-motion', String(!v));
+        return !v;
+      });
+    }
+  };
+
+  const handleLanguage = (lang: LanguageChoice) => {
+    if (onChangeLanguage) {
+      onChangeLanguage(lang);
+    } else {
+      setInternalLanguage(lang);
+      localStorage.setItem('cropwise.language', lang);
+    }
+  };
+
+  const handleReset = () => {
+    if (onResetSession) {
+      onResetSession();
+    } else if (window.confirm('Reset all saved farm profiles, crop plans and cached data on this device?')) {
+      localStorage.clear();
+      setResetDone(true);
+      setTimeout(() => (window.location.href = '/'), 1200);
+    }
+  };
+
+  return (
+    <div className="settings-page-container space-y-4" style={{ maxWidth: '42rem', margin: '0 auto' }}>
+      <div className="page-header flex items-center justify-between">
+        <Button kind="outline" onClick={onBack}>
+          <ArrowLeft size={18} /> Back
+        </Button>
+        <span className="eyebrow">PREFERENCES</span>
+      </div>
+
+      <div className="page-title">
+        <h1>Settings</h1>
+        <p>Manage language, reading comfort, and local farm storage.</p>
+      </div>
+
+      {resetDone && <Status type="success">Local farm data reset. Refreshing app…</Status>}
+
+      {/* Language Section */}
+      <section className="home-card">
+        <div className="section-head-simple">
+          <div className="flex items-center gap-2">
+            <Languages size={20} className="text-leaf" />
+            <h2>Language & Voice</h2>
+          </div>
+        </div>
+        <p className="text-sm text-ink-soft mb-3">Choose the language for guidance and spoken notes.</p>
+        <div className="header-language" style={{ minHeight: 46 }}>
+          <Globe size={18} />
+          <select
+            value={language || 'en'}
+            onChange={e => handleLanguage(e.target.value as LanguageChoice)}
+            style={{ width: '100%', fontSize: '0.95rem' }}
+          >
+            <option value="en">English (Default)</option>
+            <option value="tw">Twi (Asante & Akuapem)</option>
+            <option value="ee">Eʋegbe (Ewe)</option>
+          </select>
+        </div>
+      </section>
+
+      {/* Reading & Display */}
+      <section className="home-card">
+        <div className="section-head-simple">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={20} className="text-leaf" />
+            <h2>Field Reading Comfort</h2>
+          </div>
+        </div>
+        <p className="text-sm text-ink-soft mb-3">Adjust display for direct sunlight and contrast.</p>
+        <div className="settings-toggles">
+          <button type="button" className="settings-toggle" aria-pressed={contrast} onClick={toggleContrast}>
+            <span>
+              <strong>High contrast</strong>
+              <small>Sharpen text edges and outlines in bright sunlight</small>
+            </span>
+            <b>{contrast ? 'ON' : 'OFF'}</b>
+          </button>
+          <button type="button" className="settings-toggle" aria-pressed={largeText} onClick={toggleLargeText}>
+            <span>
+              <strong>Larger text</strong>
+              <small>Enlarge body labels and buttons</small>
+            </span>
+            <b>{largeText ? 'ON' : 'OFF'}</b>
+          </button>
+          <button type="button" className="settings-toggle" aria-pressed={reduceMotion} onClick={toggleReduceMotion}>
+            <span>
+              <strong>Reduce motion</strong>
+              <small>Minimize animations and screen transitions</small>
+            </span>
+            <b>{reduceMotion ? 'ON' : 'OFF'}</b>
+          </button>
+        </div>
+      </section>
+
+      {/* Farm Data & Privacy */}
+      <section className="home-card">
+        <div className="section-head-simple">
+          <div className="flex items-center gap-2">
+            <MapPin size={20} className="text-leaf" />
+            <h2>Data & Privacy</h2>
+          </div>
+        </div>
+        <p className="text-sm text-ink-soft mb-3">
+          Your farm plans and boundary pins are stored entirely on this device.
+        </p>
+        <button type="button" className="settings-reset" onClick={handleReset}>
+          <RotateCcw size={17} /> Reset all local farm data
+        </button>
+      </section>
+    </div>
+  );
+}

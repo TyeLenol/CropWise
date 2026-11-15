@@ -32,3 +32,4 @@ market_prices_*.csv
 web/.env*
 /data/*.csv
 /data/*.parquet
+.vscode/settings.json
