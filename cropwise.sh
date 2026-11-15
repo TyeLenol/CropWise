@@ -29,7 +29,17 @@ case "${1:-help}" in
     ;;
   backend)
     [[ -x .venv/bin/python ]] || { echo 'Run ./cropwise.sh setup first.' >&2; exit 1; }
-    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${CROPWISE_HOST:-127.0.0.1}" --port "${CROPWISE_PORT:-8000}"
+    port="${CROPWISE_PORT:-8000}"
+    # A second backend often remains running after a development session.
+    # Do not kill unknown processes or silently move port 8000; Vite proxies to it.
+    if command -v ss >/dev/null 2>&1 && ss -ltn "( sport = :$port )" 2>/dev/null | grep -Eq "LISTEN"; then
+      echo "Cannot start CropWise: port $port is already in use." >&2
+      echo "Open http://127.0.0.1:$port/api/health to see if CropWise is already running." >&2
+      echo "Inspect the listener: ss -ltnp '( sport = :$port )'  (or: sudo lsof -iTCP:$port -sTCP:LISTEN)" >&2
+      echo "Stop the previous server with Ctrl+C, or terminate only the process you recognize." >&2
+      exit 1
+    fi
+    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${CROPWISE_HOST:-127.0.0.1}" --port "$port"
     ;;
   frontend)
     command -v npm >/dev/null || { echo 'Install Node.js/npm first.' >&2; exit 1; }
