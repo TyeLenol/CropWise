@@ -181,7 +181,7 @@ def validate(profile, context, final=False):
     else:
         p['currentCrop'] = None
 
-    season_ids = {s['id'] for s in context['seasons']}
+    season_ids = {s['id'] if isinstance(s, dict) and 'id' in s else s for s in context.get('seasons', [])}
     selected_season = p.get('startSeasonId')
     if selected_season is not None and (type(selected_season) is not int or selected_season not in season_ids):
         raise FarmProfileError('Start season must be one of the detected seasons from NASA climate data.')
@@ -319,7 +319,7 @@ def rehydrate(session_id, context, profile=None, completed=False):
     if profile:
         try:
             parsed_profile = validate(profile, context, final=bool(completed))
-        except FarmProfileError:
+        except Exception:
             try:
                 parsed_profile = validate(profile, context, final=False)
             except Exception:

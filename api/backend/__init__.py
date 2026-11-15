@@ -1,1 +1,0 @@
-"""Agronex backend package."""
