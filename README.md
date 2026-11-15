@@ -11,7 +11,7 @@ This ZIP is a **complete continuation of the previous CropWise React + FastAPI d
 | Five-stage workflow: location, climate, crops, profile, rotation | Kept; automated tests pass | NASA POWER + existing algorithms; crop thresholds still preliminary |
 | Daily-use dashboard, 7-day weather | Implemented; live service test remains | Open-Meteo model forecast (not NASA observations) |
 | Farm boundaries from draggable pins | Implemented | Leaflet + satellite basemap; area approximate; no legal survey |
-| Language-first selection, large text, high contrast, English speech | Implemented | Twi/Ga/Ewe choices display English until native translations and voices are validated |
+| Language-first selection, large text, high contrast, English speech | Implemented | English, Asante Twi and Ewe are offered; untranslated critical advice remains in English |
 | NASA SMAP regional topsoil moisture | **Code connected; requires Earth Engine authentication** | Real 9-km SMAP observations, quality flag checked, no fake fallback |
 | NASA GPM previous-day regional rainfall | **Code connected; requires same Earth Engine access** | IMERG V07; checks sample coverage and observation date |
 | Modelled regional surface soil moisture | Implemented; live service test remains | Open-Meteo top 0–1 cm model **not SMAP and not a field sensor** |
@@ -21,7 +21,7 @@ This ZIP is a **complete continuation of the previous CropWise React + FastAPI d
 | Past crop history alongside multiple rotation options | Implemented | Baseline is farmer-entered history, not invented historical yield |
 | Cocoa / long-cycle caveat | UI safeguard added | Raw Stage 3 scores remain experimental; long-cycle crops explicitly **not comparable** to single rainy-season crops |
 
-**Not yet claimable as fully working end to end:** native-validated Twi/Ga/Ewe translations and audio, automatic push notifications, real pathogen detection, verified Ghana crop yield ranges, trustworthy predicted future crop prices, crop-specific water-stress diagnosis, full perennial modelling, a cloud-hosted multi-account service, and a genuine live NASA/MoFA test in this development environment.
+**Not yet claimable as fully working end to end:** native-validated Twi/Ewe translations and audio, automatic push notifications, real pathogen detection, verified Ghana crop yield ranges, trustworthy predicted future crop prices, crop-specific water-stress diagnosis, full perennial modelling, a cloud-hosted multi-account service, and a genuine live NASA/MoFA test in this development environment.
 
 ## Run on Windows (simplest)
 
@@ -116,13 +116,13 @@ The `.gitignore` excludes virtual environments, databases, downloaded private da
 **Priority before presenting to farmers:** Run `npm run build` on Windows, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.
 
 
-## Offline-first Twi, Ga and Ewe interface translations (demo)
+## Offline-first Twi and Ewe interface translations (demo)
 
 The farmer-facing React screens use **bundled local JSON messages** and a lightweight React context in `web/src/i18n.tsx`. This change makes navigation/buttons, the quick farm form, crop and planting-plan headings, and data labels update instantly after language selection. The `rainAmount`, `matchingCrops`, `selectedCrops`, and other templates insert *actual numeric values* without any translation API or paid billing. **No climate/rainfall/crop values change when language changes.**
 
-The English catalogue has 184 reusable message keys. Asante Twi and Ewe have extensive **draft** candidates (not reviewed). Ga has a small set of lexical/bilingual drafts from community-dictionary research; the other keys automatically fall back to English. The app does **not** claim 80% linguistic accuracy, complete Ga translation, or native-speaker verification. Important agricultural advice, rotation cautions and provider error messages remain in their original English until reviewed. Khaya TTS works separately and requires its own key/connectivity.
+The English catalogue has 184 reusable message keys. Asante Twi and Ewe have extensive **draft** candidates (not reviewed). Ga has a small set of lexical/bilingual drafts from community-dictionary research; the other keys automatically fall back to English. The app does **not** claim 80% linguistic accuracy, complete translation, or native-speaker verification. Important agricultural advice, rotation cautions and provider error messages remain in their original English until reviewed. Khaya TTS works separately and requires its own key/connectivity.
 
-To review the phrases, open `web/src/locales/*.json`; keep placeholders (`{{amount}}`, `{{count}}`) unchanged. See `web/src/locales/README.md` and run `python tools/translation_audit.py`. A future native-speaker Ga review is particularly important. Sources for initial glossary research include [Twi agricultural words](https://www.learnentry.com/english-twi/vocabulary/agriculture-in-twi/), [SpeakGa community dictionary](https://speakga.org/ga-words), and [Ewe phrases](https://www.omniglot.com/language/phrases/ewe.php). These support only some terms, not every drafted sentence.
+To review the phrases, open `web/src/locales/*.json`; keep placeholders (`{{amount}}`, `{{count}}`) unchanged. See `web/src/locales/README.md` and run `python tools/translation_audit.py`. Ga is intentionally hidden from the language picker. Sources for initial glossary research include [Twi agricultural words](https://www.learnentry.com/english-twi/vocabulary/agriculture-in-twi/), [SpeakGa community dictionary](https://speakga.org/ga-words), and [Ewe phrases](https://www.omniglot.com/language/phrases/ewe.php). These support only some terms, not every drafted sentence.
 
 ```bash
 git pull origin main
@@ -132,4 +132,6 @@ python tools/translation_audit.py
 ./cropwise.sh backend
 ```
 
-Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ga / Ewe and inspect Home, My Farms, Location, Crop selection, five-question Farm Profile, and Rotation Plan. The local phrase packs work without network connectivity after the app has loaded, but NASA/weather requests and Khaya speech still need internet; the complete npm build must be verified on your machine.
+Open `http://127.0.0.1:8000`, switch between English / Asante Twi / Ewe and inspect Home, My Farms, Location, Crop selection, five-question Farm Profile, and Rotation Plan. The local phrase packs work without network connectivity after the app has loaded, but NASA/weather requests and Khaya speech still need internet; the complete npm build must be verified on your machine.
+
+**Language availability:** Only English, Asante Twi and Ewe appear in the app. Ga was removed from the interface because its phrase pack was too incomplete for the demonstration. Earlier saved `ga` preferences are reset to the language-selection screen.
