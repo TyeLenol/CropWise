@@ -7,7 +7,6 @@ venv/
 *.sqlite3-shm
 *.sqlite3-wal
 web/node_modules/
-web/dist/
 web/.vite/
 *.log
 # Earth Engine secrets and downloaded user datasets

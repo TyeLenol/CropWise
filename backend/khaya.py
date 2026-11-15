@@ -24,8 +24,8 @@ LANGUAGES={'en':'eng','tw':'twi','ga':'gaa','ee':'ewe','atw':'atw'}
 SPEAKERS={'female','male_low','male_high'}
 CACHE_TTL=30*24*3600
 ROOT=Path(__file__).resolve().parents[1]
-SPEECH_CACHE=ROOT/'data'/'speech_cache'
-COUNTER_DB=ROOT/'data'/'khaya_quota.sqlite3'
+SPEECH_CACHE=config.get_data_dir()/'speech_cache'
+COUNTER_DB=config.get_data_dir()/'khaya_quota.sqlite3'
 _quota_lock=asyncio.Lock()
 
 class KhayaUnavailable(Exception):

@@ -10,9 +10,9 @@ import json
 import sqlite3
 import uuid
 
-from backend import services, farm_profile
+from backend import services, farm_profile, config
 
-FARM_DB = Path(__file__).resolve().parents[1] / 'data' / 'mapped_farms.sqlite3'
+FARM_DB = config.get_data_dir() / 'mapped_farms.sqlite3'
 FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 
 

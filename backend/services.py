@@ -7,9 +7,10 @@ import time
 from pathlib import Path
 
 import httpx
+from backend import config
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE_PATH = ROOT / "data" / "cache.sqlite3"
+CACHE_PATH = config.get_data_dir() / "cache.sqlite3"
 OPEN_METEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
 APP_USER_AGENT = "CropWiseStudentPrototype/0.1 (local educational application)"

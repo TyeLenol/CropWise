@@ -15,9 +15,10 @@ import time
 from pathlib import Path
 
 import httpx
+from backend import config
 
 ROOT = Path(__file__).resolve().parents[1]
-DB = ROOT / 'data' / 'ghana_market_prices.sqlite3'
+DB = config.get_data_dir() / 'ghana_market_prices.sqlite3'
 MOFA_URL = 'https://srid.mofa.gov.gh/sites/default/files/uploaded_resources/Commodity%20prices%20_04.11.25.csv'
 MOFA_SOURCE = 'Ghana Ministry of Food and Agriculture — SRID'
 MOFA_DOCUMENT_DATE = '2025-11-04'  # Date published in this specific official filename.

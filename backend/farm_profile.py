@@ -12,10 +12,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
-from backend import crops
+from backend import crops, config
 
 ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = ROOT / 'data' / 'farm_profiles.sqlite3'
+DB_PATH = config.get_data_dir() / 'farm_profiles.sqlite3'
 CROP_BY_ID = {c['id']: c for c in crops.CATALOG['crops']}
 
 HARVESTED = {'this_season', 'last_season', '2_seasons_ago', 'over_a_year_ago'}
