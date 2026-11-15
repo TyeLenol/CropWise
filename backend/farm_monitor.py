@@ -204,13 +204,13 @@ async def get_weather(lat: float, lon: float):
     if not all(isfinite(x) for x in (lat,lon)) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
         raise ValueError('Invalid coordinates.')
     # Backend-only provider access; forecast data has a short expiration window.
-    key = f'forecast-v1:{round(lat,3):.3f}:{round(lon,3):.3f}'
+    key = f'forecast-v2:{round(lat,3):.3f}:{round(lon,3):.3f}'
     hit = services.read_cache(key)
     if hit is not None:
         return hit
     raw = await services.request_json(FORECAST_URL, {
         'latitude':lat, 'longitude':lon,
-        'current':'temperature_2m,relative_humidity_2m,precipitation,weather_code',
+        'current':'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,surface_pressure',
         'daily':'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code',
         'forecast_days':7, 'timezone':'auto'
     },timeout=17)
@@ -233,7 +233,7 @@ async def get_weather(lat: float, lon: float):
     response = {'source':'Open-Meteo weather forecast (not NASA observations)', 'updatedAt':current.get('time'),
                 'timezone':raw.get('timezone'),'current':{'temperatureC':_valid_num(current.get('temperature_2m')),
                 'humidity':_valid_num(current.get('relative_humidity_2m')),'precipitationMm':_valid_num(current.get('precipitation')),
-                'weatherCode':_valid_num(current.get('weather_code'))},'days':days,'advisory':_advisory(days),
+                'weatherCode':_valid_num(current.get('weather_code')),'windKmh':_valid_num(current.get('wind_speed_10m')),'pressureHpa':_valid_num(current.get('surface_pressure'))},'days':days,'advisory':_advisory(days),
                 'soilMoisture':{'status':'not_integrated','description':'NASA SMAP soil moisture is not yet connected. Regional estimates cannot verify moisture in an individual plot.'},
                 'caveat':'Model forecast for the vicinity. It does not measure crop stress or determine irrigation needs on your farm.'}
     services.write_cache(key,response,900)

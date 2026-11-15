@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# Frontend-only static build; the FastAPI backend is not part of this deploy.
+(cd web && npm install --no-audit --no-fund && npx vite build --base=/)
+[[ -d "web/dist" ]] || {
+  echo "Expected build output at web/dist" >&2
+  exit 1
+}
+figma make deploy --build-dir "web/dist"

@@ -16,9 +16,9 @@ export function FarmPage({saved,profile:p,onChange,catalog,saveState,onFinalize,
   if(!p.lastCropState){setLocalError('Tell us what you grew here last, or choose New farm.');return;}
   if(p.lastCropState==='crop' && (!p.history[0]?.crop||!p.history[0]?.harvested)){setLocalError('Tell us which crop you grew and when you harvested it.');return;}
   if(!p.currentState){setLocalError('Is anything growing on this land now?');return;}
-  if(p.currentState==='growing'&&(!p.currentCrop?.crop||!p.currentCrop?.expectedHarvestMonth)){setLocalError('Tell us what's growing now and when you expect to harvest it.');return;}
+  if(p.currentState==='growing'&&(!p.currentCrop?.crop||!p.currentCrop?.expectedHarvestMonth)){setLocalError(`Tell us what's growing now and when you expect to harvest it.`);return;}
   if(!p.goal||!p.fallowPreference){setLocalError('Choose what matters most to you and whether the land can rest.');return;}
-  if(p.startSeasonId===null){setLocalError('We couldn't find a planting season yet. Go back to the rainy seasons page.');return;}
+  if(p.startSeasonId===null){setLocalError(`We couldn't find a planting season yet. Go back to the rainy seasons page.`);return;}
   if(p.mustGrow.length<2){setLocalError('Go back and pick at least two crops.');return;}
   void onFinalize();
  };

@@ -18,6 +18,7 @@ import type {TranslationState} from './components/LiveTranslation';
 import {DashboardPage} from './pages/DashboardPage';
 import {FarmMapPage} from './pages/FarmMapPage';
 import type {MappedFarm} from './pages/FarmMapPage';
+import {Onboarding} from './components/Onboarding';
 
 const STEPS=['Location','Growing seasons','Crops','Farm details','My plan'];
 const nextSeason=(seasons:Array<{id:number;start_month:number}>):number|null=>{if(!seasons.length)return null;const current=new Date().getMonth()+1;return [...seasons].sort((a,b)=>(((a.start_month-current+12)%12)||12)-(((b.start_month-current+12)%12)||12))[0].id;};
@@ -27,6 +28,7 @@ const ACTIVE_FARM_KEY='cropwise.active-mapped-farm';
 function errorText(e:unknown){return e instanceof Error?e.message:String(e);}
 export default function App(){
  const [language,setLanguage]=useState<LanguageChoice|null>(()=>{const value=localStorage.getItem('cropwise.language');return ['en','tw','ee'].includes(value||'')?value as LanguageChoice:null;});
+ const [onboarded,setOnboarded]=useState(()=>localStorage.getItem('cropwise.onboarded')==='true');
  const tr=(key:string,vars:Record<string,string|number>={})=>text(key,language||'en',vars);
  const [largeText,setLargeText]=useState(()=>localStorage.getItem('cropwise.large-text')==='true');
  const [contrast,setContrast]=useState(()=>localStorage.getItem('cropwise.high-contrast')==='true');
@@ -130,7 +132,7 @@ export default function App(){
  async function regenerate(){if(!sessionId)return;setPlanBusy(true);setPlanError('');try{const r=await post<RotationReport>('/api/rotation/generate',{sessionId});setRotation(r);}catch(e){setPlanError(errorText(e));}finally{setPlanBusy(false);}}
  async function navigate(target:number){if(target===1){go(1);return;}if(target===2){if(!location){go(1);return;}await openClimate();return;}if(target===3){if(!location){go(1);return;}await openCrops();return;}if(target===4){if(saved?.context&&sessionId){go(4);return;}await openFarm();return;}if(target===5){if(!profileReady){if(!location){go(1);return;}if(selected.length<2){await openCrops();setCropError('Choose at least two crops to compare planting plans.');return;}if(!saved){await openFarm();return;}setFarmError('Save your completed Farm Profile before continuing.');go(4);return;}await openPlan();}}
  return <I18nProvider language={language||'en'}><div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''}`}>
- {!language?<LanguageGate onPick={changeLanguage}/>:<>
+ {!language?<LanguageGate onPick={changeLanguage}/>:!onboarded?<Onboarding language={language} largeText={largeText} onLargeText={changeLargeText} contrast={contrast} onContrast={changeContrast} onDone={()=>{localStorage.setItem('cropwise.onboarded','true');setOnboarded(true);}}/>:<>
  <header className="app-header"><div className="header-inner"><button className="brand" onClick={goHome} aria-label="CropWise home"><span className="brand-icon">✳</span><strong>cropwise<span>.</span></strong></button><div className="header-actions"><span className="earth-data"><span className="live-dot"/> Farming guidance</span><div className="section-menu-wrap"><button aria-expanded={menu} aria-controls="sections-menu" onClick={()=>setMenu(v=>!v)} className="menu-toggle">{menu?<X size={17}/>:<Menu size={17}/>} Sections <ChevronDown size={14}/></button>{menu&&<div id="sections-menu" className="section-menu" role="navigation" aria-label="Go to app section">{STEPS.map((name,i)=>{name=[tr('location'),tr('growingSeasons'),tr('chooseCrops'),tr('profileTitle'),tr('plans')][i];const Icon=ICONS[i];const accessible=i===0||i===1&&!!location||i===2&&!!location||i===3&&(!!saved||selected.length>=2)||i===4&&profileReady;return <button key={name} disabled={!accessible} className={step===i+1?'selected':''} onClick={()=>{void navigate(i+1);setMenu(false);}}><Icon size={18}/><span>{name}</span><small>{step===i+1?'Here':accessible?'Open':'Locked'}</small></button>})}</div>}</div></div></div></header>
  <AccessibilityBar language={language} onLanguage={changeLanguage} largeText={largeText} onLargeText={changeLargeText} contrast={contrast} onContrast={changeContrast} translationState={translationState}/>
  

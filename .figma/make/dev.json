@@ -1,0 +1,4 @@
+{
+  // Reinstall when frontend or backend dependency metadata changes.
+  "installOn": ["web/package.json", "requirements.txt"]
+}
