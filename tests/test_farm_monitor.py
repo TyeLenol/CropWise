@@ -1,4 +1,5 @@
 import uuid
+import asyncio
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import app
@@ -48,28 +49,26 @@ def test_farms_invalid_session_and_geometry(tmp_path,monkeypatch):
     assert client.post('/api/mapped-farms',headers=session(),json={'name':'x','coordinates':[[0,0],[1,1]]}).status_code==422
 
 
-@pytest.mark.asyncio
-async def test_weather_real_values_only(monkeypatch):
+def test_weather_real_values_only(monkeypatch):
     sample = {'timezone':'Africa/Accra','current':{'time':'2026-11-15T09:00','temperature_2m':28.2,'relative_humidity_2m':68,'precipitation':0,'weather_code':2},'daily':{'time':['2026-11-15','2026-11-16','2026-11-17'], 'temperature_2m_max':[31,32,33],'temperature_2m_min':[23,23,24],'precipitation_sum':[0.2,1.0,0.5],'precipitation_probability_max':[20,30,10],'weather_code':[2,3,1]}}
     async def provider(*a,**kw):return sample
     monkeypatch.setattr(services,'request_json',provider)
     monkeypatch.setattr(services,'read_cache',lambda k:None)
     monkeypatch.setattr(services,'write_cache',lambda *a,**kw:None)
-    v=await farm_monitor.get_weather(6.6,-1.6)
+    v=asyncio.run(farm_monitor.get_weather(6.6,-1.6))
     assert v['days'][0]['rainMm']==0.2
     assert 'soil moisture' in v['advisory']['evidence'].lower()
     assert v['soilMoisture']['status']=='not_integrated'
     assert v['current']['temperatureC']==28.2
 
 
-@pytest.mark.asyncio
-async def test_weather_missing_values_never_faked(monkeypatch):
+def test_weather_missing_values_never_faked(monkeypatch):
     sample={'current':{'time':'now'},'daily':{'time':['2026-11-15']}}
     async def provider(*a,**kw):return sample
     monkeypatch.setattr(services,'request_json',provider)
     monkeypatch.setattr(services,'read_cache',lambda k:None)
     monkeypatch.setattr(services,'write_cache',lambda *a,**kw:None)
-    v=await farm_monitor.get_weather(6.6,-1.6)
+    v=asyncio.run(farm_monitor.get_weather(6.6,-1.6))
     assert v['days'][0]['rainMm'] is None
     assert v['current']['temperatureC'] is None
     assert v['advisory']['title']=='Weather data is incomplete'
