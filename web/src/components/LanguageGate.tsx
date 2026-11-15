@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Globe2,Volume2,Leaf,CheckCircle2,LoaderCircle} from 'lucide-react';
+import {text} from '../i18n';
 export type LanguageChoice='en'|'tw'|'ga'|'ee';
 export const LANGUAGES:{id:LanguageChoice;name:string;description:string}[]=[
  {id:'en',name:'English',description:'English'},
@@ -7,16 +8,8 @@ export const LANGUAGES:{id:LanguageChoice;name:string;description:string}[]=[
  {id:'ga',name:'Ga',description:'Gã'},
  {id:'ee',name:'Ewe',description:'Eʋegbe'},
 ];
-// Tiny local-first phrase pack for the demo: NO translation API or billing.
-// These are DRAFT interface labels, not verified agronomic advice.
-// Unknown terms deliberately fall back to English instead of guessing.
-const LABELS:Record<LanguageChoice,Record<string,string>>={
- en:{home:'Home',farms:'My farms',plans:'My plan',alerts:'Weather',help:'Help',welcome:'Welcome',start:'Get started',choose:'Choose crops',back:'Back',next:'Continue',listen:'Listen',change:'Change',rain:'Rain',location:'Farm location',map:'Farm map',today:'Today'},
- tw:{home:'Fie',farms:'Me mfuo',plans:'Me nhyehyɛe',alerts:'Ewiem tebea',help:'Mmoa',welcome:'Akwaaba',start:'Hyɛ ase',choose:'Paw nnɔbae',back:'San kɔ',next:'Kɔ so',listen:'Tie',change:'Sesa',rain:'Osutɔ',location:'Mfuo beae',map:'Mfuo mapa',today:'Ɛnnɛ'},
- ga:{home:'Shia',farms:'My farms',plans:'My plan',alerts:'Weather',help:'Help',welcome:'Miifala',start:'Get started',choose:'Choose crops',back:'Back',next:'Continue',listen:'Listen',change:'Change',rain:'Rain',location:'Farm location',map:'Farm map',today:'Today'},
- ee:{home:'Aƒeme',farms:'Nye agblewo',plans:'Nye ɖoɖo',alerts:'Yame ƒe nɔnɔme',help:'Kpekpeɖeŋu',welcome:'Woezɔ',start:'Dze egɔme',choose:'Tia nukuwo',back:'Trɔ megbe',next:'Yi ŋgɔ',listen:'Se',change:'Trɔ',rain:'Tsi',location:'Agble ƒe teƒe',map:'Agble ƒe anyigbatata',today:'Egbe'},
-};
-export function copy(key:string,language:LanguageChoice='en'):string{return LABELS[language]?.[key]||LABELS.en[key]||key;}
+// Common interface terms use the same local phrase pack as all farmer screens.
+export function copy(key:string,language:LanguageChoice='en'):string{return text(key,language);}
 export const PREVIEW_TEXT:Record<LanguageChoice,string>={en:'Welcome to CropWise.',tw:'Akwaaba.',ga:'Miifala.',ee:'Woezɔ.'};
 export function LanguageGate({onPick}:{onPick:(l:LanguageChoice)=>void}){
  const [preview,setPreview]=useState(''),[active,setActive]=useState<LanguageChoice|null>(null);
