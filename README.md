@@ -154,3 +154,30 @@ git pull origin main
 Open `http://127.0.0.1:8000`. Run `./cropwise.sh setup` once if npm or Python dependencies haven't been installed. To develop without a production build, run `./cropwise.sh frontend` in a second terminal and use `http://localhost:5173`.
 
 **Before showing farmers:** test location -> crop choice -> five-question profile -> rotation plan, the satellite/street imagery switch, and a Khaya audio greeting from your actual device and network. Keep a recording for provider outages.
+
+## Multi-farm records + scientific review (15 November 2026)
+
+### Two independently saved farms
+- Each **mapped farm boundary** has a stable `plannerSessionId`, introduced through an additive SQLite migration. Older boundaries and names remain intact. The API returns `profileStatus` (`not_started`, `draft`, `ready`) and the name of the last crop (when provided).
+- The My Farms screen displays each farm's status and lets users **Open this farm**. The selected farm banner remains visible while planning.
+- Switching farms saves an in-progress outgoing draft, clears that farm's old UI context, and restores the destination farm's own crop shortlist, profile, and latest saved rotation plan when available. Opening an unplanned farm starts fresh.
+- Existing **unmapped** farm profiles can be attached to a newly drawn boundary when location matches. Replacing crop choices for a mapped farm creates a new planner session, linking it to the same boundary without overwriting a previous completed record. Existing mapped farms' SQLite schema is migrated in place.
+- Re-saving an unchanged completed profile no longer invalidates its rotation plan. Different farm profiles/plans are tested for isolation; edits to Farm B no longer invalidate Farm A's plan.
+- These records are **anonymous, browser-session-bound**, not authenticated cloud accounts. Back up the private SQLite files in `data/` before changing devices; **do not commit databases**.
+
+### Scientific validation — correctly scoped
+- A crop whose cycle extends beyond a detected rainy season (including cocoa, cassava, plantain) is **not given a misleading 0–100 seasonal score or labelled Poor**. It is returned as `screening_status=multi_season_not_ranked` and requires a longer assessment. This is not evidence of unsuitable land.
+- Shorter crops still get **experimental screening values** derived from NASA POWER's regional historical monthly averages; the UI displays a qualitative climate signal and hides the numeric value under “Why this result?”. These are *not* probabilities, yield predictions, crop trials, or plot soil tests.
+- Model outputs include explicit limitations and crop-specific supporting guidance where verified. Cocoa uses [International Cocoa Organization](https://www.icco.org/growing-cocoa/) climate guidance; cassava uses [FAO cassava production environments](https://www.fao.org/4/y2413e/y2413e07.htm). The raw catalogue's thresholds **have not been independently validated**.
+- The rotation engine excludes long-cycle crops from its short-season solver, rejects unranked matches, and explicitly warns that planting legumes does not guarantee extra nitrogen or harvests.
+- Farmer-specific soil, variety, drainage, disease risks, and actual timing still need local confirmation.
+
+### Linux regression check
+```bash
+git pull origin main
+./cropwise.sh test
+./cropwise.sh build
+./cropwise.sh backend
+```
+
+The updated Python suite passed **128 tests** in the development workspace; all 18 TypeScript/TSX sources passed transpilation/syntax checks. **A complete React build was not available here without npm dependencies**. Run `./cropwise.sh build` on Linux and test the Farm 1 → Farm 2 → Farm 1 flow, a saved plan, and the crop cards before presenting.
