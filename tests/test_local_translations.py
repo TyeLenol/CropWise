@@ -27,7 +27,9 @@ def test_ui_uses_local_context_without_live_translation():
     i18n=(ROOT/'web/src/i18n.tsx').read_text()
     home=(ROOT/'web/src/pages/DashboardPage.tsx').read_text()
     assert '<I18nProvider' in app
-    assert "useT()" in home
+    # Check use of the hook regardless of whitespace or code formatting.
+    import re
+    assert re.search(r'\\buseT\\s*\\(\\s*\\)',home)
     assert "t('rainAmount',{amount:" in home
     assert 'fetch(' not in i18n and 'httpx' not in i18n
     assert 'document.documentElement.lang' in i18n
