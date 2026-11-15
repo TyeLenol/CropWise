@@ -12,14 +12,27 @@ from fastapi.staticfiles import StaticFiles
 
 from backend import services, climate, crops
 
-ROOT = Path(__file__).resolve().parents[1]
+from backend.config import ROOT
+from fastapi.middleware.cors import CORSMiddleware
+
 FRONTEND = ROOT / "frontend"
 REACT_DIST = ROOT / "web" / "dist"
 REACT_ASSETS = REACT_DIST / "assets"
 app = FastAPI(title="Agronex API", version="0.5.0")
-app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
-# Serve the compiled JS/CSS bundle from the assets directory, while the root HTML remains at /.
-app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+if FRONTEND.is_dir():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
+if REACT_ASSETS.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
+
 
 
 @app.get("/", include_in_schema=False)

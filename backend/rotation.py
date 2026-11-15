@@ -16,7 +16,7 @@ from pathlib import Path
 
 from backend import crops, farm_profile
 
-ROOT = Path(__file__).resolve().parents[1]
+from backend.config import ROOT
 RULES = json.loads((ROOT / 'data' / 'rotation_rules.json').read_text(encoding='utf-8'))
 CATALOG = {c['id']: c for c in crops.CATALOG['crops']}
 # Explicitly exclude long-term/perennial plantings and crops spanning growing seasons.

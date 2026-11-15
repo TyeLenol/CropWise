@@ -1,0 +1,1923 @@
+{
+  "metadata": {
+    "title": "Agronex prototype crop screening assumptions",
+    "status": "unvalidated_prototype_ranges",
+    "method": "Manually curated typical values with derived broad absolute screening bounds; NOT an exact FAO EcoCrop data extract.",
+    "temperature_units": "degrees Celsius",
+    "rainfall_units": "mm over crop cycle",
+    "limitations": "Varieties, planting dates, drainage, pests and soil fertility can change suitability. Multi-year perennials cannot be planted and harvested in a single season.",
+    "reference": "FAO EcoCrop schema inspiration: https://www.fao.org/geospatial/data-and-tools/data-portals/ecocrop/en"
+  },
+  "crops": [
+    {
+      "id": "maize",
+      "name": "Maize",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 11,
+        "optimal_min": 20,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 220,
+        "optimal_min": 400,
+        "optimal_max": 750,
+        "absolute_max": 1275
+      },
+      "cycle_days": 110,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Fall armyworm",
+        "maize streak virus"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 358,
+        "optimal_min": 650,
+        "optimal_max": 1300,
+        "absolute_max": 2210
+      },
+      "cycle_days": 125,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "clay",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Rice blast",
+        "stem borers"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sorghum",
+      "name": "Sorghum",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 154,
+        "optimal_min": 280,
+        "optimal_max": 620,
+        "absolute_max": 1054
+      },
+      "cycle_days": 110,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Bird damage",
+        "anthracnose"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "pearl-millet",
+      "name": "Pearl millet",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 16,
+        "optimal_min": 25,
+        "optimal_max": 35,
+        "absolute_max": 42
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 121,
+        "optimal_min": 220,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 95,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Downy mildew",
+        "head miner"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "finger-millet",
+      "name": "Finger millet",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 9,
+        "optimal_min": 18,
+        "optimal_max": 28,
+        "absolute_max": 35
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 750,
+        "absolute_max": 1275
+      },
+      "cycle_days": 110,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Blast",
+        "shoot fly"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "wheat",
+      "name": "Wheat",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 120,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Rust",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "barley",
+      "name": "Barley",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 3,
+        "optimal_min": 10,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 550,
+        "absolute_max": 935
+      },
+      "cycle_days": 110,
+      "frost_tolerant": true,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Net blotch",
+        "powdery mildew"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "oats",
+      "name": "Oats",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 23,
+        "absolute_max": 30
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 750,
+        "absolute_max": 1275
+      },
+      "cycle_days": 110,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Crown rust",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "teff",
+      "name": "Teff",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 16,
+        "optimal_max": 28,
+        "absolute_max": 35
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 154,
+        "optimal_min": 280,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 100,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Rust",
+        "lodging"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "fonio",
+      "name": "Fonio",
+      "family": "Poaceae",
+      "category": "cereals",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 550,
+        "absolute_max": 935
+      },
+      "cycle_days": 85,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Bird damage",
+        "lodging"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cowpea",
+      "name": "Cowpea",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 143,
+        "optimal_min": 260,
+        "optimal_max": 580,
+        "absolute_max": 986
+      },
+      "cycle_days": 75,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Aphids",
+        "pod borers"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "soybean",
+      "name": "Soybean",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 11,
+        "optimal_min": 20,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 700,
+        "absolute_max": 1190
+      },
+      "cycle_days": 110,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Soybean rust",
+        "pod borers"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "groundnut",
+      "name": "Groundnut",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 105,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Leaf spot",
+        "aflatoxin"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "common-bean",
+      "name": "Common bean",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 16,
+        "optimal_max": 26,
+        "absolute_max": 33
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 85,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Bean fly",
+        "angular leaf spot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "pigeon-pea",
+      "name": "Pigeon pea",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 11,
+        "optimal_min": 20,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 220,
+        "optimal_min": 400,
+        "optimal_max": 850,
+        "absolute_max": 1445
+      },
+      "cycle_days": 180,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Pod borer",
+        "fusarium wilt"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "chickpea",
+      "name": "Chickpea",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 8,
+        "optimal_min": 15,
+        "optimal_max": 27,
+        "absolute_max": 34
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 105,
+      "frost_tolerant": true,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Ascochyta blight",
+        "pod borer"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "lentil",
+      "name": "Lentil",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 25,
+        "absolute_max": 32
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 121,
+        "optimal_min": 220,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 100,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Rust",
+        "ascochyta blight"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "mung-bean",
+      "name": "Mung bean",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 154,
+        "optimal_min": 280,
+        "optimal_max": 550,
+        "absolute_max": 935
+      },
+      "cycle_days": 70,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Yellow mosaic virus",
+        "whitefly"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "bambara-groundnut",
+      "name": "Bambara groundnut",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 125,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Leaf spot",
+        "termites"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "field-pea",
+      "name": "Field pea",
+      "family": "Fabaceae",
+      "category": "legumes",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 95,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Powdery mildew",
+        "pea weevil"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sweet-potato",
+      "name": "Sweet potato",
+      "family": "Convolvulaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 12,
+        "optimal_min": 21,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 248,
+        "optimal_min": 450,
+        "optimal_max": 800,
+        "absolute_max": 1360
+      },
+      "cycle_days": 115,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Sweet potato weevil",
+        "viruses"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cassava",
+      "name": "Cassava",
+      "family": "Euphorbiaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 358,
+        "optimal_min": 650,
+        "optimal_max": 1200,
+        "absolute_max": 2040
+      },
+      "cycle_days": 300,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Cassava mosaic",
+        "mealybugs"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "yam",
+      "name": "Yam",
+      "family": "Dioscoreaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 495,
+        "optimal_min": 900,
+        "optimal_max": 1500,
+        "absolute_max": 2550
+      },
+      "cycle_days": 240,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Yam mosaic",
+        "anthracnose"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "irish-potato",
+      "name": "Irish potato",
+      "family": "Solanaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 14,
+        "optimal_max": 22,
+        "absolute_max": 29
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 105,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Late blight",
+        "potato tuber moth"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "taro",
+      "name": "Taro",
+      "family": "Araceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 550,
+        "optimal_min": 1000,
+        "optimal_max": 1800,
+        "absolute_max": 3060
+      },
+      "cycle_days": 210,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Taro leaf blight",
+        "root rot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cocoyam",
+      "name": "Cocoyam",
+      "family": "Araceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 550,
+        "optimal_min": 1000,
+        "optimal_max": 1700,
+        "absolute_max": 2890
+      },
+      "cycle_days": 220,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Root rot",
+        "leaf blight"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "family": "Apiaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 8,
+        "optimal_min": 15,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 550,
+        "absolute_max": 935
+      },
+      "cycle_days": 90,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Root-knot nematode",
+        "leaf blight"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "beetroot",
+      "name": "Beetroot",
+      "family": "Amaranthaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 8,
+        "optimal_min": 15,
+        "optimal_max": 25,
+        "absolute_max": 32
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 80,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Cercospora leaf spot",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "radish",
+      "name": "Radish",
+      "family": "Brassicaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 99,
+        "optimal_min": 180,
+        "optimal_max": 400,
+        "absolute_max": 680
+      },
+      "cycle_days": 45,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Flea beetles",
+        "root maggots"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "turnip",
+      "name": "Turnip",
+      "family": "Brassicaceae",
+      "category": "roots and tubers",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 23,
+        "absolute_max": 30
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 450,
+        "absolute_max": 765
+      },
+      "cycle_days": 65,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Clubroot",
+        "flea beetles"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "tomato",
+      "name": "Tomato",
+      "family": "Solanaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 10,
+        "optimal_min": 19,
+        "optimal_max": 28,
+        "absolute_max": 35
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 700,
+        "absolute_max": 1190
+      },
+      "cycle_days": 105,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Late blight",
+        "fruit borer"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sweet-pepper",
+      "name": "Sweet pepper",
+      "family": "Solanaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 11,
+        "optimal_min": 20,
+        "optimal_max": 29,
+        "absolute_max": 36
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 105,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Anthracnose",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "chilli-pepper",
+      "name": "Chilli pepper",
+      "family": "Solanaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 12,
+        "optimal_min": 21,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 120,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Thrips",
+        "bacterial wilt"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "eggplant",
+      "name": "Eggplant",
+      "family": "Solanaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 700,
+        "absolute_max": 1190
+      },
+      "cycle_days": 125,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Fruit borer",
+        "bacterial wilt"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "okra",
+      "name": "Okra",
+      "family": "Malvaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 85,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Flea beetles",
+        "yellow vein mosaic"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cabbage",
+      "name": "Cabbage",
+      "family": "Brassicaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 14,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 100,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Diamondback moth",
+        "black rot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "kale",
+      "name": "Kale",
+      "family": "Brassicaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 85,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Aphids",
+        "clubroot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cauliflower",
+      "name": "Cauliflower",
+      "family": "Brassicaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 14,
+        "optimal_max": 23,
+        "absolute_max": 30
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 650,
+        "absolute_max": 1105
+      },
+      "cycle_days": 110,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Diamondback moth",
+        "black rot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "lettuce",
+      "name": "Lettuce",
+      "family": "Asteraceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 6,
+        "optimal_min": 13,
+        "optimal_max": 23,
+        "absolute_max": 30
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 99,
+        "optimal_min": 180,
+        "optimal_max": 380,
+        "absolute_max": 646
+      },
+      "cycle_days": 55,
+      "frost_tolerant": true,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Downy mildew",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "spinach",
+      "name": "Spinach",
+      "family": "Amaranthaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 110,
+        "optimal_min": 200,
+        "optimal_max": 420,
+        "absolute_max": 714
+      },
+      "cycle_days": 50,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Leaf miner",
+        "downy mildew"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "amaranth-greens",
+      "name": "Amaranth greens",
+      "family": "Amaranthaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 110,
+        "optimal_min": 200,
+        "optimal_max": 460,
+        "absolute_max": 782
+      },
+      "cycle_days": 50,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Leaf miner",
+        "flea beetles"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "onion",
+      "name": "Onion",
+      "family": "Amaryllidaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 8,
+        "optimal_min": 15,
+        "optimal_max": 27,
+        "absolute_max": 34
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 120,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Thrips",
+        "downy mildew"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "garlic",
+      "name": "Garlic",
+      "family": "Amaryllidaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 5,
+        "optimal_min": 12,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 154,
+        "optimal_min": 280,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 145,
+      "frost_tolerant": true,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "White rot",
+        "thrips"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cucumber",
+      "name": "Cucumber",
+      "family": "Cucurbitaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 520,
+        "absolute_max": 884
+      },
+      "cycle_days": 65,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Downy mildew",
+        "cucumber beetles"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "family": "Cucurbitaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 750,
+        "absolute_max": 1275
+      },
+      "cycle_days": 105,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Powdery mildew",
+        "fruit fly"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "watermelon",
+      "name": "Watermelon",
+      "family": "Cucurbitaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 165,
+        "optimal_min": 300,
+        "optimal_max": 600,
+        "absolute_max": 1020
+      },
+      "cycle_days": 90,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Fruit fly",
+        "powdery mildew"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "muskmelon",
+      "name": "Muskmelon",
+      "family": "Cucurbitaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 143,
+        "optimal_min": 260,
+        "optimal_max": 550,
+        "absolute_max": 935
+      },
+      "cycle_days": 85,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Powdery mildew",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "green-beans",
+      "name": "Green beans",
+      "family": "Fabaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 8,
+        "optimal_min": 17,
+        "optimal_max": 27,
+        "absolute_max": 34
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 65,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "fixer",
+      "common_pests_diseases": [
+        "Bean rust",
+        "aphids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "garden-egg",
+      "name": "Garden egg",
+      "family": "Solanaceae",
+      "category": "vegetables",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 700,
+        "absolute_max": 1190
+      },
+      "cycle_days": 110,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "sandy"
+      ],
+      "root_depth": "medium",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Fruit borer",
+        "bacterial wilt"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "ginger",
+      "name": "Ginger",
+      "family": "Zingiberaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 495,
+        "optimal_min": 900,
+        "optimal_max": 1600,
+        "absolute_max": 2720
+      },
+      "cycle_days": 230,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Rhizome rot",
+        "bacterial wilt"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "turmeric",
+      "name": "Turmeric",
+      "family": "Zingiberaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 468,
+        "optimal_min": 850,
+        "optimal_max": 1500,
+        "absolute_max": 2550
+      },
+      "cycle_days": 240,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Rhizome rot",
+        "leaf spot"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sesame",
+      "name": "Sesame",
+      "family": "Pedaliaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 15,
+        "optimal_min": 24,
+        "optimal_max": 34,
+        "absolute_max": 41
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 138,
+        "optimal_min": 250,
+        "optimal_max": 500,
+        "absolute_max": 850
+      },
+      "cycle_days": 105,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Leaf spot",
+        "gall midge"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sunflower",
+      "name": "Sunflower",
+      "family": "Asteraceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 9,
+        "optimal_min": 18,
+        "optimal_max": 29,
+        "absolute_max": 36
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 193,
+        "optimal_min": 350,
+        "optimal_max": 700,
+        "absolute_max": 1190
+      },
+      "cycle_days": 115,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Rust",
+        "birds"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cotton",
+      "name": "Cotton",
+      "family": "Malvaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 33,
+        "absolute_max": 40
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 248,
+        "optimal_min": 450,
+        "optimal_max": 850,
+        "absolute_max": 1445
+      },
+      "cycle_days": 160,
+      "frost_tolerant": false,
+      "drought_tolerance": "medium",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Bollworm",
+        "cotton leaf curl virus"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "sugarcane",
+      "name": "Sugarcane",
+      "family": "Poaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 605,
+        "optimal_min": 1100,
+        "optimal_max": 2000,
+        "absolute_max": 3400
+      },
+      "cycle_days": 360,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Smuts",
+        "borers"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "cocoa",
+      "name": "Cocoa",
+      "family": "Malvaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 12,
+        "optimal_min": 21,
+        "optimal_max": 30,
+        "absolute_max": 37
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 990,
+        "optimal_min": 1800,
+        "optimal_max": 2800,
+        "absolute_max": 4760
+      },
+      "cycle_days": 1095,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Black pod",
+        "capsids"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "coffee-arabica",
+      "name": "Coffee arabica",
+      "family": "Rubiaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 7,
+        "optimal_min": 16,
+        "optimal_max": 24,
+        "absolute_max": 31
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 605,
+        "optimal_min": 1100,
+        "optimal_max": 2000,
+        "absolute_max": 3400
+      },
+      "cycle_days": 1095,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam"
+      ],
+      "root_depth": "deep",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Coffee leaf rust",
+        "berry borer"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "plantain",
+      "name": "Plantain",
+      "family": "Musaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 770,
+        "optimal_min": 1400,
+        "optimal_max": 2400,
+        "absolute_max": 4080
+      },
+      "cycle_days": 300,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Black Sigatoka",
+        "nematodes"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "banana",
+      "name": "Banana",
+      "family": "Musaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 14,
+        "optimal_min": 23,
+        "optimal_max": 32,
+        "absolute_max": 39
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 770,
+        "optimal_min": 1400,
+        "optimal_max": 2400,
+        "absolute_max": 4080
+      },
+      "cycle_days": 300,
+      "frost_tolerant": false,
+      "drought_tolerance": "low",
+      "preferred_soils": [
+        "loam",
+        "clay"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "heavy feeder",
+      "common_pests_diseases": [
+        "Panama disease",
+        "Sigatoka"
+      ],
+      "data_status": "prototype_unvalidated"
+    },
+    {
+      "id": "pineapple",
+      "name": "Pineapple",
+      "family": "Bromeliaceae",
+      "category": "cash and spices",
+      "temperature_c": {
+        "absolute_min": 13,
+        "optimal_min": 22,
+        "optimal_max": 31,
+        "absolute_max": 38
+      },
+      "rainfall_cycle_mm": {
+        "absolute_min": 413,
+        "optimal_min": 750,
+        "optimal_max": 1500,
+        "absolute_max": 2550
+      },
+      "cycle_days": 450,
+      "frost_tolerant": false,
+      "drought_tolerance": "high",
+      "preferred_soils": [
+        "sandy",
+        "loam"
+      ],
+      "root_depth": "shallow",
+      "nitrogen_role": "light feeder",
+      "common_pests_diseases": [
+        "Mealybug wilt",
+        "heart rot"
+      ],
+      "data_status": "prototype_unvalidated"
+    }
+  ]
+}

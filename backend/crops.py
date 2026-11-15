@@ -8,7 +8,7 @@ import json
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from backend.config import ROOT
 CATALOG = json.loads((ROOT / "data" / "crops.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "data" / "scoring.json").read_text(encoding="utf-8"))
 

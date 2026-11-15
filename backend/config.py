@@ -8,7 +8,17 @@ from pathlib import Path
 import os
 from dotenv import dotenv_values, load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+def find_root() -> Path:
+    base = Path(__file__).resolve().parents[1]
+    if (base / 'data' / 'crops.json').is_file():
+        return base
+    for cand in [Path.cwd(), Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path('/var/task'), Path('/var/task/api')]:
+        if (cand / 'data' / 'crops.json').is_file():
+            return cand
+    return base
+
+
+ROOT = find_root()
 ENV_FILE = ROOT / '.env'
 # Keep non-Khaya integrations compatible with their existing environment setup.
 load_dotenv(ROOT/'.env', override=False)
