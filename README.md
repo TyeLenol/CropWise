@@ -125,3 +125,32 @@ git pull origin main
 ```
 
 Open `http://127.0.0.1:8000` for the single-server production-style demo. **Test the React build and all needed screens on your actual Linux computer.** Khaya speech and online climate/weather still need internet; keep a screen recording of the tested walkthrough as backup.
+
+## Farmer-first redesign (15 November 2026)
+
+The primary demo now prioritizes a small-scale farmer's decisions, not a technical data dashboard:
+
+- **Home:** weather advice, the next 3-day forecast, planting-plan actions, and a short explanation of where estimates come from. Detailed NASA/satellite/market diagnostics are optional.
+- **Location:** town or device GPS; drawing a plot is optional.
+- **Climate:** the estimated growing periods are prominent; raw metrics, charts, and scientific detail are collapsed.
+- **Crops:** the first eight choices display as large visual crop tiles, while filters, climate scoring detail, and soil refinements are optional. Existing crop scoring and backend guardrails remain.
+- **Farm profile:** one short page with five essential choices; soil type, precise season, and planning length are optional. This does *not* silently assume soil or water availability.
+- **Map:** imagery toggle waits for Leaflet to initialize; satellite imagery loading/failed tiles show feedback. Satellite imagery is a basemap, not live crop diagnostics.
+- **Planting plans:** compares options first and places technical checks and finance below the primary result.
+- **Language:** local demo-only labels for English, Twi, Ga, Ewe; not all screens are translated and critical agricultural advice stays in English pending native-speaker review. Khaya speech greeting can use the slower male voice; speech requests require connectivity and a working key.
+- **Visual hierarchy:** more deliberate Tailwind/CSS utility use, crop pictograms, large buttons, a farm-themed hero photo (online source), and more readable compact phone layouts.
+
+**Known limits:** The React production build still needs to run on a machine with installed npm packages. Crop images are largely pictograms, not a complete local photo library. Real Khaya quality, Earth Engine access, map tile networking, and end-to-end farmer tests still require testing. Saved farm map polygons are not yet separate full farm profiles. No claims of plot-level NASA measurement or validated crop scores are made.
+
+### Demo quick start on Linux
+
+```bash
+git pull origin main
+./cropwise.sh test
+./cropwise.sh build
+./cropwise.sh backend
+```
+
+Open `http://127.0.0.1:8000`. Run `./cropwise.sh setup` once if npm or Python dependencies haven't been installed. To develop without a production build, run `./cropwise.sh frontend` in a second terminal and use `http://localhost:5173`.
+
+**Before showing farmers:** test location -> crop choice -> five-question profile -> rotation plan, the satellite/street imagery switch, and a Khaya audio greeting from your actual device and network. Keep a recording for provider outages.
