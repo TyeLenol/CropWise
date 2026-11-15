@@ -23,4 +23,10 @@ def test_backend_loads_private_env():
     assert 'from backend import config' in main
     assert "load_dotenv(ROOT/'.env'" in (ROOT/'backend/config.py').read_text()
     assert (ROOT/'SETUP_KEYS.bat').exists() and (ROOT/'CHECK_KEYS.bat').exists()
-    assert not (ROOT/'.env').exists() # no real secrets in the downloadable artifact
+    # Local development MUST be allowed to have an untracked private .env.
+    # Check the source template and Git ignore rule, not the developer's disk.
+    ignored=(ROOT/'.gitignore').read_text().splitlines()
+    assert '.env' in ignored
+    template=(ROOT/'.env.example').read_text()
+    assert 'CROPWISE_KHAYA_SUBSCRIPTION_KEY=' in template
+    assert 'CROPWISE_KHAYA_SUBSCRIPTION_KEY=YOUR_' not in template
