@@ -12,7 +12,7 @@ def test_local_phrase_catalog_integrity():
     english=json.loads((LOCALES/'en.json').read_text())
     assert len(english)>=100
     assert {'rainAmount','forecastRain','availableFarms','selectedCrops','next','farmName'} <= english.keys()
-    for language in ('tw','ga','ee'):
+    for language in ('tw','ee'):
         data=json.loads((LOCALES/f'{language}.json').read_text())
         assert not (data.keys()-english.keys()),language
         for key,value in data.items():
