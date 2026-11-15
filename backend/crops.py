@@ -18,8 +18,8 @@ SOILS = {"unknown", "sandy", "loam", "clay"}
 # These categories are decision-support *scope* gates, not new crop thresholds.
 PERENNIAL_CROPS = {'cocoa', 'coffee-arabica', 'banana', 'plantain', 'pineapple', 'sugarcane'}
 REFERENCE_GUIDANCE = {
- 'cocoa': ('Ghana COCOBOD and Ghana cocoa research describe an approximately 1,500–2,000 mm annual rainfall preference, with distribution and dry-season length important. This is NOT a plot-level suitability finding.',
-           'https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2020.00028/full'),
+ 'cocoa': ('The International Cocoa Organization describes approximately 1,500–2,000 mm of well-distributed annual rain as generally preferred for cocoa, with dry spells shorter than three months. This is NOT a plot-level suitability finding.',
+           'https://www.icco.org/growing-cocoa/'),
  'cassava': ('FAO reports that cassava generally prefers about 1,000–1,500 mm of well-distributed annual rain; drainage, cultivar and harvest period matter. One rainy season cannot judge its full cycle.',
              'https://www.fao.org/4/y2413e/y2413e07.htm'),
  'maize': ('Ghana planting guidance is agro-ecological-zone and variety specific; regional monthly historical means cannot determine an exact planting day.',
