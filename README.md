@@ -108,3 +108,20 @@ The `.gitignore` excludes `.env` secrets, virtual environments, databases, downl
 If Khaya tests work but the app reports not configured, compare the backend and Vite-proxied `/api/language/status` responses using the [Linux troubleshooting guide](docs/LINUX_SETUP.md#khaya-test-works-but-the-app-says-not-configured). The backend rereads the private Khaya key as needed.
 
 **Priority before presenting to farmers:** Run `npm run build` on Linux, test NASA/market providers with your network/credentials, review the cocoa and other long-cycle crop requirements with agronomists, and validate local-language translations and spoken guidance with native speakers.
+
+## 2 pm safe multilingual demo mode
+
+**Reliability first:** the current demo does not call a translation service during page rendering. Selecting Asante Twi, Ga, or Ewe is stored on the device, but detailed agricultural recommendations remain explicitly in English until verified translated copy is available. This avoids a failed translation request preventing farmers from using the app. The welcome screen supports a short Khaya speech sample (network and a configured Khaya key still required). Do not describe the whole interface as translated.
+
+Speech defaults to the `male_low` Khaya voice at 0.82× playback speed; users can change voice and speed. When agricultural text remains in English, the Listen button uses English speech rather than incorrectly reading English text as Twi/Ga/Ewe.
+
+Before the presentation:
+
+```bash
+git pull origin main
+./cropwise.sh test
+./cropwise.sh build
+./cropwise.sh backend
+```
+
+Open `http://127.0.0.1:8000` for the single-server production-style demo. **Test the React build and all needed screens on your actual Linux computer.** Khaya speech and online climate/weather still need internet; keep a screen recording of the tested walkthrough as backup.
