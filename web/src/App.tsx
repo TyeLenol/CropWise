@@ -81,6 +81,7 @@ export default function App(){
     return [0.7,0.82,1].includes(v)?v:0.82;
   });
   const [speaking,setSpeaking]=useState(false);
+  const quickAudioRef=useRef<HTMLAudioElement|null>(null);
   const [translationState,setTranslationState]=useState<TranslationState>('english');
 
   const [view,setView]=useState<'home'|'farms'|'farm-detail'|'farm-map'|'market'|'settings'|'wizard'>(
@@ -141,18 +142,54 @@ export default function App(){
     window.scrollTo({top:0,behavior:'smooth'});
   };
 
-  const quickListen=()=>{
-    if(!('speechSynthesis' in window))return;
-    window.speechSynthesis.cancel();
-    if(speaking){setSpeaking(false);return;}
+  const quickListen=async()=>{
+    if(speaking){
+      if(quickAudioRef.current){
+        quickAudioRef.current.pause();
+        quickAudioRef.current=null;
+      }
+      if('speechSynthesis' in window)window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
     const content=document.querySelector('.eco-home,.screen-main,.stage-content')?.textContent?.replace(/\s+/g,' ').trim()||'Agronex is ready.';
-    const speech=new SpeechSynthesisUtterance(content.slice(0,1500));
-    speech.lang=language==='tw'?'ak':language==='ee'?'ee':'en-GB';
-    speech.rate=speechSpeed;
-    speech.onend=()=>setSpeaking(false);
-    speech.onerror=()=>setSpeaking(false);
+    const textToRead=content.slice(0,800);
+    const targetLang=language||'en';
+
     setSpeaking(true);
-    window.speechSynthesis.speak(speech);
+
+    try{
+      const res=await fetch('/api/language/speak',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          text:textToRead,
+          language:targetLang,
+          speaker_id:voice||'female'
+        })
+      });
+      if(!res.ok)throw new Error('Khaya audio failed');
+      const blob=await res.blob();
+      const url=URL.createObjectURL(blob);
+      const audio=new Audio(url);
+      audio.playbackRate=speechSpeed;
+      quickAudioRef.current=audio;
+      audio.onended=()=>{setSpeaking(false);URL.revokeObjectURL(url);};
+      audio.onerror=()=>{setSpeaking(false);URL.revokeObjectURL(url);};
+      await audio.play();
+    }catch{
+      if('speechSynthesis' in window){
+        window.speechSynthesis.cancel();
+        const speech=new SpeechSynthesisUtterance(textToRead.slice(0,1500));
+        speech.lang=targetLang==='tw'?'ak':targetLang==='ee'?'ee':'en-GB';
+        speech.rate=speechSpeed;
+        speech.onend=()=>setSpeaking(false);
+        speech.onerror=()=>setSpeaking(false);
+        window.speechSynthesis.speak(speech);
+      }else{
+        setSpeaking(false);
+      }
+    }
   };
 
   const resetLocalData=()=>{
@@ -588,6 +625,7 @@ export default function App(){
                   rotation={rotation}
                   profile={profile}
                   catalog={catalog}
+                  language={language}
                   activeFarmName={activeFarmName}
                   onSwitchFarm={()=>setSwitcherOpen(true)}
                   onLocation={()=>go(1)}

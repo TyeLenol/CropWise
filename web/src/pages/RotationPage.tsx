@@ -145,7 +145,7 @@ export function RotationPage({
     <>
       <div className="page-title">
         <Eyebrow>{isSavedPlan ? 'YOUR FARM PLAN' : 'STEP 05 · YOUR PLANTING PLAN'}</Eyebrow>
-        <h1>{isSavedPlan ? 'Your Crop Planting Plan' : t('planTitle')}</h1>
+        <h1>{isSavedPlan ? t('cropPlantingPlan') : t('planTitle')}</h1>
         <p>
           {isSavedPlan
             ? 'Here is your seasonal planting sequence, tailored to your field and rainfall patterns.'
@@ -209,7 +209,7 @@ export function RotationPage({
           {/* Centered Download PDF button in place of prototype assumption text */}
           <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 20px' }}>
             <Button onClick={pdf} disabled={busy}>
-              <Download size={18} /> Download as PDF
+              <Download size={18} /> {t('downloadPdf')}
             </Button>
           </div>
 
@@ -308,14 +308,14 @@ export function RotationPage({
           {!isSavedPlan && (
             <div className="plan-save-cta" style={{ marginTop: '20px' }}>
               <Button onClick={savePlanAndGoHome} disabled={busy}>
-                <CheckCircle2 size={18} /> Choose this plan
+                <CheckCircle2 size={18} /> {t('chooseThisPlan')}
               </Button>
             </div>
           )}
 
           <div className="form-actions" style={{ marginTop: '16px' }}>
             <Button kind="outline" onClick={onBack}>
-              ← Back
+              {t('backButton')}
             </Button>
           </div>
         </>

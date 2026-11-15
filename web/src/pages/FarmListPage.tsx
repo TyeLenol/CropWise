@@ -25,11 +25,11 @@ export function FarmListPage({
       <div className="page-title farm-list-header">
         <div>
           <span className="eyebrow">YOUR PLOTS</span>
-          <h1>My Farms</h1>
-          <p>Select any farm to view soil moisture, active crops, and manage boundaries.</p>
+          <h1>{t('myFarms')}</h1>
+          <p>{t('myFarmsDesc')}</p>
         </div>
         <Button onClick={onAddFarm}>
-          <Plus size={18} /> Add New Farm
+          <Plus size={18} /> {t('addNewFarm')}
         </Button>
       </div>
 
@@ -53,12 +53,12 @@ export function FarmListPage({
                 <div className="farm-tile-info">
                   <div className="farm-tile-title-row">
                     <strong>{f.name}</strong>
-                    {isActive && <span className="active-farm-badge">Active</span>}
+                    {isActive && <span className="active-farm-badge">{t('activeBadge')}</span>}
                   </div>
                   <span className="farm-tile-coords">
                     {f.hasBoundary
-                      ? `${f.areaHectares?.toFixed(2)} hectares · Boundary drawn`
-                      : 'Pinned point · Boundary not drawn'}
+                      ? `${f.areaHectares?.toFixed(2)} hectares · ${t('boundaryDrawn')}`
+                      : `${t('locationPinSaved')}`}
                   </span>
                   <small className="farm-tile-location">
                     {f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}

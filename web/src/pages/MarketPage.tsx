@@ -175,11 +175,11 @@ export function MarketPage({
         <div className="market-section-headline-row">
           <Store size={22} className="market-title-icon" />
           <h2 id="commodity-prices-title" className="market-section-title-text">
-            Current local prices (Ghana)
+            {t('marketPricesTitle')}
           </h2>
         </div>
         <p className="section-subtext" style={{ marginTop: 4 }}>
-          Wholesale and retail commodity benchmark prices recorded across major trading centers.
+          {t('marketSubtitle')}
         </p>
 
         {/* Search & Filter Bar */}
@@ -263,11 +263,11 @@ export function MarketPage({
         <div className="market-section-headline-row">
           <Calculator size={22} className="calc-title-icon" />
           <h2 id="calc-title" className="market-section-title-text">
-            Smart Gross Margin Calculator
+            {t('smartGrossMargin')}
           </h2>
         </div>
         <p className="section-subtext" style={{ marginTop: 4 }}>
-          Tap any crop preset or adjust acreage to instantly calculate your expected revenue and net profit.
+          {t('smartGrossMarginDesc')}
         </p>
 
         {/* Quick Crop Selector Pills */}
@@ -286,7 +286,7 @@ export function MarketPage({
 
         {/* Area Presets */}
         <div style={{ marginTop: 12 }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-soft)' }}>Farm Area (Acres):</span>
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-soft)' }}>{t('farmAreaAcres')}</span>
           <div className="calc-area-pills" style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             {[1, 2, 3, 5, 10].map(acres => (
               <button
@@ -313,29 +313,29 @@ export function MarketPage({
         {/* Smart Live Result Card */}
         <div className="calc-live-result-card" style={{ marginTop: 16 }}>
           <div className="result-metric-main">
-            <span className="result-label">Estimated Net Margin (Profit)</span>
+            <span className="result-label">{t('estimatedNetMargin')}</span>
             <strong className="result-value gross-profit">
               GH₵ {netMargin.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </strong>
             <span className="result-per-acre">
-              ~GH₵ {marginPerAcre.toLocaleString('en-GH', { maximumFractionDigits: 0 })} / acre
+              {t('perAcre', {amount: marginPerAcre.toLocaleString('en-GH', { maximumFractionDigits: 0 })})}
             </span>
           </div>
 
           <div className="result-sub-metrics">
             <div className="result-sub-metric">
-              <small>Expected Revenue</small>
+              <small>{t('expectedRevenue')}</small>
               <strong>GH₵ {totalRevenue.toLocaleString('en-GH', { maximumFractionDigits: 0 })}</strong>
               <span>
                 {areaAcres} acres × {customYield} kg @ GH₵ {customPrice.toFixed(2)}/kg
               </span>
             </div>
             <div className="result-sub-metric">
-              <small>Estimated Input Costs</small>
+              <small>{t('estimatedCosts')}</small>
               <strong style={{ color: 'var(--warn)' }}>
                 GH₵ {totalCost.toLocaleString('en-GH', { maximumFractionDigits: 0 })}
               </strong>
-              <span>Seeds, fertilizer, labour</span>
+              <span>{t('inputCostsSub')}</span>
             </div>
           </div>
         </div>
@@ -345,7 +345,7 @@ export function MarketPage({
       <footer className="farmer-footnote">
         <Info size={16} />
         <span>
-          Recorded commodity prices from MoFA SRID market surveys. Local farmgate rates may vary by distance and buyer.
+          {t('marketFootnote')}
         </span>
       </footer>
     </div>

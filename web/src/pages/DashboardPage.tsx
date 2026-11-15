@@ -74,6 +74,7 @@ export function DashboardPage({
   rotation,
   profile,
   catalog = [],
+  language = 'en',
   activeFarmName,
   onSwitchFarm,
   onLocation,
@@ -88,6 +89,7 @@ export function DashboardPage({
   rotation: RotationReport | null;
   profile?: FarmProfile | null;
   catalog?: CatalogCrop[];
+  language?: LanguageChoice | null;
   activeFarmName?: string;
   onSwitchFarm?: () => void;
   onLocation: () => void;
@@ -103,6 +105,8 @@ export function DashboardPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   async function load() {
     if (!location) return;
@@ -137,13 +141,81 @@ export function DashboardPage({
     }
   }, [location?.latitude, location?.longitude]);
 
-  function speak() {
-    const message = weather?.advisory
-      ? `${weather.advisory.title}. ${weather.advisory.message}`
-      : 'Choose your farm location to receive local guidance.';
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(message));
+  async function speak() {
+    if (speaking) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    const title = weather?.advisory?.title || t('todaysFieldNote');
+    const msg = weather?.advisory?.message || t('healthyHarvestDecisions');
+    let textToRead = `${title}. ${msg}`;
+
+    setSpeaking(true);
+
+    try {
+      const targetLang = language || 'en';
+      if (targetLang !== 'en') {
+        try {
+          const transRes = await fetch('/api/language/translate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text: textToRead.slice(0, 300), language: targetLang})
+          });
+          if (transRes.ok) {
+            const transData = await transRes.json();
+            if (transData.translation) textToRead = transData.translation;
+          }
+        } catch {
+          // Keep text
+        }
+      }
+
+      // Khaya TTS v2 synthesis
+      const res = await fetch('/api/language/speak', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          text: textToRead.slice(0, 800),
+          language: targetLang,
+          speaker_id: 'female'
+        })
+      });
+
+      if (!res.ok) throw new Error('Khaya speech unavailable');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+
+      await audio.play();
+    } catch {
+      // Fallback to browser speechSynthesis
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(textToRead);
+        utterance.lang = language === 'tw' ? 'ak' : language === 'ee' ? 'ee' : 'en-GB';
+        utterance.rate = 0.82;
+        utterance.onend = () => setSpeaking(false);
+        utterance.onerror = () => setSpeaking(false);
+        window.speechSynthesis.speak(utterance);
+      } else {
+        setSpeaking(false);
+      }
     }
   }
 
@@ -179,15 +251,15 @@ export function DashboardPage({
             <ChevronDown size={15} />
           </button>
           <div>
-            <span className="eco-overline">FARM JOURNAL</span>
+            <span className="eco-overline">{t('farmJournal')}</span>
             <h1>
-              {greeting()},<br />
-              <em>welcome to Agronex.</em>
+              {getGreeting(t)},<br />
+              <em>{t('welcomeAgronex')}</em>
             </h1>
             <p>
               {location?.label
-                ? `Field insights for ${location.label}`
-                : 'Small, clear decisions for a healthier harvest.'}
+                ? t('fieldInsights', {location: location.label})
+                : t('healthyHarvestDecisions')}
             </p>
           </div>
         </div>
@@ -211,8 +283,8 @@ export function DashboardPage({
           {/* Farm Snapshot - Fast info for typical farmer */}
           <section className="home-card farm-summary-card">
             <div className="section-head-simple">
-              <h2>🌱 {farmDisplayName} Snapshot</h2>
-              <span className="data-pill">Active Field</span>
+              <h2>🌱 {t('farmSnapshot', {name: farmDisplayName})}</h2>
+              <span className="data-pill">{t('activeField')}</span>
             </div>
 
             <div className="summary-tiles-grid">
@@ -221,8 +293,8 @@ export function DashboardPage({
                   <Sprout size={20} />
                 </span>
                 <div>
-                  <small>Season Crops</small>
-                  <strong>{displayCrops || 'Planning in progress'}</strong>
+                  <small>{t('seasonCrops')}</small>
+                  <strong>{displayCrops || t('planningInProgress')}</strong>
                 </div>
               </div>
 
@@ -231,11 +303,11 @@ export function DashboardPage({
                   <Droplets size={20} />
                 </span>
                 <div>
-                  <small>Soil Moisture</small>
+                  <small>{t('soilMoisture')}</small>
                   <strong>
                     {soilMoisture !== null
-                      ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? 'Good' : 'Dry'})`
-                      : 'Adequate'}
+                      ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? t('good') : t('dry')})`
+                      : t('adequate')}
                   </strong>
                 </div>
               </div>
@@ -245,7 +317,7 @@ export function DashboardPage({
                   <CloudSun size={20} />
                 </span>
                 <div>
-                  <small>Air Humidity</small>
+                  <small>{t('airHumidity')}</small>
                   <strong>{number(weather?.current.humidity, '%')}</strong>
                 </div>
               </div>
@@ -255,13 +327,13 @@ export function DashboardPage({
                   <CloudRain size={20} />
                 </span>
                 <div>
-                  <small>Water Access</small>
+                  <small>{t('waterAccess')}</small>
                   <strong>
                     {profile?.water === 'full_irrigation'
-                      ? 'Irrigated'
+                      ? t('irrigated')
                       : profile?.water === 'some_irrigation'
-                      ? 'Partial irrigation'
-                      : 'Rain-fed'}
+                      ? t('partialIrrigation')
+                      : t('rainFed')}
                   </strong>
                 </div>
               </div>
@@ -272,7 +344,7 @@ export function DashboardPage({
           <section className="eco-advisory">
             <div className="eco-advisory-top">
               <span className="eco-live">
-                <i /> TODAY'S FIELD NOTE
+                <i /> {t('todaysFieldNote')}
               </span>
               <button
                 type="button"
@@ -281,7 +353,7 @@ export function DashboardPage({
                 className="advisory-listen-btn"
               >
                 <Mic size={16} />
-                <span>Listen</span>
+                <span>{speaking ? t('stop') : t('listen')}</span>
               </button>
             </div>
             <div className="eco-advisory-body">
@@ -294,7 +366,7 @@ export function DashboardPage({
           <section className="home-card weather-card">
             <div className="weather-card-header">
               <div>
-                <span className="eco-overline">FIELD WEATHER & FORECAST</span>
+                <span className="eco-overline">{t('fieldWeatherForecast')}</span>
                 <div className="weather-location-pill">
                   <MapPin size={14} />
                   <span>{location?.label || 'Your farm area'}</span>
@@ -315,7 +387,7 @@ export function DashboardPage({
             <div className="weather-feature-view">
               <div className="weather-primary-info">
                 <span className="weather-selected-date">
-                  {activeDay ? formatFullDate(activeDay.date, selectedDayIdx) : 'Today'}
+                  {activeDay ? formatFullDate(activeDay.date, selectedDayIdx, t) : 'Today'}
                 </span>
                 <div className="weather-temp-row">
                   <WeatherIcon
@@ -326,7 +398,7 @@ export function DashboardPage({
                     {number(weather?.current.temperatureC, '°C')}
                   </strong>
                   <span className="weather-condition-desc">
-                    {weatherCondition(activeDay?.weatherCode ?? weather?.current.weatherCode)}
+                    {weatherCondition(activeDay?.weatherCode ?? weather?.current.weatherCode, t)}
                   </span>
                 </div>
               </div>
@@ -336,21 +408,21 @@ export function DashboardPage({
                 <div className="weather-metric-tile">
                   <Droplets size={17} className="metric-icon-blue" />
                   <div>
-                    <small>Humidity</small>
+                    <small>{t('airHumidity')}</small>
                     <strong>{number(weather?.current.humidity, '%')}</strong>
                   </div>
                 </div>
                 <div className="weather-metric-tile">
                   <CloudRain size={17} className="metric-icon-blue" />
                   <div>
-                    <small>Rain chance</small>
+                    <small>{t('rainChance')}</small>
                     <strong>{number(activeDay?.rainProbability, '%')}</strong>
                   </div>
                 </div>
                 <div className="weather-metric-tile">
                   <Wind size={17} className="metric-icon-green" />
                   <div>
-                    <small>Wind</small>
+                    <small>{t('windSpeed')}</small>
                     <strong>{number(weather?.current.windKmh, ' km/h')}</strong>
                   </div>
                 </div>
@@ -367,7 +439,7 @@ export function DashboardPage({
             {/* 7-Day Forecast Carousel / Clickable Day Row */}
             {days.length > 0 && (
               <div className="weather-week-section">
-                <span className="weather-week-label">7-DAY FORECAST · TAP A DAY TO VIEW</span>
+                <span className="weather-week-label">{t('sevenDayOutlook')}</span>
                 <div className="weather-week-carousel" role="tablist" aria-label="7 day forecast">
                   {days.slice(0, 7).map((d, i) => {
                     const isSelected = i === selectedDayIdx;
