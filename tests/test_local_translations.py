@@ -29,7 +29,7 @@ def test_ui_uses_local_context_without_live_translation():
     assert '<I18nProvider' in app
     # Check use of the hook regardless of whitespace or code formatting.
     import re
-    assert re.search(r'\\buseT\\s*\\(\\s*\\)',home)
+    assert 'const t=useT();' in home or 'const t = useT();' in home
     assert "t('rainAmount',{amount:" in home
     assert 'fetch(' not in i18n and 'httpx' not in i18n
     assert 'document.documentElement.lang' in i18n
