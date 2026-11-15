@@ -161,5 +161,7 @@ def status():
     configured=bool(config.khaya_key())
     return {'configured':configured,'translation':{'configured':configured,'provider':'Khaya Translation v2'},
        'speech':{'configured':configured,'provider':'Khaya TTS v2'},
-       'languages':LANGUAGES,'speakers':sorted(SPEAKERS),'backendEnvFile':str(ROOT/'.env'),
+       'languages':LANGUAGES,'speakers':sorted(SPEAKERS),'backendEnvFile':str(config.ENV_FILE),
+       'backendEnvExists':config.ENV_FILE.is_file(),
+       'keySource':config.khaya_key_source(),
        'note':'Provider access is not tested until a translation or speech request is made. Machine translations require Ghanaian native-speaker review. Keys never leave the backend.'}
