@@ -26,7 +26,7 @@ const ICONS=[MapPin,CloudSun,Sprout,ClipboardList,CalendarDays];
 const ACTIVE_FARM_KEY='cropwise.active-mapped-farm';
 function errorText(e:unknown){return e instanceof Error?e.message:String(e);}
 export default function App(){
- const [language,setLanguage]=useState<LanguageChoice|null>(()=>{const value=localStorage.getItem('cropwise.language');return ['en','tw','ga','ee'].includes(value||'')?value as LanguageChoice:null;});
+ const [language,setLanguage]=useState<LanguageChoice|null>(()=>{const value=localStorage.getItem('cropwise.language');return ['en','tw','ee'].includes(value||'')?value as LanguageChoice:null;});
  const tr=(key:string,vars:Record<string,string|number>={})=>text(key,language||'en',vars);
  const [largeText,setLargeText]=useState(()=>localStorage.getItem('cropwise.large-text')==='true');
  const [contrast,setContrast]=useState(()=>localStorage.getItem('cropwise.high-contrast')==='true');
