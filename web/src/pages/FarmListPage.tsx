@@ -62,25 +62,24 @@ export function FarmListPage({
               <article
                 key={f.id}
                 className={`farm-summary-card-tile ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectFarm(f)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectFarm(f);
-                  }
-                }}
               >
-                <div className="farm-tile-icon-box">
+                {/* One real button for opening the farm; the delete button sits beside it
+                    (a button inside a role="button" card was a nested-interactive error). */}
+                <button
+                  type="button"
+                  className="farm-tile-open"
+                  onClick={() => onSelectFarm(f)}
+                  aria-current={isActive ? 'true' : undefined}
+                >
+                <span className="farm-tile-icon-box">
                   <MapPin size={22} className={isActive ? 'icon-active' : ''} />
-                </div>
+                </span>
 
-                <div className="farm-tile-info">
-                  <div className="farm-tile-title-row">
+                <span className="farm-tile-info">
+                  <span className="farm-tile-title-row">
                     <strong>{f.name}</strong>
                     {isActive && <span className="active-farm-badge">{t('activeBadge')}</span>}
-                  </div>
+                  </span>
                   <span className="farm-tile-coords">
                     {f.hasBoundary
                       ? `${f.areaHectares?.toFixed(2)} hectares · ${t('boundaryDrawn')}`
@@ -89,7 +88,12 @@ export function FarmListPage({
                   <small className="farm-tile-location">
                     {f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}
                   </small>
-                </div>
+                </span>
+
+                <span className="farm-tile-arrow" aria-hidden="true">
+                  <ChevronRight size={20} />
+                </span>
+                </button>
 
                 <button
                   type="button"
@@ -105,7 +109,7 @@ export function FarmListPage({
                     background: 'transparent',
                     border: 0,
                     padding: '8px',
-                    color: '#9ca3af',
+                    color: '#5f6b63',
                     cursor: 'pointer',
                     borderRadius: 8,
                     display: 'flex',
@@ -116,10 +120,6 @@ export function FarmListPage({
                 >
                   <Trash2 size={18} />
                 </button>
-
-                <div className="farm-tile-arrow">
-                  <ChevronRight size={20} />
-                </div>
               </article>
             );
           })}

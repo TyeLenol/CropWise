@@ -163,10 +163,10 @@ export function MarketPage({
           type="button"
           className={`market-listen-pill ${speaking ? 'speaking' : ''}`}
           onClick={speakPrices}
-          aria-label="Listen to commodity market prices"
         >
-          <Volume2 size={16} />
+          <Volume2 size={16} aria-hidden="true" />
           <span>{speaking ? 'Reading…' : t('readAloud')}</span>
+          <span className="sr-only"> market prices</span>
         </button>
       </div>
 

@@ -1,4 +1,5 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {ConfirmModal} from './ConfirmModal';
 import {Accessibility,Languages,MapPin,RotateCcw,ShieldCheck,X,Globe} from 'lucide-react';
 import type {LanguageChoice} from './LanguageGate';
 import type {TranslationState} from './LiveTranslation';
@@ -34,11 +35,15 @@ export function SettingsSheet({
 }: Props) {
   const close = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLElement>(null);
+  // Reset wipes every saved farm on this device, so it gets the same confirmation as the Settings page.
+  const [confirmReset, setConfirmReset] = useState(false);
+  const confirmOpen = useRef(false);
+  confirmOpen.current = confirmReset;
 
   useEffect(() => {
     close.current?.focus();
     const trap = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || !sheet.current) return;
+      if (event.key !== 'Tab' || !sheet.current || confirmOpen.current) return;
       const focusable = [
         ...sheet.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]),select:not([disabled]),input:not([disabled]),a[href]'
@@ -160,7 +165,7 @@ export function SettingsSheet({
             <span>Active location:</span>
             <strong>{location || 'No active farm set'}</strong>
           </div>
-          <button className="settings-reset" onClick={onReset} style={{ marginTop: 12 }}>
+          <button className="settings-reset" onClick={() => setConfirmReset(true)} aria-haspopup="dialog" style={{ marginTop: 12 }}>
             <RotateCcw size={17} /> Reset local farm data
           </button>
         </section>
@@ -169,6 +174,19 @@ export function SettingsSheet({
           Done
         </button>
       </section>
+      <div onMouseDown={event => event.stopPropagation()}>
+      <ConfirmModal
+        open={confirmReset}
+        title="Reset local farm data?"
+        message="This removes every saved farm, crop plan and cached result on this device. It cannot be undone."
+        confirmLabel="Reset all data"
+        onConfirm={() => {
+          setConfirmReset(false);
+          onReset();
+        }}
+        onCancel={() => setConfirmReset(false)}
+      />
+      </div>
     </div>
   );
 }

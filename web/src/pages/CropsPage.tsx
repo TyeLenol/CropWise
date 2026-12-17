@@ -3,13 +3,8 @@ import {useMemo,useState} from 'react';
 import {Search,Leaf,Check,ArrowRight,Info,SlidersHorizontal,ShoppingBasket,Sprout,Sparkles} from 'lucide-react';
 import type {CropReport,Crop} from '../types';
 import {Panel,Eyebrow,Button,Loading,Status,Field} from '../components/UI';
-
-const ICONS:Record<string,string>={
-  maize:'🌽',cocoa:'🍫',tomato:'🍅',okra:'🌱',cassava:'🥔',rice:'🌾',
-  cowpea:'🫘',groundnut:'🥜',soybean:'🫘',bambara:'🥜',pigeon_pea:'🫘',
-  banana:'🍌',plantain:'🍌',onion:'🧅',carrot:'🥕',cabbage:'🥬',pineapple:'🍍',
-  sorghum:'🌾',millet:'🌾',yam:'🍠',sweet_potato:'🍠',pepper:'🌶️',watermelon:'🍉'
-};
+import {CropPhoto} from '../components/CropPhoto';
+import {PhotoCredits} from '../components/PhotoCredits';
 
 const LABELS:Record<string,string>={
   Excellent:'Top Match',
@@ -18,10 +13,14 @@ const LABELS:Record<string,string>={
   Poor:'Low Match'
 };
 
+// Use the botanical family first. The old substring check matched "pea" inside "pearl millet".
+const LEGUME_IDS=['cowpea','groundnut','soybean','peanut','bambara','pigeon-pea','pigeon_pea','common-bean','chickpea','lentil','mung-bean','field-pea','green-beans'];
 const isLegumeCrop=(c:Crop):boolean=>{
-  const s=`${c.id} ${c.name} ${c.category} ${c.family}`.toLowerCase();
-  return s.includes('legume') || s.includes('fab') ||
-    ['cowpea','groundnut','soybean','peanut','bambara','pigeon','bean','pea'].some(k=>s.includes(k));
+  const family=`${c.family||''}`.toLowerCase();
+  const category=`${c.category||''}`.toLowerCase();
+  if(family)return family.includes('fabaceae')||family.includes('leguminosae');
+  if(category.includes('legume'))return true;
+  return LEGUME_IDS.includes(c.id);
 };
 
 export function CropsPage({
@@ -140,7 +139,8 @@ export function CropsPage({
 
       {report && !loading && (
         <>
-          <Panel>
+          <div className="crop-picker-layout">
+          <Panel className="crop-browser-panel">
             <div className="section-header">
               <div className="section-icon"><Leaf/></div>
               <div>
@@ -233,6 +233,7 @@ export function CropsPage({
             <p className="crop-method-note">
               <Info size={16}/> Weather match is calculated from regional rainfall and temperature suitability.
             </p>
+            <PhotoCredits/>
           </Panel>
 
           {/* Shortlist & Legume Requirement Guidance */}
@@ -276,6 +277,7 @@ export function CropsPage({
               </Status>
             )}
           </Panel>
+          </div>
 
           {/* Bottom Actions Bar */}
           <div className="form-actions">
@@ -311,11 +313,8 @@ function CropTile({
       className={`crop-tile ${chosen?'chosen':''}`}
       onClick={onToggle}
       aria-pressed={chosen}
-      aria-label={`${chosen?'Remove':'Add'} ${crop.name}`}
     >
-      <span className="crop-art" aria-hidden="true">
-        {ICONS[crop.id]||(legume?'🫘':'🌾')}
-      </span>
+      <CropPhoto id={crop.id} legume={legume} className="crop-art"/>
 
       <span className="crop-list-content">
         <span className="crop-list-heading">

@@ -266,7 +266,7 @@ export function DashboardPage({
   const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || 'My Farm';
 
   return (
-    <main className="eco-home">
+    <div className="eco-home">
       {/* Hero with Natural Greeting and the Farm Picker Button */}
       <section className="eco-hero">
         <img src={HERO_PHOTO} alt="Lush farm field" />
@@ -547,6 +547,6 @@ export function DashboardPage({
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }
