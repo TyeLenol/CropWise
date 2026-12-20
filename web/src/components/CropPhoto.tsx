@@ -8,7 +8,7 @@ import {useState} from 'react';
 const FALLBACK:Record<string,string>={
   maize:'🌽',tomato:'🍅',cassava:'🥔',rice:'🌾',groundnut:'🥜',onion:'🧅',carrot:'🥕',cabbage:'🥬',
   pineapple:'🍍',banana:'🍌',plantain:'🍌','sweet-potato':'🍠',yam:'🍠','chilli-pepper':'🌶️',
-  'sweet-pepper':'🫑',watermelon:'🍉',cucumber:'🥒',eggplant:'🍆',garlic:'🧄',cocoa:'🍫',soil_rest:'🌿'
+  'sweet-pepper':'🫑',watermelon:'🍉',pumpkin:'🎃',cucumber:'🥒',eggplant:'🍆',garlic:'🧄',cocoa:'🍫',soil_rest:'🌿'
 };
 
 /** Normalises ids like `sweet_potato` (older code) to the catalogue's `sweet-potato`. */

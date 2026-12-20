@@ -6,13 +6,6 @@
   "license": "CC BY-SA 3.0",
   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
  },
- "bambara-groundnut": {
-  "file": "Vigna subterranea.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Vigna_subterranea.jpg",
-  "artist": "Joseph Pohl",
-  "license": "Public domain",
-  "licenseUrl": ""
- },
  "banana": {
   "file": "Bananavarieties.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Bananavarieties.jpg",
@@ -54,6 +47,13 @@
   "artist": "CIAT c/o:Neil Palmer",
   "license": "CC BY-SA 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ "cauliflower": {
+  "file": "Stack of cauliflower heads.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Stack_of_cauliflower_heads.jpg",
+  "artist": "Jeffery Martin",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
  },
  "chilli-pepper": {
   "file": "Madame Jeanette and other chillies.jpg",
@@ -285,13 +285,6 @@
   "artist": "China News Service",
   "license": "CC BY 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
- },
- "sesame": {
-  "file": "Sesamum indicum - Köhler–s Medizinal-Pflanzen-129.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Sesamum_indicum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-129.jpg",
-  "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
-  "license": "Public domain",
-  "licenseUrl": ""
  },
  "sorghum": {
   "file": "Sorghum bicolor03.jpg",
