@@ -47,8 +47,26 @@ def test_market_database_and_endpoints(monkeypatch,tmp_path):
 
 def test_market_no_data_safe(monkeypatch,tmp_path):
     monkeypatch.setattr(market_data,'DB',tmp_path/'missing.sqlite3')
+    async def source_down(force=False):
+        return {'status':'source_unavailable'}
+    monkeypatch.setattr(market_data,'refresh_official',source_down)
     result=TestClient(main.app).get('/api/markets').json()
     assert result['status']=='unavailable' and result['records']==[]
+
+
+def test_empty_store_imports_official_prices_on_first_request(monkeypatch,tmp_path):
+    # Serverless cold starts begin with an empty /tmp database.
+    monkeypatch.setattr(market_data,'DB',tmp_path/'cold.sqlite3')
+    calls=[]
+    async def official(force=False):
+        calls.append(force)
+        return {'status':'imported',**market_data.import_csv(SAMPLE_CSV)}
+    monkeypatch.setattr(market_data,'refresh_official',official)
+    c=TestClient(main.app)
+    rows=c.get('/api/markets',params={'crop':'cowpea'}).json()['records']
+    assert [r['market'] for r in rows]==['Techiman']
+    c.get('/api/markets',params={'crop':'maize'})
+    assert len(calls)==1  # Only an empty store triggers an import.
 
 
 def test_satellite_needs_setup(monkeypatch):

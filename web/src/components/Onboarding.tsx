@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Contrast,Leaf,Play,Volume2,CaseUpper} from 'lucide-react';
 import type {LanguageChoice} from './LanguageGate';
 
@@ -18,6 +18,10 @@ type Props={
 
 export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contrast,onContrast}:Props){
  const [step,setStep]=useState(0);
+ const headingRef=useRef<HTMLHeadingElement>(null);
+ const firstRender=useRef(true);
+ // Move focus to the new slide's heading so screen readers announce it (WCAG 2.4.3).
+ useEffect(()=>{if(firstRender.current){firstRender.current=false;return;}headingRef.current?.focus({preventScroll:true});},[step]);
  function speak(){
    const text='Welcome to Agronex. Your farm, made clearer.';
    if('speechSynthesis' in window){
@@ -45,7 +49,7 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
       <div className="ob-content ob-access">
        <div className="ob-icon"><Volume2/></div>
        <span className="eyebrow">BUILT FOR EVERY FARMER</span>
-       <h1>Make Agronex work for you.</h1>
+       <h1 ref={headingRef} tabIndex={-1}>Make Agronex work for you.</h1>
        <p>These settings stay on this device and can be changed any time.</p>
        <div style={{margin:'20px 0',borderTop:'1.5px solid var(--line)'}} />
        <div className="ob-toggles">
@@ -64,7 +68,7 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
       <div className="ob-content">
         <div className={`ob-art ${slides[step].art}`}><div className="ob-art-glow"/><SlideIcon/></div>
         <span className="eyebrow">{slides[step].kicker}</span>
-        <h1>{slides[step].title}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>{slides[step].title}</h1>
         <p>{slides[step].copy}</p>
       </div>
     )}

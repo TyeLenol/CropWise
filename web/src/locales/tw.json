@@ -279,5 +279,20 @@
   "drawBoundary": "Twe afuo hyeɛ",
   "adjustBoundary": "Hwɛ na sesa hyeɛ wɔ mfonin so",
   "pinnedLocation": "Afuo bea a yɛatwe",
-  "hectaresWithBoundary": "{{area}} hekta a hyeɛ da mu"
+  "hectaresWithBoundary": "{{area}} hekta a hyeɛ da mu",
+  "crop.maize": "Aburo",
+  "crop.cowpea": "Adua",
+  "crop.groundnut": "Nkateɛ",
+  "crop.cassava": "Bankye",
+  "crop.yam": "Bayerɛ",
+  "crop.plantain": "Brodeɛ",
+  "crop.cocoyam": "Mankani",
+  "crop.chilli-pepper": "Mako",
+  "crop.tomato": "Ntoosi",
+  "crop.okra": "Nkruma",
+  "crop.rice": "Ɛmo",
+  "crop.onion": "Gyeene",
+  "crop.cocoa": "Kookoo",
+  "crop.garden-egg": "Nyaadewa",
+  "crop.banana": "Kwadu"
 }

@@ -1,6 +1,7 @@
-import {useT} from '../i18n';
+import {cropName,intlLocale,useLanguage,useT} from '../i18n';
+import {useDataSaver} from '../dataSaver';
 import {useEffect, useRef, useState} from 'react';
-import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,RefreshCw,Store,Wind,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout} from 'lucide-react';
+import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,RefreshCw,Store,Wind,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout,Umbrella} from 'lucide-react';
 import {api,query} from '../api';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
 import type {LanguageChoice} from '../components/LanguageGate';
@@ -31,14 +32,14 @@ const ACTION_PHOTO = 'https://images.unsplash.com/photo-1733054434298-d1ad105d5c
 const number = (value: number | null | undefined, suffix = '') =>
   typeof value === 'number' && Number.isFinite(value) ? `${Math.round(value)}${suffix}` : '—';
 
-const formatDayName = (value: string, index: number) => {
-  if (index === 0) return 'Today';
-  return new Date(`${value}T12:00`).toLocaleDateString('en-GH', { weekday: 'short' });
+const formatDayName = (value: string, index: number, locale: string, today: string) => {
+  if (index === 0) return today;
+  return new Date(`${value}T12:00`).toLocaleDateString(locale, { weekday: 'short' });
 };
 
-const formatFullDate = (value: string, index: number, t: (k: string, v?: Record<string, string | number>) => string) => {
+const formatFullDate = (value: string, index: number, t: (k: string, v?: Record<string, string | number>) => string, locale: string) => {
   const d = new Date(`${value}T12:00`);
-  const str = d.toLocaleDateString('en-GH', { weekday: 'short', month: 'short', day: 'numeric' });
+  const str = d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
   return index === 0 ? t('todayFull', { date: str }) : str;
 };
 
@@ -100,6 +101,9 @@ export function DashboardPage({
   onMarkets?: () => void;
 }) {
   const t = useT();
+  const uiLanguage = useLanguage();
+  const locale = intlLocale(uiLanguage);
+  const [dataSaver] = useDataSaver();
   const [weather, setWeather] = useState<Weather | null>(null);
   const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -259,7 +263,7 @@ export function DashboardPage({
   const rawCropIds = profile?.mustGrow || plan?.seasons.map(s => s.action).filter(a => a !== 'soil_rest') || [];
   const uniqueCropIds = [...new Set(rawCropIds)];
   const displayCrops = uniqueCropIds
-    .map(id => catalog.find(c => c.id === id)?.name || id)
+    .map(id => cropName(id, catalog.find(c => c.id === id)?.name || id, uiLanguage))
     .slice(0, 3)
     .join(', ');
 
@@ -269,7 +273,7 @@ export function DashboardPage({
     <div className="eco-home">
       {/* Hero with Natural Greeting and the Farm Picker Button */}
       <section className="eco-hero">
-        <img src={HERO_PHOTO} alt="Lush farm field" />
+        {!dataSaver && <img src={HERO_PHOTO} alt="Lush farm field" />}
         <div className="eco-hero-shade" />
         <div className="eco-hero-content">
           <button
@@ -419,7 +423,7 @@ export function DashboardPage({
             <div className="weather-feature-view">
               <div className="weather-primary-info">
                 <span className="weather-selected-date">
-                  {activeDay ? formatFullDate(activeDay.date, selectedDayIdx, t) : 'Today'}
+                  {activeDay ? formatFullDate(activeDay.date, selectedDayIdx, t, locale) : t('today')}
                 </span>
                 <div className="weather-temp-row">
                   <WeatherIcon
@@ -459,9 +463,9 @@ export function DashboardPage({
                   </div>
                 </div>
                 <div className="weather-metric-tile">
-                  <Sun size={17} className="metric-icon-amber" />
+                  <Umbrella size={17} className="metric-icon-blue" />
                   <div>
-                    <small>Rain volume</small>
+                    <small>{t('rainVolume')}</small>
                     <strong>{number(activeDay?.rainMm, ' mm')}</strong>
                   </div>
                 </div>
@@ -484,7 +488,7 @@ export function DashboardPage({
                         className={`weather-day-tile ${isSelected ? 'active' : ''}`}
                         onClick={() => setSelectedDayIdx(i)}
                       >
-                        <span className="day-name">{formatDayName(d.date, i)}</span>
+                        <span className="day-name">{formatDayName(d.date, i, locale, t('today'))}</span>
                         <WeatherIcon code={d.weatherCode} size={22} />
                         <span className="day-rain-prob">
                           {d.rainProbability ? `${Math.round(d.rainProbability)}%` : '0%'}
@@ -502,7 +506,7 @@ export function DashboardPage({
 
           {/* Action Photo Banner */}
           <section className="eco-action-photo">
-            <img src={ACTION_PHOTO} alt="Aerial green agricultural fields" />
+            {!dataSaver && <img src={ACTION_PHOTO} alt="Aerial green agricultural fields" />}
             <div className="eco-action-shade" />
             <div>
               <span className="eco-overline">GROW WITH PURPOSE</span>

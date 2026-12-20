@@ -32,3 +32,6 @@ web/.env*
 /data/*.csv
 /data/*.parquet
 .vscode/settings.json
+
+# Scratch files
+/.tmp/
