@@ -35,3 +35,6 @@ web/.env*
 
 # Scratch files
 /.tmp/
+
+# Vercel builds the frontend itself
+web/dist/
