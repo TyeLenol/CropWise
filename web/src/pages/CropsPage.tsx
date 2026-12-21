@@ -92,6 +92,13 @@ export function CropsPage({
     });
   },[top30Crops,catFilter,search,cn]);
 
+  // Badges only earn their place when they differ between crops.
+  const scoresVary=useMemo(()=>new Set(top30Crops.map(c=>c.score)).size>1,[top30Crops]);
+  const labelsVary=useMemo(()=>new Set(top30Crops.map(c=>c.suitability)).size>1,[top30Crops]);
+  const [showAll,setShowAll]=useState(false);
+  const capped=!showAll&&!search&&catFilter==='all'&&matches.length>12;
+  const visible=capped?matches.slice(0,12):matches;
+
   // Check Legume Requirement for Crop Rotation
   const hasLegume=useMemo(()=>{
     if(!report?.seasons[0]?.crops)return false;
@@ -146,7 +153,7 @@ export function CropsPage({
               <div className="section-icon"><Leaf/></div>
               <div>
                 <h2>{t('exploreMatches')}</h2>
-                <p>Tap anywhere on a crop card to select it for your rotation.</p>
+                <p>Choose the crops you want in your rotation.</p>
               </div>
             </div>
 
@@ -168,7 +175,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='legume'?'active':''}`}
                 onClick={()=>setCatFilter('legume')}
               >
-                🫘 Legumes (Soil Restorers)
+                Legumes (restore soil)
               </button>
               <button
                 type="button"
@@ -177,7 +184,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='cereal'?'active':''}`}
                 onClick={()=>setCatFilter('cereal')}
               >
-                🌽 Grains & Cereals
+                Grains
               </button>
               <button
                 type="button"
@@ -186,7 +193,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='tuber'?'active':''}`}
                 onClick={()=>setCatFilter('tuber')}
               >
-                🥔 Roots & Tubers
+                Roots and tubers
               </button>
               <button
                 type="button"
@@ -195,7 +202,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='vegetable'?'active':''}`}
                 onClick={()=>setCatFilter('vegetable')}
               >
-                🍅 Vegetables & Cash
+                Vegetables
               </button>
             </div>
 
@@ -210,30 +217,38 @@ export function CropsPage({
             </div>
 
             <div className="result-caption">
-              <span>Showing {matches.length} recommended crops</span>
+              <span>Showing {visible.length} of {matches.length} recommended crops</span>
               <span>{t('selectedCrops',{count:selected.length})}</span>
             </div>
 
             {/* Constrained Scroll Container with Length Cap so user never scrolls endlessly */}
             <div className="crop-grid-scroll" role="region" aria-label="Crop recommendations">
               {matches.length ? (
-                matches.map(c=>(
+                visible.map(c=>(
                   <CropTile
                     key={c.id}
                     crop={c}
+                    showScore={scoresVary}
+                    showLabel={labelsVary}
                     chosen={selected.includes(c.id)}
                     seasonLength={season?.length_days||0}
                     onToggle={()=>onToggle(c.id)}
                   />
                 ))
               ) : (
-                <Status type="warn">No crops found matching this filter. Tap "All" to view options.</Status>
+                <Status type="warn">No crops found matching this filter. Choose "All" to see every option.</Status>
               )}
             </div>
+            {capped&&(
+              <button type="button" className="cw-btn cw-outline show-all-crops" onClick={()=>setShowAll(true)}>
+                Show all {matches.length} crops
+              </button>
+            )}
 
             <p className="crop-method-note">
-              <Info size={16}/> Weather match is calculated from regional rainfall and temperature suitability.
+              <Info size={16}/> Weather match compares each crop's rainfall and temperature range with this area's typical seasons.
             </p>
+            <p className="data-source">Source: NASA POWER monthly averages, {report.period}, and Agronex crop thresholds (curated, not field trials).</p>
             <PhotoCredits/>
           </Panel>
 
@@ -270,11 +285,11 @@ export function CropsPage({
               </Status>
             ) : !hasLegume ? (
               <Status type="warn">
-                🌱 <strong>Crop Rotation Rule:</strong> Please select at least one legume (e.g. Cowpea, Groundnut, or Soybean) to replenish nitrogen in your soil.
+                <strong>Add a legume.</strong> Choose at least one legume (e.g. Cowpea, Groundnut, or Soybean) to replenish nitrogen in your soil.
               </Status>
             ) : (
               <Status type="success">
-                ✓ <strong>Great rotation mix!</strong> You have chosen {selected.length} crops including soil-restoring legumes.
+                <strong>Good rotation mix.</strong> You have chosen {selected.length} crops including soil-restoring legumes.
               </Status>
             )}
           </Panel>
@@ -297,12 +312,16 @@ function CropTile({
   crop,
   chosen,
   onToggle,
-  seasonLength
+  seasonLength,
+  showScore=true,
+  showLabel=true
 }: {
   crop:Crop;
   chosen:boolean;
   onToggle:()=>void;
   seasonLength:number;
+  showScore?:boolean;
+  showLabel?:boolean;
 }){
   const t=useT();
   const cn=useCropName();
@@ -327,10 +346,12 @@ function CropTile({
         </span>
 
         <span style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+          {(showLabel||requiresMultiSeason)&&(
           <span className={`suitability ${requiresMultiSeason?'s-extended':`s-${crop.suitability.toLowerCase()}`}`}>
             {requiresMultiSeason?'Longer cycle':LABELS[crop.suitability as keyof typeof LABELS]||'Recommended'}
           </span>
-          {crop.score !== null && (
+          )}
+          {showScore && crop.score !== null && (
             <span className="suitability" style={{background:'#eef6e8',color:'#22543d'}}>
               {crop.score}% weather match
             </span>

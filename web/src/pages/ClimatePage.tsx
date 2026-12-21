@@ -4,6 +4,7 @@ import {CloudRain,Sun,CloudSun,CalendarDays,ChevronDown,Database,ArrowRight} fro
 import {BarChart,Bar,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer} from 'recharts';
 import type {Climate,Location} from '../types';
 import {Panel,Eyebrow,Button,Status,Loading,Field} from '../components/UI';
+import {SeasonRibbon} from '../components/SeasonRibbon';
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmt=(v:number|null|undefined,unit='')=>typeof v==='number'?`${v.toLocaleString(undefined,{maximumFractionDigits:1})}${unit}`:'Unavailable';
 export function ClimatePage({climate,location,loading,error,onBack,onNext,onRetry}:{climate:Climate|null;location:Location|null;loading:boolean;error:string;onBack:()=>void;onNext:()=>void;onRetry:()=>void}){
@@ -12,6 +13,7 @@ export function ClimatePage({climate,location,loading,error,onBack,onNext,onRetr
  {loading&&<Loading label="Looking at the rainy seasons near your farm…"/>}{error&&<Status type="error" onRetry={onRetry}>{error} Try again, or check your internet connection.</Status>}
  {climate&&!loading&&<><details className="farmer-optional"><summary>{t('climateOptional')}</summary><div className="metrics"><div className="metric"><span className="metric-icon"><CloudRain/></span><small>{t('annualRain')}</small><strong>{fmt(climate.annual_rainfall_mm)}</strong><span>mm per year</span></div><div className="metric"><span className="metric-icon sun"><Sun/></span><small>{t('avgTemp')}</small><strong>{fmt(climate.avg_temperature_c)}</strong><span>degrees Celsius</span></div><div className="metric"><span className="metric-icon"><CalendarDays/></span><small>{t('growingPeriods')}</small><strong>{climate.seasons.seasons.length}</strong><span>Based on past rainfall</span></div></div></details>
  <Panel><div className="section-header"><div className="section-icon"><CloudSun size={25}/></div><div><h2>{t('yourSeasons')}</h2><p>{t('pastRainfall')}</p></div></div>
+ <SeasonRibbon climate={climate} title="Your farm year at a glance"/>
  {climate.seasons.seasons.length? <div className="season-grid">{climate.seasons.seasons.map((s,i)=><div className="season-tile" key={s.id}><div className="season-line"><span className="season-number">0{i+1}</span><span className="soft-pill">{s.length_days} days</span></div><h3>{s.label}</h3><strong>{s.start_name} to {s.end_name}</strong><div className="season-bottom"><span><CloudRain size={16}/>{fmt(s.rainfall_mm,' mm')}</span><span><Sun size={16}/>{fmt(s.avg_temperature_c,' °C')}</span></div></div>)}</div>:<Status type="warn">We couldn't find a clear planting season here. A local agriculture officer can help you choose the right time.</Status>}
  {climate.seasons.rainfall_lull_months?.length? <Status type="info">Months that tend to have less rain: {climate.seasons.rainfall_lull_months.map(m=>MONTHS[m-1]).join(', ')}. This doesn't always mean a drought.</Status>:null}
  </Panel>

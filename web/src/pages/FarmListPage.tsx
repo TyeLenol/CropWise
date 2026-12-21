@@ -45,7 +45,6 @@ export function FarmListPage({
     <div className="farm-list-page">
       <div className="page-title farm-list-header">
         <div>
-          <span className="eyebrow">YOUR PLOTS</span>
           <h1>{t('myFarms')}</h1>
           <p>{t('myFarmsDesc')}</p>
         </div>
@@ -123,6 +122,10 @@ export function FarmListPage({
               </article>
             );
           })}
+          <button type="button" className="farm-add-tile" onClick={onOpenMap}>
+            <Layers size={20} aria-hidden="true" />
+            <span><strong>Satellite boundary map</strong><small>See and measure all your fields</small></span>
+          </button>
         </div>
       ) : (
         <section className="home-card farm-empty-state">
@@ -164,12 +167,13 @@ export function FarmListPage({
         onCancel={() => !deleting && setFarmToDelete(null)}
       />
 
-      {/* Satellite boundary map direct access button */}
-      <div style={{ marginTop: 24, textAlign: 'center' }}>
-        <button type="button" className="quiet-action" onClick={onOpenMap} style={{ fontSize: '0.88rem' }}>
-          <Layers size={16} /> Open Full Satellite Boundary Map
-        </button>
-      </div>
+      {farms.length === 0 && (
+        <div style={{ marginTop: 24 }}>
+          <button type="button" className="quiet-action" onClick={onOpenMap} style={{ fontSize: '0.88rem' }}>
+            <Layers size={16} /> Open the satellite boundary map
+          </button>
+        </div>
+      )}
     </div>
   );
 }

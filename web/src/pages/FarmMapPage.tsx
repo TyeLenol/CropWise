@@ -427,7 +427,7 @@ export function FarmMapPage({
                     <small>
                       {f.hasBoundary?`Approx. ${f.areaHectares?.toFixed(2)} ha with boundary`:'Pinned location · boundary not drawn'}
                       {' · '}
-                      {f.profileStatus==='ready'?'✅ '+t('planSaved'):f.profileStatus==='draft'?'📝 '+t('inProgress'):'🌱 '+t('planNotStarted')}
+                      {f.profileStatus==='ready'?t('planSaved'):f.profileStatus==='draft'?t('inProgress'):t('planNotStarted')}
                       {f.lastCropName?` · Last crop: ${f.lastCropName}`:''}
                       {distance!==null?` · ${distance>=25?`About ${Math.round(distance)} km away`:'Same local area'}`:''}
                     </small>

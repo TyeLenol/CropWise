@@ -131,7 +131,7 @@ export function FarmDetailPage({
       {!isComplete && (
         <section className="farm-detail-pending-banner">
           <div>
-            <h3>🌱 {t('questionnairePending')}</h3>
+            <h3>{t('questionnairePending')}</h3>
             <p>
               {t('questionnairePendingDesc', { name: summary.farm.name })}
             </p>

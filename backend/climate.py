@@ -1,11 +1,13 @@
 """NASA POWER climate analysis. Real provider data only; missing values stay missing."""
 
 import asyncio
+import json
 import calendar
 import math
 import time
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
 from statistics import mean
 
 from backend import services
@@ -268,6 +270,29 @@ def detect_seasons(monthly):
     }
 
 
+SNAPSHOT_PATH = Path(__file__).resolve().parents[1] / "data" / "demo" / "nasa_power_snapshots.json"
+_snapshots = None
+
+
+def power_snapshot(dataset, lat, lon):
+    """Saved, unmodified NASA POWER responses for the demo towns (see data/demo/README.md).
+
+    Used only when the live NASA call fails, so a demo still works offline.
+    Returns (payload, info) or (None, None). Never interpolates or invents values.
+    """
+    global _snapshots
+    if _snapshots is None:
+        try:
+            _snapshots = json.loads(SNAPSHOT_PATH.read_text())
+        except (OSError, ValueError):
+            _snapshots = {}
+    for name, snap in _snapshots.items():
+        if abs(snap["latitude"] - lat) <= 0.02 and abs(snap["longitude"] - lon) <= 0.02 and dataset in snap:
+            return snap[dataset], {"name": name, "fetched": snap["fetched"],
+                                   "start_year": snap["start_year"], "end_year": snap["end_year"]}
+    return None, None
+
+
 async def cached_power_call(dataset, lat, lon, start_year, end_year):
     global _last_nasa_call
     rounded_lat, rounded_lon = round(lat, 2), round(lon, 2)
@@ -292,7 +317,13 @@ async def cached_power_call(dataset, lat, lon, start_year, end_year):
             await asyncio.sleep(pause)
         _last_nasa_call = time.monotonic()
         # Slower NASA endpoints need more than geocoding's timeout.
-        response = await services.request_json(url, params, timeout=40)
+        try:
+            response = await services.request_json(url, params, timeout=40)
+        except services.ProviderUnavailable:
+            saved, info = power_snapshot(dataset, lat, lon)
+            if saved is None:
+                raise
+            return saved, f"snapshot:{info['fetched']}:{info['start_year']}:{info['end_year']}"
         # Do not cache invalid payloads.
         data_and_units(response)
         services.write_cache(key, response, CACHE_TTL)
@@ -318,6 +349,14 @@ async def climate_report(lat, lon, today=None):
             sources_cached[dataset] = cached
         except (services.ProviderUnavailable, ClimateDataError) as exc:
             warnings.append(f"NASA {dataset} dataset unavailable: {exc}")
+    snapshot_dates = sorted({str(v).split(':')[1] for v in sources_cached.values() if str(v).startswith('snapshot:')})
+    if str(sources_cached.get('monthly', '')).startswith('snapshot:'):
+        # A saved copy covers the years it was downloaded for; label those, not this year's window.
+        _, _, snap_start, snap_end = str(sources_cached['monthly']).split(':')
+        start_year, end_year = int(snap_start), int(snap_end)
+    if snapshot_dates:
+        warnings.append("NASA POWER could not be reached, so Agronex used its saved copy of the NASA data for this town "
+                        f"(downloaded {', '.join(snapshot_dates)}).")
 
     if monthly is None and climatology is None:
         raise services.ProviderUnavailable("NASA POWER is currently unavailable for this location. Please retry later. No estimated climate data were generated.")

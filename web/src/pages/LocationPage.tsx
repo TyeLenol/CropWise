@@ -18,6 +18,13 @@ type Props = {
   onSelectMappedFarm?: (f: MappedFarm, l: Location) => void;
 };
 
+/** Towns with saved NASA POWER data (data/demo), chosen to show how the seasons differ. */
+const DEMO_TOWNS = [
+  {id: 'tamale', town: 'Tamale', label: 'Tamale, Northern Region (demo)', latitude: 9.40, longitude: -0.84, note: 'One rainy season'},
+  {id: 'techiman', town: 'Techiman', label: 'Techiman, Bono East (demo)', latitude: 7.59, longitude: -1.93, note: 'Two rainy seasons'},
+  {id: 'ho', town: 'Ho', label: 'Ho, Volta (demo)', latitude: 6.60, longitude: 0.47, note: 'Two seasons, short second one'},
+];
+
 export function LocationPage({location, onSelect, onNext, farmName, onFarmName, setupError, onGoToMap}: Props) {
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<Place[]>([]);
@@ -141,6 +148,28 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
             />
             <Button disabled={busy} type="submit">{t('search')}</Button>
           </form>
+        </div>
+
+        <div className="demo-towns">
+          <p><strong>Showing Agronex to someone?</strong> Try a demo town. The climate is real NASA POWER data; the farm is not a real farmer's.</p>
+          <div className="demo-town-list">
+            {DEMO_TOWNS.map(d => (
+              <button
+                key={d.id}
+                type="button"
+                aria-pressed={location?.source === 'demo' && location.label === d.label}
+                onClick={() => {
+                  onSelect({latitude: d.latitude, longitude: d.longitude, label: d.label, source: 'demo'});
+                  onFarmName?.(`Demo farm, ${d.town}`);
+                  setResults([]);
+                  setError('');
+                }}
+              >
+                <strong>{d.town}</strong>
+                <small>{d.note}</small>
+              </button>
+            ))}
+          </div>
         </div>
 
         {results.length > 0 && (

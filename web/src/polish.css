@@ -1,0 +1,118 @@
+/*
+  Type scale, colour roles, the quieter sidebar and motion.
+  Report items 6, 7 and 12 (Investor ready Agronex UI, Dec 2026).
+
+  Scale: 13 / 16 / 20 / 32 / 56 px. One hero figure per view (today's temperature).
+  Faces: Atkinson Hyperlegible Next for words, Atkinson Hyperlegible Mono for
+  figures that line up in columns (price table, chart ticks). Both are from the
+  Braille Institute and chosen for low-vision and new readers.
+  Colour: forest green leads; lime only marks actions and the current selection;
+  blue, laterite and gold are data colours (see charts.css).
+  Same `screens` layer as wide.css and loaded after it, so the high-contrast and
+  large-text utilities still win.
+*/
+@layer screens {
+  :root {
+    --fs-meta: .8125rem;
+    --fs-body: 1rem;
+    --fs-h2: 1.25rem;
+    --fs-h1: 2rem;
+    --fs-hero: 3.5rem;
+    --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  }
+
+  /* ---------- Type ---------- */
+  .page-title h1, .page-head h1 { font-size: var(--fs-h1); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+  .home-card h2, .section-head-simple h2, .plan-preview-head h2, .cw-panel .section-header h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.01em; }
+  .eco-home > .eco-advisory .eco-advisory-body h2, .eco-advisory h2 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, var(--fs-h1)); letter-spacing: -.025em; }
+  .weather-temp-num { font-size: clamp(2.5rem, 1.6rem + 3vw, var(--fs-hero)); letter-spacing: -.04em; }
+
+  /* Labels are sentence case now, so they lose the shouty tracking. */
+  .eco-overline, .weather-week-label, .eco-live { font-size: var(--fs-meta); font-weight: 700; letter-spacing: 0; text-transform: none; }
+  .eco-overline, .weather-week-label { color: var(--ink-soft); }
+  .eco-live { color: #d7e4d3; }
+  .data-source, .season-ribbon-key, .wx-strip-head span { font-size: var(--fs-meta); }
+
+  /* Figures that line up get the mono face. Standalone big numbers keep proportional figures. */
+  .price-table td, .sr-tick, .wx-val, .season-ribbon-table td, .calc-result dd { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Colour roles ---------- */
+  /* Lime on white text was decoration and failed contrast; ink it instead. */
+  @media (min-width: 64rem) { .eco-overline { color: var(--ink-soft); } }
+
+  /* ---------- Quieter sidebar (≥64rem) ---------- */
+  @media (min-width: 64rem) {
+    .cw-app.has-sidenav { --side: #e9eee5; }
+    .cw-app.has-sidenav .cw-bottom-nav { background: var(--side); border-right: 1px solid var(--line); }
+    .cw-app.has-sidenav .cw-bottom-nav button { color: var(--ink-soft); font-weight: 600; }
+    .cw-app.has-sidenav .cw-bottom-nav button:hover { background: rgb(22 49 30 / .06); color: var(--ink); }
+    .cw-app.has-sidenav .cw-bottom-nav button[aria-current] { background: var(--lime); color: var(--ink); font-weight: 700; }
+    .cw-app.has-sidenav .cw-bottom-nav button:focus-visible { outline: 3px solid var(--ink); }
+    .cw-app.has-sidenav .app-header:before { background: var(--side); border-right: 1px solid var(--line); }
+    .cw-app.has-sidenav .brand { color: var(--ink); }
+    .cw-app.has-sidenav .brand img { background: transparent; padding: 0; }
+  }
+
+  /* ---------- Motion: one staged reveal on Home, and press states ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .eco-home > * { animation: cw-rise .42s cubic-bezier(.2, .7, .2, 1) both; }
+    .eco-home > :nth-child(2) { animation-delay: .05s; }
+    .eco-home > :nth-child(3) { animation-delay: .10s; }
+    .eco-home > :nth-child(4) { animation-delay: .15s; }
+    .eco-home > :nth-child(5) { animation-delay: .20s; }
+    .eco-home > :nth-child(n+6) { animation-delay: .25s; }
+    .cw-btn, .eco-quick-actions button, .wx-days button, .farm-add-tile { transition: transform .12s ease, background-color .15s ease; }
+    .cw-btn:active:not(:disabled), .eco-quick-actions button:active, .wx-days button:active, .farm-add-tile:active { transform: scale(.98); }
+  }
+  @keyframes cw-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+
+/* Very wide screens (≥140rem, about 2240px): a fourth column instead of empty space. */
+@layer screens {
+  @media (min-width:140rem){
+    .cw-app.has-sidenav{--dash:136rem}
+    .eco-home{
+      grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(18rem,1fr) minmax(18rem,1fr);
+      grid-template-areas:"advisory advisory hero hero" "weather weather summary actions" "plan plan plan plan"
+    }
+  }
+}
+
+@layer screens {
+  .how-it-works { display: grid; gap: 10px; }
+  .how-it-works h2 { margin: 0; font-size: var(--fs-h2); }
+  .how-it-works h3 { margin: 6px 0 0; font-size: 1rem; }
+  .how-it-works p { margin: 0; color: var(--ink-soft); line-height: 1.55; }
+  .how-sources { display: grid; gap: 8px; margin: 0; }
+  .how-sources div { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .how-sources dt { font-weight: 700; }
+  .how-sources dd { margin: 0; color: var(--ink-soft); }
+  .how-sources dd span { color: var(--ink-soft); font-size: var(--fs-meta); }
+  .how-note { font-size: var(--fs-meta); }
+  .how-it-works p.how-promise { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--mist); color: var(--ink); }
+  .how-promise svg { flex: none; margin-top: 2px; color: var(--forest); }
+  .how-details > summary { cursor: pointer; font-weight: 700; list-style-position: inside; }
+  .how-details[open] > summary { margin-bottom: 12px; }
+  .how-details .how-it-works h2 { display: none; }
+  .eco-home > .how-details { grid-column: 1 / -1; }
+  @media (min-width: 64rem) {
+    .how-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  }
+}
+
+@layer screens {
+  .demo-towns { margin: 4px 0 14px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; }
+  .demo-towns p { margin: 0 0 10px; font-size: .9rem; color: var(--ink-soft); }
+  .demo-town-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 8px; }
+  .demo-town-list button { display: grid; gap: 2px; min-height: 52px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+  .demo-town-list button small { color: var(--ink-soft); font-size: var(--fs-meta); }
+  .demo-town-list button[aria-pressed="true"] { border-color: var(--forest); background: var(--lime-soft); }
+  .demo-town-list button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .demo-banner { grid-column: 1 / -1; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #fff6dd; border: 1px solid #e8cf86; color: #5a4300; font-size: .92rem; }
+  @media (min-width: 64rem) { .demo-banner { max-width: var(--dash); } }
+}
+
+@layer screens {
+  .eco-hero-credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / .45); color: #fff; font-size: .75rem; text-decoration: none; }
+  .eco-hero-credit:hover, .eco-hero-credit:focus-visible { text-decoration: underline; }
+}

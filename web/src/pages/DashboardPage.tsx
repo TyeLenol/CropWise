@@ -5,6 +5,9 @@ import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,Ref
 import {api,query} from '../api';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
 import type {LanguageChoice} from '../components/LanguageGate';
+import {SeasonRibbon} from '../components/SeasonRibbon';
+import {WeatherStrip} from '../components/WeatherStrip';
+import {HowItWorks} from '../components/HowItWorks';
 
 export type Weather = {
   updatedAt: string | null;
@@ -16,6 +19,8 @@ export type Weather = {
   };
   days: {
     date: string;
+    highC?: number | null;
+    lowC?: number | null;
     rainMm: number | null;
     rainProbability: number | null;
     weatherCode: number | null;
@@ -26,9 +31,10 @@ export type Weather = {
   };
 };
 
-// Self-hosted (Unsplash License) so the first screen is fast and works offline.
-const HERO_PHOTO = '/photos/home-hero.webp';
-const ACTION_PHOTO = '/photos/home-plan.webp';
+// Maize farm in Northern Ghana, by Ibn Shiraz (CC BY-SA 4.0, Wikimedia Commons).
+// Self-hosted so the first screen is fast and works offline. Credit: public/photos/credits.json.
+const HERO_PHOTO = '/photos/home-hero-ghana.webp';
+const HERO_PHOTO_SMALL = '/photos/home-hero-ghana-720.webp';
 
 const number = (value: number | null | undefined, suffix = '') =>
   typeof value === 'number' && Number.isFinite(value) ? `${Math.round(value)}${suffix}` : '—';
@@ -107,6 +113,7 @@ export function DashboardPage({
   const [dataSaver] = useDataSaver();
   const [weather, setWeather] = useState<Weather | null>(null);
   const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
+  const [soilSource, setSoilSource] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
@@ -136,12 +143,12 @@ export function DashboardPage({
   useEffect(() => {
     void load();
     if (location) {
-      api<{ valueFraction: number }>(
+      api<{ valueFraction: number; source?: string }>(
         `/api/model-soil?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
         {},
         15000
       )
-        .then(res => setSoilMoisture(res.valueFraction))
+        .then(res => { setSoilMoisture(res.valueFraction); setSoilSource(res.source || ''); })
         .catch(() => setSoilMoisture(null));
     }
   }, [location?.latitude, location?.longitude]);
@@ -259,6 +266,9 @@ export function DashboardPage({
   const plan = rotation?.options?.[0];
   const days = weather?.days || [];
   const activeDay = days[selectedDayIdx] || days[0];
+  const updatedLabel = weather?.updatedAt
+    ? new Date(weather.updatedAt).toLocaleTimeString(locale, {hour: 'numeric', minute: '2-digit'})
+    : null;
 
   // Resolve crops list for the snapshot
   const rawCropIds = profile?.mustGrow || plan?.seasons.map(s => s.action).filter(a => a !== 'soil_rest') || [];
@@ -268,13 +278,39 @@ export function DashboardPage({
     .slice(0, 3)
     .join(', ');
 
+  // First-year crop for each season, shown inside the season bands.
+  const firstYearCrops: Record<number, string> = {};
+  plan?.seasons.forEach(s => {
+    if (s.year === plan.seasons[0].year && !(s.seasonId in firstYearCrops)) {
+      firstYearCrops[s.seasonId] = s.crop ? cropName(s.crop, s.cropName, uiLanguage) : s.cropName;
+    }
+  });
+
   const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || 'My Farm';
 
   return (
+    <>
+      {location?.source === 'demo' && (
+      <p className="demo-banner" role="note">
+        <strong>Demo farm.</strong> The seasons and weather are real data for {location.label?.replace(' (demo)', '')}. The farm, crops and plan are an example, not a real farmer's.
+      </p>
+    )}
     <div className="eco-home">
       {/* Hero with Natural Greeting and the Farm Picker Button */}
       <section className="eco-hero">
-        {!dataSaver && <img src={HERO_PHOTO} alt="Lush farm field" />}
+        {!dataSaver && (
+          <img
+            src={HERO_PHOTO}
+            srcSet={`${HERO_PHOTO_SMALL} 720w, ${HERO_PHOTO} 1280w`}
+            sizes="(min-width: 64rem) 40vw, 100vw"
+            alt="Young maize on a farm in Northern Ghana, with shea trees behind"
+          />
+        )}
+        {!dataSaver && (
+          <a className="eco-hero-credit" href="https://commons.wikimedia.org/wiki/File:Maize_Farm_in_Northern_Ghana.jpg" target="_blank" rel="noreferrer">
+            Photo: Ibn Shiraz, CC BY-SA 4.0
+          </a>
+        )}
         <div className="eco-hero-shade" />
         <div className="eco-hero-content">
           <button
@@ -288,7 +324,6 @@ export function DashboardPage({
             <ChevronDown size={15} />
           </button>
           <div>
-            <span className="eco-overline">{t('farmJournal')}</span>
             <h1>
               {getGreeting(t)},<br />
               <em>{t('welcomeAgronex')}</em>
@@ -320,8 +355,7 @@ export function DashboardPage({
           {/* Farm Snapshot - Fast info for typical farmer */}
           <section className="home-card farm-summary-card">
             <div className="section-head-simple">
-              <h2>🌱 {t('farmSnapshot', {name: farmDisplayName})}</h2>
-              <span className="data-pill">{t('activeField')}</span>
+              <h2>{t('farmSnapshot', {name: farmDisplayName})}</h2>
             </div>
 
             <div className="summary-tiles-grid">
@@ -344,7 +378,7 @@ export function DashboardPage({
                   <strong>
                     {soilMoisture !== null
                       ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? t('good') : t('dry')})`
-                      : t('adequate')}
+                      : t('notMeasured')}
                   </strong>
                 </div>
               </div>
@@ -375,6 +409,10 @@ export function DashboardPage({
                 </div>
               </div>
             </div>
+            <p className="data-source">
+              Humidity: Open-Meteo forecast{updatedLabel ? `, updated ${updatedLabel}` : ''}.
+              {soilMoisture !== null && ` Soil moisture: modelled by ${soilSource.replace(/\s*\(.*\)/, '') || 'a weather model'}, not measured in your field.`}
+            </p>
           </section>
 
           {/* Today's Field Note / Advisory */}
@@ -432,7 +470,9 @@ export function DashboardPage({
                     size={42}
                   />
                   <strong className="weather-temp-num">
-                    {number(weather?.current.temperatureC, '°C')}
+                    {selectedDayIdx > 0 && activeDay
+                      ? `${number(activeDay.highC, '°')} / ${number(activeDay.lowC, '°')}`
+                      : number(weather?.current.temperatureC, '°C')}
                   </strong>
                   <span className="weather-condition-desc">
                     {weatherCondition(activeDay?.weatherCode ?? weather?.current.weatherCode, t)}
@@ -473,54 +513,52 @@ export function DashboardPage({
               </div>
             </div>
 
-            {/* 7-Day Forecast Carousel / Clickable Day Row */}
             {days.length > 0 && (
               <div className="weather-week-section">
                 <span className="weather-week-label">{t('sevenDayOutlook')}</span>
-                <div className="weather-week-carousel" role="tablist" aria-label="7 day forecast">
-                  {days.slice(0, 7).map((d, i) => {
-                    const isSelected = i === selectedDayIdx;
-                    return (
-                      <button
-                        key={d.date}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        className={`weather-day-tile ${isSelected ? 'active' : ''}`}
-                        onClick={() => setSelectedDayIdx(i)}
-                      >
-                        <span className="day-name">{formatDayName(d.date, i, locale, t('today'))}</span>
-                        <WeatherIcon code={d.weatherCode} size={22} />
-                        <span className="day-rain-prob">
-                          {d.rainProbability ? `${Math.round(d.rainProbability)}%` : '0%'}
-                        </span>
-                        <small className="day-rain-mm">{t('rainAmount',{amount:number(d.rainMm)})}</small>
-                      </button>
-                    );
-                  })}
-                </div>
+                <WeatherStrip
+                  days={days}
+                  selected={selectedDayIdx}
+                  onSelect={setSelectedDayIdx}
+                  dayName={(date, i) => formatDayName(date, i, locale, t('today'))}
+                  updated={updatedLabel}
+                  rainLabel={mm => t('rainAmount',{amount:number(mm)})}
+                />
               </div>
             )}
 
             {error && <p className="eco-error">Weather update unavailable. {error}</p>}
           </section>
 
-          {/* Action Photo Banner */}
-          <section className="eco-action-photo">
-            {!dataSaver && <img src={ACTION_PHOTO} alt="Aerial green agricultural fields" />}
-            <div className="eco-action-shade" />
-            <div>
-              <span className="eco-overline">GROW WITH PURPOSE</span>
-              <h2>{plan ? plan.name : 'Create your next crop plan'}</h2>
-              <p>
-                {plan
-                  ? `${plan.seasons.length} growing periods shaped around your farm.`
-                  : 'Choose crops and we will build a seasonal plan around your farm.'}
-              </p>
-              <button onClick={plan ? onPlan : onCrops}>
-                {plan ? 'Open my plan' : 'Choose crops'} <ArrowRight size={18} />
+          {/* Plan preview: the farm's own sequence, not a stock photo. */}
+          <section className="home-card eco-plan-preview" aria-labelledby="home-plan-title">
+            <div className="plan-preview-head">
+              <h2 id="home-plan-title">{plan ? plan.name : 'Create your next crop plan'}</h2>
+              <button type="button" className="text-link" onClick={plan ? onPlan : onCrops}>
+                {plan ? 'Open my plan' : 'Choose crops'} <ArrowRight size={16} />
               </button>
             </div>
+            {climate && climate.seasons.seasons.length > 0 && (
+              <SeasonRibbon climate={climate} compact bandLabels={firstYearCrops} title="Your farm year" />
+            )}
+            {plan ? (
+              <>
+                <ol className="plan-preview-list">
+                  {plan.seasons.slice(0, 4).map((s, i) => (
+                    <li key={i} className={s.crop ? '' : 'is-rest'}>
+                      <small>{s.season} · {s.year}</small>
+                      <strong>{s.crop ? cropName(s.crop, s.cropName, uiLanguage) : s.cropName}</strong>
+                      <span>{s.monthRange}</span>
+                    </li>
+                  ))}
+                </ol>
+                {plan.seasons.length > 4 && (
+                  <p className="plan-preview-more">+{plan.seasons.length - 4} more growing periods in the plan</p>
+                )}
+              </>
+            ) : (
+              <p className="plan-preview-more">Choose crops and we will build a seasonal plan around your farm.</p>
+            )}
           </section>
 
           {/* Clean Quick Actions: My fields, Planting plan, Market prices */}
@@ -550,8 +588,14 @@ export function DashboardPage({
               <ChevronRight size={18} />
             </button>
           </section>
+
+          <details className="home-card how-details">
+            <summary>How Agronex works and where the numbers come from</summary>
+            <HowItWorks />
+          </details>
         </>
       )}
     </div>
+    </>
   );
 }
