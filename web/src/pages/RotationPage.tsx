@@ -3,7 +3,8 @@ import {useCropName,useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
 import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'lucide-react';
-import type {RotationReport,RotationOption,FarmProfile,CatalogCrop} from '../types';
+import type {RotationReport,RotationOption,FarmProfile,CatalogCrop,Climate} from '../types';
+import {SeasonRibbon} from '../components/SeasonRibbon';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
 import {storeSavedRotation} from '../storage';
@@ -25,10 +26,7 @@ function formatWhy(s: { why: string; action: string; nitrogenRole?: string | nul
   if (['cassava', 'yam', 'sweet_potato'].includes(s.action)) {
     return `${s.cropName} is a dependable root crop that stores well and feeds the household.`;
   }
-  if (['tomato', 'okra', 'pepper', 'cabbage'].includes(s.action)) {
-    return `${s.cropName} offers strong market return during this growing period.`;
-  }
-  return `${s.cropName} grows well in this seasonal rainfall and protects soil balance.`;
+  return `${s.cropName} matches the rainfall and temperature of this growing period.`;
 }
 
 export function RotationPage({
@@ -42,7 +40,8 @@ export function RotationPage({
   sessionId,
   catalog,
   onSavePlanAndGoHome,
-  isSavedPlan = false
+  isSavedPlan = false,
+  climate = null
 }: {
   report: RotationReport | null;
   profile: FarmProfile | null;
@@ -55,6 +54,7 @@ export function RotationPage({
   catalog: CatalogCrop[];
   onSavePlanAndGoHome?: () => void;
   isSavedPlan?: boolean;
+  climate?: Climate | null;
 }) {
   const [chosen, setChosen] = useState(() =>
     localStorage.getItem('Agronex.chosen.strategy.' + sessionId) ||
@@ -163,25 +163,11 @@ export function RotationPage({
         <>
           {/* Helpful alternative alert card when alternative plans are suggested */}
           {((report as unknown as {isAlternative?: boolean}).isAlternative) && (
-            <div
-              className="home-card"
-              style={{
-                background: '#FDF8E7',
-                border: '1.5px solid #F3CA65',
-                padding: '16px 20px',
-                borderRadius: '14px',
-                marginBottom: '16px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#8A5800', fontWeight: 700, fontSize: '1.05rem' }}>
-                <span style={{ fontSize: '1.3rem' }}>💡</span>
-                <span>Recommended Alternative Plans for Your Farm</span>
-              </div>
-              <p style={{ margin: '8px 0 0', color: '#6A4300', fontSize: '0.92rem', lineHeight: 1.55 }}>
-                {((report as unknown as {alternativeNotice?: string}).alternativeNotice) ||
-                  'Your original crop choices could not safely alternate on their own due to family gap and nitrogen balance rules. To save you time, Agronex generated these certified alternative planting plans pairing your crops with soil-restoring legumes.'}
-              </p>
-            </div>
+            <Status type="info">
+              <strong>Suggested alternative plans. </strong>
+              {((report as unknown as {alternativeNotice?: string}).alternativeNotice) ||
+                'Your crops could not rotate safely on their own because of crop family gaps and nitrogen balance, so these plans pair them with legumes that restore the soil.'}
+            </Status>
           )}
 
           {/* Strategy selector only shown during initial setup when user is comparing */}
@@ -250,6 +236,17 @@ export function RotationPage({
                 <p>{t('timelineHelp')}</p>
               </div>
             </div>
+            {climate && climate.seasons.seasons.length > 0 && (
+              <SeasonRibbon
+                climate={climate}
+                title="When each crop goes in"
+                bandLabels={Object.fromEntries(
+                  current.seasons
+                    .filter(x => x.year === current.seasons[0].year)
+                    .map(x => [x.seasonId, x.crop ? cn(x.crop, x.cropName) : x.cropName])
+                )}
+              />
+            )}
 
             <div className="rotation-timeline">
               {current.seasons.slice(0, moreSeasons ? undefined : 3).map((s, i) => (
@@ -276,6 +273,23 @@ export function RotationPage({
                       {s.harvestWindow && <span>Harvest {s.harvestWindow}</span>}
                       {s.soilHealthAddition && <span>Added for soil recovery</span>}
                     </div>
+                    {s.evidence && s.crop && (
+                      <details className="why-crop">
+                        <summary>Why {cn(s.crop, s.cropName)} here?</summary>
+                        <ul>
+                          {s.evidence.suitability && <li>Screening result for this season: <strong>{s.evidence.suitability}</strong>{s.score != null ? ` (${Math.round(s.score)} of 100)` : ''}.</li>}
+                          {s.evidence.reasons.slice(0, 3).map((r, k) => <li key={k}>{r}</li>)}
+                          {i > 0 && current.seasons[i - 1].family && s.family && current.seasons[i - 1].family !== s.family && (
+                            <li>Follows {current.seasons[i - 1].cropName}, a different crop family, so pests and diseases carried in the soil have less to feed on.</li>
+                          )}
+                          {s.nitrogenRole === 'fixer' && <li>A legume: it adds nitrogen to the soil for the next crop.</li>}
+                        </ul>
+                        <p className="data-source">
+                          Based on NASA POWER monthly averages ({report.climatePeriod}) and Agronex crop thresholds, which are curated assumptions, not field trials.
+                          {s.evidence.referenceUrl && <> <a href={s.evidence.referenceUrl} target="_blank" rel="noreferrer">Crop guidance</a>.</>}
+                        </p>
+                      </details>
+                    )}
                     <details className="expand-details compact">
                       <summary>
                         <span>Tips and crop swap</span>

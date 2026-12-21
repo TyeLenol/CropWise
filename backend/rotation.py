@@ -351,7 +351,7 @@ def _item(action, slot, by_season, profile, additions, climate_report):
     elif c['family'] in ('Poaceae', 'Gramineae'):
         short_why = f"Thrives in this rainy period and yields staple grain."
     elif c['family'] == 'Solanaceae':
-        short_why = f"High-value cash crop suited for warm seasonal temperatures."
+        short_why = f"Suited to the warm temperatures in this season."
     elif c['family'] in ('Euphorbiaceae', 'Convolvulaceae', 'Dioscoreaceae'):
         short_why = f"Hardy root crop that provides dependable harvest and stores well."
     else:
@@ -365,6 +365,12 @@ def _item(action, slot, by_season, profile, additions, climate_report):
                    'cycleDays': c['cycle_days'], 'pests': c['common_pests_diseases'],
                    'spacing': 'Check local variety and extension advice',
                    'why': short_why,
+                   # The screening record behind the choice, so the app can show "Why this crop".
+                   'evidence': {'suitability': score.get('suitability'),
+                                'cycleRainMm': score.get('estimated_cycle_rainfall_mm'),
+                                'cycleTempC': score.get('estimated_cycle_temperature_c'),
+                                'reasons': list(score.get('reasons') or []),
+                                'referenceUrl': score.get('reference_url')},
                    'riskNotes': tailored_risks})
     return result
 

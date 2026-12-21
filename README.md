@@ -113,6 +113,10 @@ Agronex is a student prototype built for NASA Space Apps. It supports a farmer's
 
 **Not yet claimed:** native-validated Twi and Ewe text and audio, push notifications, disease detection, verified Ghana crop yield ranges, price forecasting, crop-specific water-stress diagnosis, full perennial modelling, and a cloud-hosted multi-account service.
 
+## Demo towns
+
+The location step offers three demo towns with saved NASA POWER data: Tamale (one rainy season), Techiman (two) and Ho (two, the second short). The app labels a demo farm as a demo everywhere it appears. Live NASA data is used when it can be reached; the saved copy is only a fallback, and the app says when it used it. See [data/demo/README.md](data/demo/README.md).
+
 ## Run it in five minutes
 
 You need Python 3 and Node.js, plus internet for `npm install` and live data.

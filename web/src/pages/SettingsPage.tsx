@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {ArrowLeft,Languages,MapPin,RotateCcw,ShieldCheck,CheckCircle2,Globe} from 'lucide-react';
 import {Button,Status} from '../components/UI';
 import {ConfirmModal} from '../components/ConfirmModal';
+import {HowItWorks} from '../components/HowItWorks';
 import {useDataSaver} from '../dataSaver';
 import type {LanguageChoice} from '../components/LanguageGate';
 
@@ -231,6 +232,8 @@ export function SettingsPage({
           <RotateCcw size={17} /> Reset all local farm data
         </button>
       </section>
+
+      <HowItWorks className="home-card" />
 
       {/* Modern Accessible Confirmation Modal */}
       <ConfirmModal

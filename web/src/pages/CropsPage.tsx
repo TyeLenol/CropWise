@@ -175,7 +175,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='legume'?'active':''}`}
                 onClick={()=>setCatFilter('legume')}
               >
-                🫘 Legumes (Soil Restorers)
+                Legumes (restore soil)
               </button>
               <button
                 type="button"
@@ -184,7 +184,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='cereal'?'active':''}`}
                 onClick={()=>setCatFilter('cereal')}
               >
-                🌽 Grains & Cereals
+                Grains
               </button>
               <button
                 type="button"
@@ -193,7 +193,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='tuber'?'active':''}`}
                 onClick={()=>setCatFilter('tuber')}
               >
-                🥔 Roots & Tubers
+                Roots and tubers
               </button>
               <button
                 type="button"
@@ -202,7 +202,7 @@ export function CropsPage({
                 className={`crop-cat-tab ${catFilter==='vegetable'?'active':''}`}
                 onClick={()=>setCatFilter('vegetable')}
               >
-                🍅 Vegetables & Cash
+                Vegetables
               </button>
             </div>
 
@@ -246,8 +246,9 @@ export function CropsPage({
             )}
 
             <p className="crop-method-note">
-              <Info size={16}/> Weather match is calculated from regional rainfall and temperature suitability.
+              <Info size={16}/> Weather match compares each crop's rainfall and temperature range with this area's typical seasons.
             </p>
+            <p className="data-source">Source: NASA POWER monthly averages, {report.period}, and Agronex crop thresholds (curated, not field trials).</p>
             <PhotoCredits/>
           </Panel>
 
@@ -284,11 +285,11 @@ export function CropsPage({
               </Status>
             ) : !hasLegume ? (
               <Status type="warn">
-                🌱 <strong>Crop Rotation Rule:</strong> Please select at least one legume (e.g. Cowpea, Groundnut, or Soybean) to replenish nitrogen in your soil.
+                <strong>Add a legume.</strong> Choose at least one legume (e.g. Cowpea, Groundnut, or Soybean) to replenish nitrogen in your soil.
               </Status>
             ) : (
               <Status type="success">
-                ✓ <strong>Great rotation mix!</strong> You have chosen {selected.length} crops including soil-restoring legumes.
+                <strong>Good rotation mix.</strong> You have chosen {selected.length} crops including soil-restoring legumes.
               </Status>
             )}
           </Panel>

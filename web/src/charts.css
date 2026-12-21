@@ -1,0 +1,115 @@
+/*
+  Data colours and the hand-drawn SVG charts (season ribbon, weather strip).
+  Data hues: deep blue for rain, laterite for heat, gold for drier spells.
+  Lime stays reserved for actions and selection. Validated as a pair with the
+  dataviz palette checker (CVD ΔE 20, contrast ≥ 3:1 on white).
+*/
+@layer components {
+  :root {
+    --rain: #2f6db3;
+    --rain-wash: rgb(47 109 179 / .10);
+    --heat: #b4532a;
+    --gold: #a8780f;
+    --grid: #e3e8e0;
+  }
+
+  .data-source { margin: 6px 0 0; font-size: .78rem; color: var(--ink-soft); }
+
+  /* ---------- Season ribbon ---------- */
+  .season-ribbon { margin: 0; display: grid; gap: 8px; min-width: 0; }
+  .season-ribbon-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  .season-ribbon-head strong { font-size: 1.05rem; }
+  .season-ribbon-head span { font-size: .88rem; color: var(--ink-soft); }
+  .season-ribbon-plot { position: relative; }
+  .season-ribbon-plot svg { display: block; width: 100%; height: auto; font-family: inherit; }
+
+  .sr-band { fill: var(--rain-wash); }
+  .sr-plant { fill: var(--forest); }
+  .sr-band-label { font-size: 12px; fill: var(--ink); }
+  .sr-band-name { font-weight: 700; }
+  .sr-band-extra { fill: var(--ink-soft); }
+  .sr-grid { stroke: var(--grid); stroke-width: 1; }
+  .sr-tick { font-size: 11px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .sr-bar { fill: var(--rain); }
+  .sr-bar.is-hover { fill: #245a96; }
+  .sr-month { font-size: 12px; fill: var(--ink-soft); }
+  .sr-month.is-now { fill: var(--ink); font-weight: 700; }
+  .sr-lull { fill: var(--gold); }
+  .sr-today { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .sr-today-dot { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+  .sr-hit { fill: transparent; cursor: default; }
+
+  .sr-tooltip {
+    position: absolute; top: 4px;
+    display: grid; gap: 2px; min-width: 11rem; padding: 8px 10px;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 6px 18px rgb(21 45 29 / .12);
+    font-size: .82rem; pointer-events: none; z-index: 2;
+  }
+  .sr-tooltip strong { font-size: .9rem; }
+
+  .season-ribbon-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: .8rem; color: var(--ink-soft); }
+  .season-ribbon-key li { display: inline-flex; align-items: center; gap: 6px; }
+  .season-ribbon-key i { display: inline-block; flex: none; }
+  .k-bar { width: 8px; height: 12px; border-radius: 2px 2px 0 0; background: var(--rain); }
+  .k-band { width: 14px; height: 12px; border-radius: 3px; background: var(--rain-wash); outline: 1px solid rgb(47 109 179 / .25); }
+  .k-plant { width: 14px; height: 3px; border-radius: 2px; background: var(--forest); }
+  .k-lull { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .k-today { width: 0; height: 12px; border-left: 1.5px dashed var(--ink); }
+
+  .season-ribbon-table summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--leaf); }
+  .season-ribbon-table table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .85rem; }
+  .season-ribbon-table th, .season-ribbon-table td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--grid); }
+  .season-ribbon-table td { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Weather strip (Home) ---------- */
+  .wx-strip { display: grid; gap: 4px; margin-top: 6px; }
+  .wx-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .wx-strip-head span { font-size: .78rem; color: var(--ink-soft); }
+  .wx-strip svg { display: block; width: 100%; height: auto; font-family: inherit; overflow: visible; }
+  .wx-row-label { font-size: 11px; fill: var(--ink-soft); }
+  .wx-bar { fill: var(--rain); }
+  .wx-line { fill: none; stroke: var(--heat); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .wx-dot { fill: var(--heat); stroke: var(--paper); stroke-width: 2; }
+  .wx-val { font-size: 11px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .wx-day { font-size: 12px; fill: var(--ink-soft); }
+  .wx-day.is-active { fill: var(--ink); font-weight: 700; }
+  .wx-col { fill: transparent; cursor: pointer; }
+  .wx-col.is-active { fill: var(--mist); }
+  .wx-col:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2; }
+  .wx-base { stroke: var(--grid); stroke-width: 1; }
+
+  /* High contrast: data colours collapse to black on white, the shape still carries meaning. */
+  .cw-high-contrast .sr-band { fill: #eee; }
+  .cw-high-contrast .sr-bar,
+  .cw-high-contrast .wx-bar,
+  .cw-high-contrast .sr-plant,
+  .cw-high-contrast .sr-lull,
+  .cw-high-contrast .wx-dot { fill: #000; }
+  .cw-high-contrast .wx-line { stroke: #000; }
+  @media (forced-colors: active) {
+    .sr-bar, .wx-bar, .sr-plant, .sr-lull, .wx-dot, .sr-today-dot { fill: CanvasText; }
+    .wx-line, .sr-today { stroke: CanvasText; }
+    .sr-band { fill: Canvas; stroke: CanvasText; }
+  }
+}
+
+@layer components {
+  .wx-days { display: grid; gap: 4px; }
+  .wx-days button {
+    display: grid; justify-items: center; gap: 1px; min-height: 44px; padding: 4px 2px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft);
+    font: inherit; font-size: .82rem; cursor: pointer;
+  }
+  .wx-days button small { font-size: .74rem; font-variant-numeric: tabular-nums; }
+  .wx-days button.active { background: var(--lime-soft); color: var(--ink); font-weight: 700; }
+  .wx-days button:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+}
+
+@layer components {
+  .why-crop { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--mist); }
+  .why-crop summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  .why-crop ul { margin: 8px 0 0; padding-left: 1.1rem; display: grid; gap: 4px; font-size: .9rem; color: var(--ink-soft); }
+  .why-crop a { color: var(--leaf); font-weight: 700; }
+}
+@layer components { .season-ribbon { margin-bottom: 18px; } }

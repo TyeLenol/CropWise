@@ -1067,6 +1067,7 @@ export default function App(){
                     {step===5 && (
                       <RotationPage
                         report={rotation}
+                        climate={climate}
                         profile={profile}
                         loading={planBusy}
                         error={planError}
