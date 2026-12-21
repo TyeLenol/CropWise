@@ -198,8 +198,7 @@ Python, FastAPI, SQLite and pytest on the backend. React, TypeScript, Vite, Tail
 
 ## Team
 
-<!-- TODO: add each team member's name and role. -->
-Built for the NASA Space Apps Challenge by the Agronex team.
+Built for the NASA Space Apps Challenge by team **Agronex**.
 
 ## Acknowledgements
 
