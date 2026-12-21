@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useDataSaver} from '../dataSaver';
 
 // Photos live in /public/crops/<crop-id>.webp (480×360, ~15–30 KB each), downloaded from
 // Wikimedia Commons with their licences recorded in /public/crops/credits.json.
@@ -17,7 +18,8 @@ export const cropKey=(id:string)=>id.trim().toLowerCase().replace(/_/g,'-');
 export function CropPhoto({id,legume=false,className='',eager=false}:{id:string;legume?:boolean;className?:string;eager?:boolean}){
   const key=cropKey(id);
   const [failed,setFailed]=useState(key==='soil-rest'||key==='soil_rest');
-  if(failed){
+  const [dataSaver]=useDataSaver();
+  if(failed||dataSaver){
     return (
       <span className={`crop-photo crop-photo-fallback ${className}`} aria-hidden="true">
         {FALLBACK[key]||FALLBACK[id]||(legume?'🫘':'🌱')}

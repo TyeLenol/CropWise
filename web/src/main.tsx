@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import './desktop.css';
+import './dataSaver';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
 
 // Production shell may load offline, but NASA and farming APIs are NEVER cached.

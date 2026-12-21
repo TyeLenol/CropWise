@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {ArrowLeft,Languages,MapPin,RotateCcw,ShieldCheck,CheckCircle2,Globe} from 'lucide-react';
 import {Button,Status} from '../components/UI';
 import {ConfirmModal} from '../components/ConfirmModal';
+import {useDataSaver} from '../dataSaver';
 import type {LanguageChoice} from '../components/LanguageGate';
 
 export function SettingsPage({
@@ -35,6 +36,7 @@ export function SettingsPage({
   const [internalLanguage, setInternalLanguage] = useState<LanguageChoice>(
     () => (localStorage.getItem('Agronex.language') as LanguageChoice) || 'en'
   );
+  const [dataSaver, toggleDataSaver] = useDataSaver();
   const [resetDone, setResetDone] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -165,6 +167,13 @@ export function SettingsPage({
               <small>Minimize animations and screen transitions</small>
             </span>
             <b>{reduceMotion ? 'ON' : 'OFF'}</b>
+          </button>
+          <button type="button" className="settings-toggle" aria-pressed={dataSaver} onClick={toggleDataSaver}>
+            <span>
+              <strong>Data saver</strong>
+              <small>Hide photos to use less mobile data</small>
+            </span>
+            <b>{dataSaver ? 'ON' : 'OFF'}</b>
           </button>
         </div>
       </section>

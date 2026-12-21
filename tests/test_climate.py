@@ -155,6 +155,20 @@ def test_two_peaks_with_wet_august_are_split_without_calling_august_dry():
     assert result["seasons"][1]["length_days"] == 91
 
 
+def test_transition_zone_dip_of_thirty_percent_splits_into_two_seasons():
+    # Shape of Techiman, Bono East (Jun 221, Jul 155, Sep 282 mm). SYNTHETIC TEST ONLY.
+    rainfall = [10, 45, 110, 140, 165, 221, 155, 180, 282, 160, 75, 15]
+    rows = [{"month": i + 1, "PRECTOTCORR": r, "T2M": 26, "T2M_MIN": 20}
+            for i, r in enumerate(rainfall)]
+    result = climate.detect_seasons(rows)
+    assert result["pattern"] == "bimodal"
+    assert [season["months"] for season in result["seasons"]] == [
+        [3, 4, 5, 6], [8, 9, 10, 11]
+    ]
+    assert result["rainfall_lull_months"] == [7]
+    assert 7 in result["wet_months"]
+
+
 def test_mild_relief_between_peaks_must_not_create_false_second_season():
     rainfall = [20, 35, 85, 130, 180, 220, 200, 185, 215, 235, 115, 25]
     rows = [{"month": i + 1, "PRECTOTCORR": r, "T2M": 26, "T2M_MIN": 20}

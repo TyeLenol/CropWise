@@ -1,4 +1,4 @@
-import {useT} from '../i18n';
+import {useCropName,useT} from '../i18n';
 import {useMemo,useState} from 'react';
 import {Search,Leaf,Check,ArrowRight,Info,SlidersHorizontal,ShoppingBasket,Sprout,Sparkles} from 'lucide-react';
 import type {CropReport,Crop} from '../types';
@@ -56,6 +56,7 @@ export function CropsPage({
   const [catFilter,setCatFilter]=useState<'all'|'legume'|'cereal'|'tuber'|'vegetable'>('all');
   const [search,setSearch]=useState('');
   const t=useT();
+  const cn=useCropName();
 
   const season=report?.seasons.find(s=>String(s.id)===seasonId)||report?.seasons[0];
 
@@ -70,7 +71,7 @@ export function CropsPage({
   // 2. Filter top 30 crops by farmer-friendly category & search
   const matches=useMemo(()=>{
     return top30Crops.filter(c=>{
-      if(search && !`${c.name} ${c.family} ${c.category}`.toLowerCase().includes(search.toLowerCase())){
+      if(search && !`${c.name} ${cn(c.id,c.name)} ${c.family} ${c.category}`.toLowerCase().includes(search.toLowerCase())){
         return false;
       }
       if(catFilter==='all')return true;
@@ -89,7 +90,7 @@ export function CropsPage({
       }
       return true;
     });
-  },[top30Crops,catFilter,search]);
+  },[top30Crops,catFilter,search,cn]);
 
   // Check Legume Requirement for Crop Rotation
   const hasLegume=useMemo(()=>{
@@ -253,7 +254,7 @@ export function CropsPage({
                   const legume=cropObj ? isLegumeCrop(cropObj) : false;
                   return (
                     <button key={id} className={`chip ${legume?'legume-tag':''}`} onClick={()=>onToggle(id)}>
-                      {cropObj?.name||id} {legume?'(Legume)':''} ×
+                      {cropObj?cn(id,cropObj.name):id} {legume?'(Legume)':''} ×
                     </button>
                   );
                 })}
@@ -304,6 +305,8 @@ function CropTile({
   seasonLength:number;
 }){
   const t=useT();
+  const cn=useCropName();
+  const local=cn(crop.id,crop.name);
   const requiresMultiSeason=crop.screening_status==='multi_season_not_ranked'||crop.cycle_days>seasonLength;
   const legume=isLegumeCrop(crop);
 
@@ -318,7 +321,8 @@ function CropTile({
 
       <span className="crop-list-content">
         <span className="crop-list-heading">
-          <strong>{crop.name}</strong>
+          <strong>{local}</strong>
+          {local!==crop.name&&<small lang="en">{crop.name}</small>}
           <small>{crop.category} · {crop.cycle_days} days</small>
         </span>
 

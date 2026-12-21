@@ -32,6 +32,10 @@ if FRONTEND.is_dir():
     app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
 if REACT_ASSETS.is_dir():
     app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
+# Self-hosted crop and Home photos (web/public/crops, web/public/photos).
+for _folder in ("crops", "photos"):
+    if (REACT_DIST / _folder).is_dir():
+        app.mount(f"/{_folder}", StaticFiles(directory=str(REACT_DIST / _folder)), name=f"react-{_folder}")
 
 
 
@@ -76,9 +80,11 @@ def landing_page():
 
 @app.get("/Agronex-icon.svg", include_in_schema=False)
 def Agronex_icon():
-    icon = REACT_DIST / "Agronex-icon.svg"
-    if not icon.exists():
-        icon = ROOT / "web" / "public" / "Agronex-icon.svg"
+    # The icon file is named cropwise-icon.svg; the service worker precaches
+    # this URL, and a 404 here stopped the worker from installing at all.
+    candidates = [REACT_DIST / name for name in ("Agronex-icon.svg", "cropwise-icon.svg")]
+    candidates += [ROOT / "web" / "public" / name for name in ("Agronex-icon.svg", "cropwise-icon.svg")]
+    icon = next((c for c in candidates if c.exists()), candidates[0])
     if not icon.exists():
         raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
     return FileResponse(icon)
@@ -495,10 +501,18 @@ from backend import market_data, satellite_data
 from datetime import datetime, timezone
 
 @app.get('/api/markets')
-def market_observations(crop: str = Query(default='',max_length=60),
+async def market_observations(crop: str = Query(default='',max_length=60),
                         market: str = Query(default='',max_length=60),
                         limit: int = Query(default=80,ge=1,le=150)):
-    """Source-attributed, dated records. A missing dataset is an empty result."""
+    """Source-attributed, dated records. A missing dataset is an empty result.
+
+    Serverless hosts (Vercel) start with an empty /tmp database, so nothing had
+    ever been imported in production and every crop showed "No verified record
+    yet". When the store is completely empty, try the official import once
+    (still limited to one attempt per week per instance by refresh_official).
+    """
+    if not market_data.has_any_prices():
+        await market_data.refresh_official()
     return market_data.get_prices(crop,market,limit)
 
 @app.post('/api/markets/refresh')
