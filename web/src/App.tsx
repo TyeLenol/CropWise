@@ -564,7 +564,9 @@ export default function App(){
           }
         }
         if(!r&&!cachedInitialProfile&&step>3)go(3);
-        else if(step===5){void openPlan(id);}
+        // Reopen the plan only if the farmer was on it. A farmer who went Home
+        // (or anywhere else) after seeing the plan must come back to that page.
+        else if(step===5&&view==='wizard'){void openPlan(id);}
         else if((r||cachedInitialProfile)&&step===2){
           const locContext=r?.context?.location||cachedInitialProfile?.context?.location;
           if(locContext){
@@ -628,7 +630,8 @@ export default function App(){
       const r=await saveProfile(profile,true);
       skipAutoSave.current=true;setProfile(r.farmProfile);setSaved(r);setSaveLabel('Finalized');
       storeSavedProfile(sessionId,r);
-      localStorage.setItem('Agronex.farm.finalized','true');
+      // Do not mark the plan as chosen yet. The farmer still has to compare the
+      // options and press "Choose this plan", which sets the flag and goes Home.
       localStorage.setItem('Agronex.initial-farm.completed','true');
       setInitialFarmComplete(true);
       localStorage.removeItem(keys.draft);

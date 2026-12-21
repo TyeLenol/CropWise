@@ -116,3 +116,13 @@
   .eco-hero-credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / .45); color: #fff; font-size: .75rem; text-decoration: none; }
   .eco-hero-credit:hover, .eco-hero-credit:focus-visible { text-decoration: underline; }
 }
+
+@layer screens {
+  .finance-harvest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .finance-harvest select { width: auto; }
+}
+
+@layer screens {
+  /* Two weather facts now (rain chance and how much rain), so two columns at every size. */
+  .weather-card .weather-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

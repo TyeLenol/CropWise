@@ -370,6 +370,7 @@ def _item(action, slot, by_season, profile, additions, climate_report):
                                 'cycleRainMm': score.get('estimated_cycle_rainfall_mm'),
                                 'cycleTempC': score.get('estimated_cycle_temperature_c'),
                                 'reasons': list(score.get('reasons') or []),
+                                'fit': score.get('fit_summary'),
                                 'referenceUrl': score.get('reference_url')},
                    'riskNotes': tailored_risks})
     return result

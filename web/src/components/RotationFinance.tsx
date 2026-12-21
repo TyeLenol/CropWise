@@ -2,50 +2,57 @@ import {useEffect,useState} from 'react';
 import {Coins,ChevronDown} from 'lucide-react';
 import {api,post,query} from '../api';
 import {Status} from './UI';
-import type {RotationReport} from '../types';
-import type {Price} from './EvidencePanel';
+import type {Price,RotationReport} from '../types';
+import {acresToHectares,perAcreToPerHectare} from '../farmerWords';
 
 type MarketResponse={records:Price[]};
 type Comparison={optionId:string;name:string;complete:boolean;missing:string[];estimatedRevenueGHS:number|null;estimatedGrossMarginGHS:number|null;pricesUsed:Price[]};
 type CompareResponse={plans:Comparison[];notice:string};
-type FarmerInput={yieldKgPerHa:string;costGhsPerHa:string;priceIndex:string};
+/** Bag sizes the farmer picks; nothing is assumed about a crop's bag weight. */
+type HarvestUnit='bag100'|'bag50'|'kg';
+const UNIT_KG:Record<HarvestUnit,number>={bag100:100,bag50:50,kg:1};
+type FarmerInput={harvest:string;unit:HarvestUnit;costPerAcre:string;priceIndex:string};
+const EMPTY:FarmerInput={harvest:'',unit:'bag100',costPerAcre:'',priceIndex:''};
 const kg=(unit:string)=>/^(kg|ghs\/kg|perkg|1kg|kilogram)$/.test(unit.toLowerCase().replace(/\s+/g,''));
 const pretty=(n:number)=>`GH₵${n.toLocaleString('en-GH',{maximumFractionDigits:0})}`;
+const monthYear=(iso:string)=>{const d=new Date(`${iso}T12:00`);return Number.isNaN(d.getTime())?iso:d.toLocaleDateString('en-GH',{month:'short',year:'numeric'});};
+const priceKind=(t:string)=>/wholesale/i.test(t)?'wholesale':'market';
 
 export function RotationFinance({report,sessionId}:{report:RotationReport;sessionId:string}){
  const cropRows=Array.from(new Map(report.options.flatMap(o=>o.seasons).filter(s=>s.crop).map(s=>[s.crop,{id:s.crop,name:s.cropName}])).values());
  const hasRest=report.options.some(o=>o.seasons.some(s=>!s.crop));
  const [prices,setPrices]=useState<Record<string,Price[]>>({});
  const [inputs,setInputs]=useState<Record<string,FarmerInput>>({});
- const [area,setArea]=useState(''),[restCost,setRestCost]=useState('');
+ const [acres,setAcres]=useState(''),[restCost,setRestCost]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<CompareResponse|null>(null);
  useEffect(()=>{let canceled=false;async function load(){const datasets=await Promise.all(cropRows.map(async c=>{
    try{const r=await api<MarketResponse>(`/api/markets?crop=${query(c.name)}&limit=150`);return [c.id,r.records.filter(p=>kg(p.unit))] as const;}
    catch{return [c.id,[] as Price[]] as const;}}));if(!canceled)setPrices(Object.fromEntries(datasets));}
    void load();return()=>{canceled=true}},[sessionId,report.options]);
- function edit(id:string,patch:Partial<FarmerInput>){setResult(null);setInputs(all=>({...all,[id]:{...(all[id]||{yieldKgPerHa:'',costGhsPerHa:'',priceIndex:''}),...patch}}))}
- async function calculate(){setError('');setResult(null);const areaN=Number(area);if(!Number.isFinite(areaN)||areaN<=0){setError('Enter the size of the land in hectares to compare income scenarios.');return;}
+ function edit(id:string,patch:Partial<FarmerInput>){setResult(null);setInputs(all=>({...all,[id]:{...(all[id]||EMPTY),...patch}}))}
+ async function calculate(){setError('');setResult(null);const acresN=Number(acres);if(!Number.isFinite(acresN)||acresN<=0){setError('Enter how many acres you will plant to compare the plans.');return;}
   const assumptions:Record<string,unknown>={};
-  for(const crop of cropRows){const i=inputs[crop.id];if(!i?.yieldKgPerHa||!i?.costGhsPerHa||i.priceIndex==='')continue;
+  for(const crop of cropRows){const i=inputs[crop.id];if(!i?.harvest||!i?.costPerAcre||i.priceIndex==='')continue;
    const option=prices[crop.id]?.[Number(i.priceIndex)];if(!option)continue;
+   // The backend works per hectare; convert the farmer's per-acre figures exactly.
+   const kgPerAcre=Number(i.harvest)*UNIT_KG[i.unit];
    assumptions[crop.id]={cropLabel:option.crop,market:option.market,observedAt:option.observedAt,priceType:option.priceType,
-     yieldKgPerHa:Number(i.yieldKgPerHa),variableCostGHSPerHa:Number(i.costGhsPerHa)};}
-  const rest=restCost.trim()?Number(restCost):null;setBusy(true);
-  try{setResult(await post<CompareResponse>('/api/rotation/finance',{sessionId,areaHectares:areaN,restCostGHSPerHa:rest,assumptions}));}
+     yieldKgPerHa:perAcreToPerHectare(kgPerAcre),variableCostGHSPerHa:perAcreToPerHectare(Number(i.costPerAcre))};}
+  const rest=restCost.trim()?perAcreToPerHectare(Number(restCost)):null;setBusy(true);
+  try{setResult(await post<CompareResponse>('/api/rotation/finance',{sessionId,areaHectares:acresToHectares(acresN),restCostGHSPerHa:rest,assumptions}));}
   catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
  return <section className="home-card" aria-labelledby="rotation-finance-heading"><details className="expand-details"><summary><span><Coins size={20}/> Compare possible income (optional)</span><ChevronDown size={18}/></summary><div className="finance-compare">
   <h2 id="rotation-finance-heading">What might each plan earn?</h2>
-  <p>We only calculate a scenario if you provide expected crop yields and costs and choose a <strong>verified historical market price</strong>. We do not predict future market prices or future yields.</p>
-  <label className="finance-field">Area used for these plans (hectares)<input type="number" min="0.01" step="any" value={area} onChange={e=>{setArea(e.target.value);setResult(null)}} placeholder="Your plot size"/></label>
-  {cropRows.map(c=><div key={c.id} className="finance-crop"><h3>{c.name}</h3><div className="scenario-fields">
-   <label>Your expected yield (kg/hectare)<input type="number" min="1" step="any" value={inputs[c.id]?.yieldKgPerHa||''} onChange={e=>edit(c.id,{yieldKgPerHa:e.target.value})} placeholder="Farmer estimate"/></label>
-   <label>Variable costs (GHS/hectare)<input type="number" min="0" step="any" value={inputs[c.id]?.costGhsPerHa||''} onChange={e=>edit(c.id,{costGhsPerHa:e.target.value})} placeholder="Seeds, labour, inputs..."/></label>
-   <label>Verified market record<select value={inputs[c.id]?.priceIndex??''} onChange={e=>edit(c.id,{priceIndex:e.target.value})}><option value="">{prices[c.id]?.length?'Choose price':'No verified record yet'}</option>{(prices[c.id]||[]).map((p,k)=><option key={k} value={k}>{p.market} · {p.observedAt} · {pretty(p.price)}/kg · {p.priceType}</option>)}</select></label>
-  </div></div>)}
-  {hasRest&&<label className="finance-field">Fallow / cover-crop cost (GHS/hectare)<input type="number" min="0" step="any" value={restCost} onChange={e=>{setRestCost(e.target.value);setResult(null)}} placeholder="Enter 0 only if genuinely zero"/></label>}
-  <button className="cw-btn cw-primary" type="button" onClick={()=>void calculate()} disabled={busy}>{busy?'Checking market records…':'Compare income scenarios'}</button>
-  {error&&<Status type="error">{error}</Status>}{result&&<><div className="finance-results">{result.plans.map(p=><div className="finance-tile" key={p.optionId}><h3>{p.name}</h3>{p.complete&&p.estimatedGrossMarginGHS!==null?<><strong>{pretty(p.estimatedGrossMarginGHS)}</strong><small>Estimated gross margin over all planned seasons (scenario only)</small><p>Estimated revenue: {pretty(p.estimatedRevenueGHS||0)}</p></>:<><strong>Cannot estimate yet</strong><small>{p.missing.slice(0,4).join(' · ')}</small></>}</div>)}</div><p className="finance-caution">{result.notice}</p></>}
-  <p className="finance-caution">Prices can be over a year old, can refer to retail rather than farmgate sales, and may not exist for some crops. Missing data is never silently estimated as zero. For reliable budgeting, confirm prices with nearby traders.</p>
+  <p>Tell us what you expect to harvest and spend, and pick a price recorded at a market. We work out what could be left after costs. We never guess your harvest or future prices.</p>
+  <label className="finance-field">Land you will plant (acres)<input type="number" min="0.01" step="any" inputMode="decimal" value={acres} onChange={e=>{setAcres(e.target.value);setResult(null)}} placeholder="e.g. 2"/></label>
+  {cropRows.map(c=>{const i=inputs[c.id]||EMPTY;return <div key={c.id} className="finance-crop"><h3>{c.name}</h3><div className="scenario-fields">
+   <label>Harvest you expect per acre<span className="finance-harvest"><input type="number" min="0.1" step="any" inputMode="decimal" value={i.harvest} onChange={e=>edit(c.id,{harvest:e.target.value})} placeholder="e.g. 8" aria-label={`${c.name}: harvest you expect per acre`}/><select value={i.unit} onChange={e=>edit(c.id,{unit:e.target.value as HarvestUnit})} aria-label={`${c.name}: harvest unit`}><option value="bag100">bags of 100 kg</option><option value="bag50">bags of 50 kg</option><option value="kg">kg</option></select></span></label>
+   <label>Costs per acre (GH₵): seed, labour, fertiliser<input type="number" min="0" step="any" inputMode="decimal" value={i.costPerAcre} onChange={e=>edit(c.id,{costPerAcre:e.target.value})} placeholder="e.g. 1500"/></label>
+   <label>Market price<select value={i.priceIndex} onChange={e=>edit(c.id,{priceIndex:e.target.value})}><option value="">{prices[c.id]?.length?'Choose a price':'No market price recorded yet'}</option>{(prices[c.id]||[]).map((p,k)=><option key={k} value={k}>{p.market}: {pretty(p.price)} per kg, {priceKind(p.priceType)} price, {monthYear(p.observedAt)}</option>)}</select></label>
+  </div></div>;})}
+  {hasRest&&<label className="finance-field">Cost of resting the land, per acre (GH₵), such as cover-crop seed. Put 0 if nothing.<input type="number" min="0" step="any" inputMode="decimal" value={restCost} onChange={e=>{setRestCost(e.target.value);setResult(null)}} placeholder="e.g. 0"/></label>}
+  <button className="cw-btn cw-primary" type="button" onClick={()=>void calculate()} disabled={busy}>{busy?'Checking market prices…':'Compare the plans'}</button>
+  {error&&<Status type="error">{error}</Status>}{result&&<><div className="finance-results">{result.plans.map(p=><div className="finance-tile" key={p.optionId}><h3>{p.name}</h3>{p.complete&&p.estimatedGrossMarginGHS!==null?<><strong>{pretty(p.estimatedGrossMarginGHS)}</strong><small>Money left after costs, for the whole plan</small><p>Sales before costs: {pretty(p.estimatedRevenueGHS||0)}</p></>:<><strong>Not enough to work it out yet</strong><small>Still needed: {p.missing.slice(0,4).join('; ')}</small></>}</div>)}</div><p className="finance-caution">{result.notice}</p></>}
  </div></details></section>
 }

@@ -2,6 +2,7 @@ import {useMemo, useState} from 'react';
 import type {Climate} from '../types';
 import {intlLocale, useLanguage} from '../i18n';
 import {useWidth} from './useWidth';
+import {monthRainWord} from '../farmerWords';
 
 /**
  * A 12-month calendar of the farm's year: typical monthly rain as bars,
@@ -11,7 +12,7 @@ import {useWidth} from './useWidth';
  * Nothing is estimated here; a month without a value draws no bar.
  */
 
-const PAD_L = 34;
+const PAD_L = 8;
 const PAD_R = 8;
 const BAND_H = 22; // season label row
 const TOP = BAND_H + 8;
@@ -55,7 +56,6 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
         short: fmt.format(d),
         long: long.format(d),
         rain: typeof row?.PRECTOTCORR === 'number' ? row.PRECTOTCORR : null,
-        temp: typeof row?.T2M === 'number' ? row.T2M : null,
       };
     });
   }, [climate.monthly, locale]);
@@ -74,7 +74,6 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
 
   const max = niceMax(Math.max(0, ...months.map(m => m.rain ?? 0)));
   const y = (v: number) => TOP + PLOT_H - (v / max) * PLOT_H;
-  const ticks = [0, max / 2, max];
 
   const now = new Date();
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -100,7 +99,7 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
         <span>{nowText}</span>
       </figcaption>
       <div className="season-ribbon-plot" ref={plotRef} onPointerLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Typical rain by month. ${seasonText}. ${nowText}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rain through the year. ${seasonText}. ${nowText}`}>
           {/* Season bands: one wash per run of consecutive months (a season can wrap past December). */}
           {bandRuns.map(r => {
             const x = PAD_L + r.from * COL + 2;
@@ -129,13 +128,8 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
             );
           })}
 
-          {/* Recessive grid and ticks */}
-          {ticks.map(t => (
-            <g key={`tick-${t}`}>
-              <line className="sr-grid" x1={PAD_L} x2={W - PAD_R} y1={y(t)} y2={y(t)} />
-              <text className="sr-tick" x={PAD_L - 6} y={y(t) + 4} textAnchor="end">{Math.round(t)}</text>
-            </g>
-          ))}
+          {/* Baseline only: bar height shows more or less rain; no millimetre scale. */}
+          <line className="sr-grid" x1={PAD_L} x2={W - PAD_R} y1={y(0)} y2={y(0)} />
 
           {/* Rain bars: rounded at the top, square at the baseline */}
           {months.map((m, i) => {
@@ -197,44 +191,23 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
             role="status"
           >
             <strong>{h.long}</strong>
-            <span>Rain: {h.rain === null ? 'no record' : `${Math.round(h.rain)} mm`}</span>
-            <span>Average temperature: {h.temp === null ? 'no record' : `${h.temp.toFixed(1)}°C`}</span>
+            <span>{monthRainWord(h.rain)}</span>
             {seasonOf(h.n) >= 0 && <span>{seasons[seasonOf(h.n)].label}</span>}
-            {lull.has(h.n) && <span>Often a drier spell</span>}
+            {lull.has(h.n) && <span>Usually less rain than the months around it</span>}
           </div>
         )}
       </div>
       <ul className="season-ribbon-key" aria-hidden="true">
-        <li><i className="k-bar" />Typical rain (mm)</li>
+        <li><i className="k-bar" />Rain (taller bar, more rain)</li>
         {seasons.length > 0 && <li><i className="k-band" />Rainy season</li>}
         {seasons.length > 0 && <li><i className="k-plant" />Planting starts</li>}
-        {lull.size > 0 && <li><i className="k-lull" />Drier spell</li>}
+        {lull.size > 0 && <li><i className="k-lull" />Rain usually dips</li>}
         <li><i className="k-today" />Today</li>
       </ul>
       <p className="data-source">
-        Source: NASA POWER monthly averages, {climate.period}
-        {savedCopy ? ` (saved copy, downloaded ${savedCopy})` : ''}
+        From NASA rain records for this area, {climate.period}
+        {savedCopy ? ` (copy saved on ${savedCopy})` : ''}
       </p>
-      {!compact && (
-        <details className="season-ribbon-table">
-          <summary>See the numbers</summary>
-          <table>
-            <thead>
-              <tr><th scope="col">Month</th><th scope="col">Rain (mm)</th><th scope="col">Avg temp (°C)</th><th scope="col">Season</th></tr>
-            </thead>
-            <tbody>
-              {months.map(m => (
-                <tr key={m.n}>
-                  <th scope="row">{m.long}</th>
-                  <td>{m.rain === null ? '–' : Math.round(m.rain)}</td>
-                  <td>{m.temp === null ? '–' : m.temp.toFixed(1)}</td>
-                  <td>{seasonOf(m.n) >= 0 ? seasons[seasonOf(m.n)].label : lull.has(m.n) ? 'Drier spell' : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
     </figure>
   );
 }

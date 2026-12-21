@@ -4,6 +4,7 @@ import {MapPin,Plus,ChevronRight,Layers,Compass,ArrowRight,Trash2} from 'lucide-
 import type {MappedFarm} from './FarmMapPage';
 import {Button} from '../components/UI';
 import {ConfirmModal} from '../components/ConfirmModal';
+import {acresText} from '../farmerWords';
 
 export function FarmListPage({
   farms,
@@ -81,12 +82,9 @@ export function FarmListPage({
                   </span>
                   <span className="farm-tile-coords">
                     {f.hasBoundary
-                      ? `${f.areaHectares?.toFixed(2)} hectares · ${t('boundaryDrawn')}`
+                      ? t('acresWithBoundary', {area: acresText(f.areaHectares)})
                       : `${t('locationPinSaved')}`}
                   </span>
-                  <small className="farm-tile-location">
-                    {f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}
-                  </small>
                 </span>
 
                 <span className="farm-tile-arrow" aria-hidden="true">
