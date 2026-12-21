@@ -193,7 +193,7 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
             <strong>{h.long}</strong>
             <span>{monthRainWord(h.rain)}</span>
             {seasonOf(h.n) >= 0 && <span>{seasons[seasonOf(h.n)].label}</span>}
-            {lull.has(h.n) && <span>Often a drier spell</span>}
+            {lull.has(h.n) && <span>Usually less rain than the months around it</span>}
           </div>
         )}
       </div>
@@ -201,7 +201,7 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
         <li><i className="k-bar" />Rain (taller bar, more rain)</li>
         {seasons.length > 0 && <li><i className="k-band" />Rainy season</li>}
         {seasons.length > 0 && <li><i className="k-plant" />Planting starts</li>}
-        {lull.size > 0 && <li><i className="k-lull" />Drier spell</li>}
+        {lull.size > 0 && <li><i className="k-lull" />Rain usually dips</li>}
         <li><i className="k-today" />Today</li>
       </ul>
       <p className="data-source">

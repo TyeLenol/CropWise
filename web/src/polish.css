@@ -121,3 +121,8 @@
   .finance-harvest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
   .finance-harvest select { width: auto; }
 }
+
+@layer screens {
+  /* Two weather facts now (rain chance and how much rain), so two columns at every size. */
+  .weather-card .weather-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
