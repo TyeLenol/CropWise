@@ -26,8 +26,9 @@ export type Weather = {
   };
 };
 
-const HERO_PHOTO = 'https://images.unsplash.com/photo-1647879826700-cfc5fd9d9a31?auto=format&fit=crop&w=1200&q=85';
-const ACTION_PHOTO = 'https://images.unsplash.com/photo-1733054434298-d1ad105d5c5b?auto=format&fit=crop&w=900&q=80';
+// Self-hosted (Unsplash License) so the first screen is fast and works offline.
+const HERO_PHOTO = '/photos/home-hero.webp';
+const ACTION_PHOTO = '/photos/home-plan.webp';
 
 const number = (value: number | null | undefined, suffix = '') =>
   typeof value === 'number' && Number.isFinite(value) ? `${Math.round(value)}${suffix}` : '—';

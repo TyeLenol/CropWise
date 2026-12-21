@@ -196,6 +196,17 @@ Python, FastAPI, SQLite and pytest on the backend. React, TypeScript, Vite, Tail
 2. Agronomist-validated crop thresholds, and a proper model for long-cycle crops such as cocoa.
 3. Rain and dry-spell alerts that reach the farmer first.
 
+## Team
+
+<!-- TODO: add each team member's name and role. -->
+Built for the NASA Space Apps Challenge by the Agronex team.
+
 ## Acknowledgements
 
 NASA POWER (Langley Research Center), NASA SMAP, NASA GPM IMERG, Google Earth Engine, Open-Meteo, the Ghana Ministry of Food and Agriculture (SRID), Khaya AI, Leaflet, OpenStreetMap and Esri imagery tiles.
+
+Crop photos are openly licensed from Wikimedia Commons; each author and licence is listed in `web/public/crops/credits.json` and under "Photo credits" in the crop picker. The two Home photos come from Unsplash under the Unsplash License.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
