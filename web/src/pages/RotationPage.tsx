@@ -2,7 +2,7 @@ import {CropPhoto} from '../components/CropPhoto';
 import {useCropName,useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
-import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'lucide-react';
+import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft,Home} from 'lucide-react';
 import type {RotationReport,RotationOption,RotationItem,FarmProfile,CatalogCrop,Climate} from '../types';
 import {aboutTime,plainWindow} from '../farmerWords';
 import {SeasonRibbon} from '../components/SeasonRibbon';
@@ -170,7 +170,13 @@ export function RotationPage({
       const a = document.createElement('a');
       a.href = url;
       a.download = 'Agronex_Crop_Rotation_Plan.pdf';
+      // Where a browser opens the PDF instead of saving it (some phones),
+      // open it in a new tab so the plan page, and the way Home, stay put.
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (e) {
       setSwapError((e as Error).message);
@@ -376,13 +382,15 @@ export function RotationPage({
 
           {/* Bottom Actions Bar: Back on left, Choose this plan on right, on the same line */}
           <div className="form-actions plan-form-actions">
-            <Button
-              kind="outline"
-              className={`plan-back-btn ${isSavedPlan ? 'full-width' : ''}`}
-              onClick={onBack}
-            >
-              <ArrowLeft size={18} /> {t('back') || 'Back'}
-            </Button>
+            {isSavedPlan ? (
+              <Button className="plan-back-btn full-width" onClick={onBack}>
+                <Home size={18} /> {t('goToHome')}
+              </Button>
+            ) : (
+              <Button kind="outline" className="plan-back-btn" onClick={onBack}>
+                <ArrowLeft size={18} /> {t('back') || 'Back'}
+              </Button>
+            )}
             {!isSavedPlan && (
               <Button
                 className="plan-choose-btn"

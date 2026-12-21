@@ -305,5 +305,6 @@
   "rainLight": "Light rain",
   "rainModerate": "Moderate rain",
   "rainHeavy": "Heavy rain",
-  "acresWithBoundary": "{{area}} acres with boundary"
+  "acresWithBoundary": "{{area}} acres with boundary",
+  "goToHome": "Go to Home"
 }

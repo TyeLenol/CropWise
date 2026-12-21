@@ -51,3 +51,14 @@ def test_no_scores_or_lab_units_in_crop_and_plan_text():
     seasons = (SRC / 'pages' / 'ClimatePage.tsx').read_text()
     assert 'PRECTOTCORR' not in seasons and '°C' not in seasons and ' mm' not in seasons
     assert not (SRC / 'components' / 'EvidencePanel.tsx').exists()
+
+
+def test_plan_page_always_has_a_way_home():
+    app = (SRC / 'App.tsx').read_text()
+    finalize = app[app.index('async function finalizeFarm'):app.index('async function saveNow')]
+    # The plan is only "chosen" when the farmer presses Choose this plan.
+    assert "Agronex.farm.finalized" not in finalize
+    # A reload reopens the plan only when the farmer was on it.
+    assert "step===5&&view==='wizard'" in app
+    plan = (SRC / 'pages' / 'RotationPage.tsx').read_text()
+    assert "t('goToHome')" in plan and "t('chooseThisPlan')" in plan
