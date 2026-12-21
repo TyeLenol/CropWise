@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Leaf,MapPin,House,Store,Settings,Volume2,VolumeX,Plus,X,Check,ChevronRight,Globe} from 'lucide-react';
+import {Leaf,MapPin,House,Store,Settings,Volume2,VolumeX,Plus,X,Check,ChevronRight,Globe,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {api,post,query} from './api';
 import {keys,read,store,sameLocation,startProfile,getStorageItem,setStorageItem,storeSavedProfile,readSavedProfile,storeSavedRotation,readSavedRotation,isAlreadyOnboarded,isInitialFarmCompleted} from './storage';
 import type {Location,Climate,CropReport,CatalogCrop,FarmProfile,SavedProfile,RotationReport} from './types';
@@ -73,6 +73,9 @@ export default function App(){
   const [largeText,setLargeText]=useState(()=>getStorageItem('Agronex.large-text')==='true');
   const [contrast,setContrast]=useState(()=>getStorageItem('Agronex.high-contrast')==='true');
   const [reduceMotion,setReduceMotion]=useState(()=>getStorageItem('Agronex.reduce-motion')==='true');
+  // Laptop sidebar: icons only when collapsed. Phones keep the bottom pill either way.
+  const [navCollapsed,setNavCollapsed]=useState(()=>getStorageItem('Agronex.sidebar-collapsed')==='true');
+  const toggleNavCollapsed=()=>setNavCollapsed(v=>{setStorageItem('Agronex.sidebar-collapsed',String(!v));return !v;});
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [voice,setVoice]=useState<'male_low'|'male_high'|'female'>(()=>{
     const v=getStorageItem('Agronex.voice');
@@ -755,7 +758,7 @@ export default function App(){
 
   return (
     <I18nProvider language={language||'en'}>
-      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''} ${language&&onboarded&&initialFarmComplete&&(view!=='wizard'||step===5)?'has-sidenav':''} ${language&&onboarded&&view==='home'?'is-home':''}`}>
+      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''} ${language&&onboarded&&initialFarmComplete&&(view!=='wizard'||step===5)?'has-sidenav':''} ${navCollapsed?'nav-collapsed':''} ${language&&onboarded&&view==='home'?'is-home':''}`}>
         {!language ? (
           <LanguageGate onPick={changeLanguage}/>
         ) : !onboarded ? (
@@ -1102,20 +1105,22 @@ export default function App(){
             {/* Bottom Navigation: 4 Core Tabs (Home, Farms, Market, Settings) - ONLY in main app */}
             {initialFarmComplete && (view !== 'wizard' || step === 5) && (
               <nav className="cw-bottom-nav" aria-label="Main navigation">
-                <button onClick={goHome} aria-current={view==='home'?'page':undefined}>
+                <button type="button" onClick={goHome} title={navCollapsed?tr('home'):undefined} aria-current={view==='home'?'page':undefined}>
                   <House size={20}/>
-                  <span>{tr('home')}</span>
+                  <span className="nav-label">{tr('home')}</span>
                 </button>
-                <button onClick={goMap} aria-current={view==='farms'||view==='farm-detail'||view==='farm-map'?'page':undefined}>
+                <button type="button" onClick={goMap} title={navCollapsed?tr('farms'):undefined} aria-current={view==='farms'||view==='farm-detail'||view==='farm-map'?'page':undefined}>
                   <MapPin size={20}/>
-                  <span>{tr('farms')}</span>
+                  <span className="nav-label">{tr('farms')}</span>
                 </button>
-                <button onClick={goMarkets} aria-current={view==='market'?'page':undefined}>
+                <button type="button" onClick={goMarkets} title={navCollapsed?tr('market'):undefined} aria-current={view==='market'?'page':undefined}>
                   <Store size={20}/>
-                  <span>{tr('market')}</span>
+                  <span className="nav-label">{tr('market')}</span>
                 </button>
                 <button
                   type="button"
+                  className="nav-settings"
+                  title={navCollapsed?tr('settings'):undefined}
                   onClick={()=>{
                     // Laptops get a real settings page inside the app; phones keep the sheet.
                     if(window.matchMedia('(min-width: 64rem)').matches)goSettings();
@@ -1126,7 +1131,17 @@ export default function App(){
                   aria-current={settingsOpen||view==='settings'?'page':undefined}
                 >
                   <Settings size={20}/>
-                  <span>{tr('settings')}</span>
+                  <span className="nav-label">{tr('settings')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-collapse"
+                  onClick={toggleNavCollapsed}
+                  aria-expanded={!navCollapsed}
+                  title={navCollapsed?tr('expandSidebar'):undefined}
+                >
+                  {navCollapsed?<PanelLeftOpen size={20}/>:<PanelLeftClose size={20}/>}
+                  <span className="nav-label">{tr(navCollapsed?'expandSidebar':'collapseSidebar')}</span>
                 </button>
               </nav>
             )}

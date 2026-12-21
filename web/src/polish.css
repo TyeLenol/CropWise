@@ -126,3 +126,37 @@
   /* Two weather facts now (rain chance and how much rain), so two columns at every size. */
   .weather-card .weather-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+@layer screens {
+  /* ---------- Collapsible sidebar (≥64rem). Phones keep the bottom pill. ---------- */
+  .cw-bottom-nav .nav-collapse { display: none; }
+
+  @media (min-width: 64rem) {
+    .cw-app.has-sidenav .cw-bottom-nav button:last-child { margin-top: 0; }
+    .cw-app.has-sidenav .cw-bottom-nav .nav-settings { margin-top: auto; }
+    .cw-app.has-sidenav .cw-bottom-nav .nav-collapse {
+      display: grid; min-height: 44px; margin-top: 4px; padding-top: 2px;
+      border-top: 1px solid var(--line);
+      font-size: .8rem; font-weight: 600;
+    }
+
+    /* Collapsed: a slim icon rail. Labels stay for screen readers; hovering shows them as tooltips. */
+    .cw-app.has-sidenav.nav-collapsed { --rail: 72px; }
+    .cw-app.has-sidenav.nav-collapsed .cw-bottom-nav { padding-inline: 10px; }
+    .cw-app.has-sidenav.nav-collapsed .cw-bottom-nav button {
+      grid-auto-flow: row; justify-content: center; padding: 0; min-height: 52px;
+    }
+    .cw-app.has-sidenav.nav-collapsed .cw-bottom-nav .nav-collapse { min-height: 44px; }
+    .cw-app.has-sidenav.nav-collapsed .cw-bottom-nav .nav-label {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Sidebar, header strip and content move together. */
+    .cw-app.has-sidenav .cw-bottom-nav,
+    .cw-app.has-sidenav .app-header:before,
+    .cw-app.has-sidenav .brand { transition: width .2s ease; }
+    .cw-app.has-sidenav .main-wrap,
+    .cw-app.has-sidenav .app-header .header-inner { transition: margin .2s ease, padding .2s ease; }
+  }
+}
