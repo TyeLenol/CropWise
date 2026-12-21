@@ -295,5 +295,6 @@
   "crop.plantain": "Plantain",
   "crop.rice": "Rice",
   "crop.tomato": "Tomato",
-  "crop.yam": "Yam"
+  "crop.yam": "Yam",
+  "notMeasured": "Not measured yet"
 }

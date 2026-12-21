@@ -752,7 +752,7 @@ export default function App(){
 
   return (
     <I18nProvider language={language||'en'}>
-      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''} ${language&&onboarded&&initialFarmComplete&&view!=='wizard'?'has-sidenav':''} ${language&&onboarded&&view==='home'?'is-home':''}`}>
+      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''} ${language&&onboarded&&initialFarmComplete&&(view!=='wizard'||step===5)?'has-sidenav':''} ${language&&onboarded&&view==='home'?'is-home':''}`}>
         {!language ? (
           <LanguageGate onPick={changeLanguage}/>
         ) : !onboarded ? (
@@ -1096,7 +1096,7 @@ export default function App(){
             </main>
 
             {/* Bottom Navigation: 4 Core Tabs (Home, Farms, Market, Settings) - ONLY in main app */}
-            {initialFarmComplete && view !== 'wizard' && (
+            {initialFarmComplete && (view !== 'wizard' || step === 5) && (
               <nav className="cw-bottom-nav" aria-label="Main navigation">
                 <button onClick={goHome} aria-current={view==='home'?'page':undefined}>
                   <House size={20}/>
@@ -1112,7 +1112,11 @@ export default function App(){
                 </button>
                 <button
                   type="button"
-                  onClick={()=>setSettingsOpen(true)}
+                  onClick={()=>{
+                    // Laptops get a real settings page inside the app; phones keep the sheet.
+                    if(window.matchMedia('(min-width: 64rem)').matches)goSettings();
+                    else setSettingsOpen(true);
+                  }}
                   aria-haspopup="dialog"
                   aria-expanded={settingsOpen}
                   aria-current={settingsOpen||view==='settings'?'page':undefined}

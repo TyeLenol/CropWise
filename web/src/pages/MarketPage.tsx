@@ -1,17 +1,5 @@
-import {useEffect,useState} from 'react';
-import {
-  ArrowLeft,
-  Store,
-  Coins,
-  Calculator,
-  Volume2,
-  Search,
-  Wheat,
-  Sprout,
-  RefreshCw,
-  ExternalLink,
-  Info
-} from 'lucide-react';
+import {useEffect,useMemo,useState} from 'react';
+import {ArrowLeft,Volume2,Search,Info} from 'lucide-react';
 import {api} from '../api';
 import {useT} from '../i18n';
 import type {Location,RotationReport} from '../types';
@@ -39,13 +27,16 @@ type MarketsResponse = {
   lastImportedAt: string | null;
 };
 
+// Reference prices from the published MoFA SRID sheet of 4 Nov 2025, shown only
+// when the live import has nothing. Their age is computed, never hard-coded.
+const daysSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(`${iso}T12:00`).getTime()) / 86400000));
 const BENCHMARK_PRICES: PriceRecord[] = [
-  { source: 'MoFA SRID Benchmark', crop: 'Maize', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 4.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: false, daysOld: 12 },
-  { source: 'MoFA SRID Benchmark', crop: 'Cowpea', market: 'Techiman', observedAt: '2025-11-04', price: 12.75, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: false, daysOld: 12 },
-  { source: 'MoFA SRID Benchmark', crop: 'Groundnut', market: 'Tamale Central', observedAt: '2025-11-04', price: 14.0, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: false, daysOld: 12 },
-  { source: 'MoFA SRID Benchmark', crop: 'Sorghum', market: 'Bolgatanga', observedAt: '2025-11-04', price: 6.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: false, daysOld: 12 },
-  { source: 'MoFA SRID Benchmark', crop: 'Cassava', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 3.8, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: false, daysOld: 12 },
-  { source: 'MoFA SRID Benchmark', crop: 'Soybean', market: 'Tamale Central', observedAt: '2025-11-04', price: 8.5, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: false, daysOld: 12 }
+  { source: 'MoFA SRID Benchmark', crop: 'Maize', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 4.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
+  { source: 'MoFA SRID Benchmark', crop: 'Cowpea', market: 'Techiman', observedAt: '2025-11-04', price: 12.75, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
+  { source: 'MoFA SRID Benchmark', crop: 'Groundnut', market: 'Tamale Central', observedAt: '2025-11-04', price: 14.0, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
+  { source: 'MoFA SRID Benchmark', crop: 'Sorghum', market: 'Bolgatanga', observedAt: '2025-11-04', price: 6.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
+  { source: 'MoFA SRID Benchmark', crop: 'Cassava', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 3.8, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
+  { source: 'MoFA SRID Benchmark', crop: 'Soybean', market: 'Tamale Central', observedAt: '2025-11-04', price: 8.5, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') }
 ];
 
 const CROP_BENCHMARKS: Record<string, { price: number; yieldKg: number; costPerAcre: number }> = {
@@ -79,7 +70,7 @@ export function MarketPage({
   const [searchMarket, setSearchMarket] = useState('');
   const [speaking, setSpeaking] = useState(false);
 
-  // Smart Gross Margin Calculator State
+  // Profit estimate inputs
   const [selectedCrop, setSelectedCrop] = useState('Maize');
   const [areaAcres, setAreaAcres] = useState<number>(2);
   const [customPrice, setCustomPrice] = useState<number>(4.5);
@@ -147,207 +138,184 @@ export function MarketPage({
   const netMargin = totalRevenue - totalCost;
   const marginPerAcre = areaAcres > 0 ? netMargin / areaAcres : 0;
 
+  const cedi = (n: number, digits = 0) =>
+    `GH₵ ${n.toLocaleString('en-GH', {minimumFractionDigits: digits, maximumFractionDigits: digits})}`;
+  const shown = useMemo(() => markets.filter(p => {
+    const matchCrop = !searchCrop || p.crop.toLowerCase().includes(searchCrop.trim().toLowerCase());
+    const matchMarket = !searchMarket || p.market.toLowerCase().includes(searchMarket.trim().toLowerCase());
+    return matchCrop && matchMarket;
+  }), [markets, searchCrop, searchMarket]);
+  const usingReference = markets.length > 0 && markets.every(p => p.source === 'MoFA SRID Benchmark');
+  const latest = markets.reduce((d, p) => (p.observedAt > d ? p.observedAt : d), '');
+  const latestLabel = latest ? new Date(`${latest}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+
   return (
-    <div className="market-income-page space-y-4">
-      {/* Header Navigation */}
-      <div className="market-page-header">
-        <button type="button" onClick={onBack} className="back-link-btn" aria-label="Go back">
-          <ArrowLeft size={18} />
-          <span>{t('back')}</span>
+    <div className="market-income-page">
+      <header className="page-head">
+        <button type="button" onClick={onBack} className="page-back">
+          <ArrowLeft size={16} aria-hidden="true" /> {t('back')}
         </button>
-        <div className="market-header-titles">
-          <span className="eyebrow">COMMODITY PRICES & MARGINS</span>
-          <h1 className="market-page-title">{t('marketPrices')} & Income</h1>
-        </div>
-        <button
-          type="button"
-          className={`market-listen-pill ${speaking ? 'speaking' : ''}`}
-          onClick={speakPrices}
-        >
-          <Volume2 size={16} aria-hidden="true" />
-          <span>{speaking ? 'Reading…' : t('readAloud')}</span>
-          <span className="sr-only"> market prices</span>
-        </button>
-      </div>
-
-      {/* Current Local Prices in Ghana (Title + Icon on 1 Continuous Line) */}
-      <section className="home-card market-prices-section" aria-labelledby="commodity-prices-title">
-        <div className="market-section-headline-row">
-          <Store size={22} className="market-title-icon" />
-          <h2 id="commodity-prices-title" className="market-section-title-text">
-            {t('marketPricesTitle')}
-          </h2>
-        </div>
-        <p className="section-subtext" style={{ marginTop: 4 }}>
-          {t('marketSubtitle')}
-        </p>
-
-        {/* Search & Filter Bar */}
-        <div className="market-filter-bar">
-          <div className="filter-input-wrap">
-            <Search size={16} className="search-icon" />
-            <input
-              type="text"
-              value={searchCrop}
-              onChange={e => setSearchCrop(e.target.value)}
-              placeholder="Filter crop (e.g. Maize, Cowpea)"
-              className="market-filter-input"
-              aria-label="Filter prices by crop name"
-            />
+        <div className="page-head-row">
+          <div>
+            <h1>{t('marketPrices')}</h1>
+            <p className="page-head-sub">
+              Ministry of Food and Agriculture (SRID) market survey{latestLabel ? `, recorded ${latestLabel}` : ''}.
+            </p>
           </div>
-          <div className="filter-input-wrap">
-            <input
-              type="text"
-              value={searchMarket}
-              onChange={e => setSearchMarket(e.target.value)}
-              placeholder="Filter market (e.g. Kejetia, Techiman)"
-              className="market-filter-input"
-              aria-label="Filter prices by market location"
-            />
-          </div>
-          <button
-            type="button"
-            className="cw-btn cw-secondary filter-btn"
-            onClick={() => void loadPrices()}
-            disabled={busy}
-          >
-            {busy ? 'Searching…' : 'Filter'}
+          <button type="button" className={`page-head-action ${speaking ? 'speaking' : ''}`} onClick={speakPrices}>
+            <Volume2 size={16} aria-hidden="true" />
+            <span>{speaking ? 'Reading…' : 'Read prices aloud'}</span>
           </button>
         </div>
+      </header>
 
-        {notice && <Status type="info">{notice}</Status>}
-        {error && <Status type="error">{error}</Status>}
+      <div className="market-layout">
+        <section className="home-card market-prices-section" aria-labelledby="commodity-prices-title">
+          <div className="market-section-head">
+            <h2 id="commodity-prices-title">{t('marketPricesTitle')}</h2>
+            <div className="market-filter-bar">
+              <label className="filter-input-wrap">
+                <Search size={16} className="search-icon" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchCrop}
+                  onChange={e => setSearchCrop(e.target.value)}
+                  placeholder="Crop"
+                  className="market-filter-input"
+                  aria-label="Filter prices by crop name"
+                />
+              </label>
+              <label className="filter-input-wrap">
+                <input
+                  type="search"
+                  value={searchMarket}
+                  onChange={e => setSearchMarket(e.target.value)}
+                  placeholder="Market"
+                  className="market-filter-input"
+                  aria-label="Filter prices by market"
+                />
+              </label>
+            </div>
+          </div>
 
-        {/* Commodity Benchmark Cards Grid */}
-        <div className="commodity-cards-grid">
-          {markets.map((item, idx) => (
-            <article
-              key={`${item.crop}-${item.market}-${idx}`}
-              className="commodity-item-card"
-              onClick={() => {
-                handleSelectCrop(item.crop);
-                setCustomPrice(item.price);
-              }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  handleSelectCrop(item.crop);
-                  setCustomPrice(item.price);
-                }
-              }}
-              title={`Tap to calculate margin for ${item.crop}`}
-            >
-              <div className="commodity-left">
-                <span className="commodity-badge-icon">
-                  {item.crop.toLowerCase().includes('maize') ? <Wheat size={20} /> : <Sprout size={20} />}
-                </span>
-                <div className="commodity-info">
-                  <strong className="commodity-name">{item.crop}</strong>
-                  <span className="commodity-market">{item.market}</span>
-                  <small className="commodity-type">{item.priceType}</small>
-                </div>
-              </div>
+          {usingReference && (
+            <p className="market-source-note">
+              Live prices could not be loaded, so these are the last published MoFA SRID figures
+              {latestLabel ? ` (${latestLabel}, ${daysSince(latest)} days ago)` : ''}. Check with local buyers before selling.
+            </p>
+          )}
+          {notice && !usingReference && <p className="market-source-note">{notice}</p>}
+          {error && <Status type="error">{error}</Status>}
 
-              <div className="commodity-right">
-                <span className="commodity-price">GH₵ {item.price.toFixed(2)}</span>
-                <span className="commodity-unit">/ {item.unit}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+          <div className="price-table-wrap">
+            <table className="price-table">
+              <caption className="sr-only">Crop prices by market. Choose a row to use its price in the profit estimate.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Crop</th>
+                  <th scope="col">Market</th>
+                  <th scope="col">Sale type</th>
+                  <th scope="col" className="num">Price</th>
+                  <th scope="col" className="num">Recorded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((item, idx) => {
+                  const active = selectedCrop === item.crop && customPrice === item.price;
+                  return (
+                    <tr key={`${item.crop}-${item.market}-${idx}`} className={active ? 'is-active' : ''}>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className="price-row-btn"
+                          aria-pressed={active}
+                          onClick={() => {
+                            handleSelectCrop(item.crop);
+                            setCustomPrice(item.price);
+                          }}
+                        >
+                          {item.crop}
+                        </button>
+                      </th>
+                      <td>{item.market}</td>
+                      <td className="cap">{item.priceType}</td>
+                      <td className="num">{cedi(item.price, 2)}<small> / {item.unit}</small></td>
+                      <td className="num muted">{new Date(`${item.observedAt}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'})}</td>
+                    </tr>
+                  );
+                })}
+                {!shown.length && (
+                  <tr>
+                    <td colSpan={5} className="muted">{busy ? 'Loading prices…' : 'No prices match those filters.'}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      {/* Smart, Redesigned Gross Margin Calculator */}
-      <section className="home-card margin-calculator-section" aria-labelledby="calc-title">
-        <div className="market-section-headline-row">
-          <Calculator size={22} className="calc-title-icon" />
-          <h2 id="calc-title" className="market-section-title-text">
-            {t('smartGrossMargin')}
-          </h2>
-        </div>
-        <p className="section-subtext" style={{ marginTop: 4 }}>
-          {t('smartGrossMarginDesc')}
-        </p>
+        <section className="home-card margin-calculator-section" aria-labelledby="calc-title">
+          <h2 id="calc-title">Profit estimate</h2>
+          <p className="section-subtext">Pick a crop or a price row, then change the numbers to match your farm.</p>
 
-        {/* Quick Crop Selector Pills */}
-        <div className="calc-crop-pills">
-          {Object.keys(CROP_BENCHMARKS).map(c => (
-            <button
-              key={c}
-              type="button"
-              className={`calc-crop-pill ${selectedCrop === c ? 'active' : ''}`}
-              onClick={() => handleSelectCrop(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-
-        {/* Area Presets */}
-        <div style={{ marginTop: 12 }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-soft)' }}>{t('farmAreaAcres')}</span>
-          <div className="calc-area-pills" style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-            {[1, 2, 3, 5, 10].map(acres => (
+          <div className="calc-crop-pills" role="group" aria-label="Crop">
+            {Object.keys(CROP_BENCHMARKS).map(c => (
               <button
-                key={acres}
+                key={c}
                 type="button"
-                className={`calc-area-pill ${areaAcres === acres ? 'active' : ''}`}
-                onClick={() => setAreaAcres(acres)}
+                className={`calc-crop-pill ${selectedCrop === c ? 'active' : ''}`}
+                aria-pressed={selectedCrop === c}
+                onClick={() => handleSelectCrop(c)}
               >
-                {acres} {acres === 1 ? 'Acre' : 'Acres'}
+                {c}
               </button>
             ))}
-            <input
-              type="number"
-              min="0.1"
-              step="0.5"
-              value={areaAcres}
-              onChange={e => setAreaAcres(Math.max(0.1, Number(e.target.value) || 0))}
-              style={{ width: '85px', minHeight: '38px', padding: '6px 10px', borderRadius: '10px' }}
-              aria-label="Custom acreage"
-            />
-          </div>
-        </div>
-
-        {/* Smart Live Result Card */}
-        <div className="calc-live-result-card" style={{ marginTop: 16 }}>
-          <div className="result-metric-main">
-            <span className="result-label">{t('estimatedNetMargin')}</span>
-            <strong className="result-value gross-profit">
-              GH₵ {netMargin.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </strong>
-            <span className="result-per-acre">
-              {t('perAcre', {amount: marginPerAcre.toLocaleString('en-GH', { maximumFractionDigits: 0 })})}
-            </span>
           </div>
 
-          <div className="result-sub-metrics">
-            <div className="result-sub-metric">
-              <small>{t('expectedRevenue')}</small>
-              <strong>GH₵ {totalRevenue.toLocaleString('en-GH', { maximumFractionDigits: 0 })}</strong>
-              <span>
-                {areaAcres} acres × {customYield} kg @ GH₵ {customPrice.toFixed(2)}/kg
-              </span>
+          <div className="calc-fields">
+            <label>
+              <span>Land (acres)</span>
+              <input type="number" min="0.1" step="0.5" value={areaAcres}
+                onChange={e => setAreaAcres(Math.max(0.1, Number(e.target.value) || 0))} />
+            </label>
+            <label>
+              <span>Harvest (kg per acre)</span>
+              <input type="number" min="0" step="50" value={customYield}
+                onChange={e => setCustomYield(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+            <label>
+              <span>Costs (GH₵ per acre)</span>
+              <input type="number" min="0" step="50" value={customCost}
+                onChange={e => setCustomCost(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+            <label>
+              <span>Price (GH₵ per kg)</span>
+              <input type="number" min="0" step="0.25" value={customPrice}
+                onChange={e => setCustomPrice(Math.max(0, Number(e.target.value) || 0))} />
+            </label>
+          </div>
+
+          <dl className="calc-result">
+            <div className="calc-result-main">
+              <dt>Estimated profit</dt>
+              <dd className={netMargin < 0 ? 'neg' : ''}>{cedi(netMargin)}</dd>
+              <dd className="calc-result-sub">{cedi(marginPerAcre)} per acre</dd>
             </div>
-            <div className="result-sub-metric">
-              <small>{t('estimatedCosts')}</small>
-              <strong style={{ color: 'var(--warn)' }}>
-                GH₵ {totalCost.toLocaleString('en-GH', { maximumFractionDigits: 0 })}
-              </strong>
-              <span>{t('inputCostsSub')}</span>
+            <div>
+              <dt>Sales</dt>
+              <dd>{cedi(totalRevenue)}</dd>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer Info */}
-      <footer className="farmer-footnote">
-        <Info size={16} />
-        <span>
-          {t('marketFootnote')}
-        </span>
-      </footer>
+            <div>
+              <dt>Costs</dt>
+              <dd>{cedi(totalCost)}</dd>
+            </div>
+          </dl>
+          <p className="farmer-footnote">
+            <Info size={15} aria-hidden="true" />
+            <span>Starting harvest and cost figures are rough examples, not measurements. {t('marketFootnote')}</span>
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

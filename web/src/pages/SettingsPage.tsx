@@ -99,18 +99,14 @@ export function SettingsPage({
   };
 
   return (
-    <div className="settings-page-container space-y-4" style={{ maxWidth: '42rem', margin: '0 auto' }}>
-      <div className="page-header flex items-center justify-between">
-        <Button kind="outline" onClick={onBack}>
-          <ArrowLeft size={18} /> Back
-        </Button>
-        <span className="eyebrow">PREFERENCES</span>
-      </div>
-
-      <div className="page-title">
+    <div className="settings-page-container space-y-4" style={{ maxWidth: '48rem' }}>
+      <header className="page-head">
+        <button type="button" className="page-back" onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden="true" /> Back
+        </button>
         <h1>Settings</h1>
-        <p>Manage language, reading comfort, and local farm storage.</p>
-      </div>
+        <p className="page-head-sub">Language, reading comfort and the farm data stored on this device.</p>
+      </header>
 
       {resetDone && <Status type="success">Local farm data reset. Refreshing app…</Status>}
 
@@ -128,6 +124,7 @@ export function SettingsPage({
           <select
             value={language || 'en'}
             onChange={e => handleLanguage(e.target.value as LanguageChoice)}
+            aria-label="App language"
             style={{ width: '100%', fontSize: '0.95rem' }}
           >
             <option value="en">English (Default)</option>
