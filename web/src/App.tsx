@@ -191,6 +191,21 @@ export default function App(){
   const goMarkets=()=>{setView('market');store('Agronex.react.view','market');setSwitcherOpen(false);window.scrollTo(0,0);};
   const goSettings=()=>{setView('settings');store('Agronex.react.view','settings');setSwitcherOpen(false);window.scrollTo(0,0);};
 
+  // WCAG 2.4.3: when a wizard step changes, move keyboard and screen-reader
+  // focus to the new step's heading instead of leaving it on the old button.
+  const stepFocusReady=useRef(false);
+  useEffect(()=>{
+    if(view!=='wizard')return;
+    if(!stepFocusReady.current){stepFocusReady.current=true;return;}
+    const frame=requestAnimationFrame(()=>{
+      const heading=document.querySelector<HTMLElement>('.wizard-card h2, .stage-content h1, .stage-content h2');
+      if(!heading)return;
+      if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');
+      heading.focus({preventScroll:true});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[step,view]);
+
   const go=(s:number)=>{
     setView('wizard');
     store('Agronex.react.view','wizard');

@@ -279,5 +279,16 @@
   "drawBoundary": "Tse agble liƒo",
   "adjustBoundary": "Kpɔ kple trɔ liƒo le nɔnɔmetata dzi",
   "pinnedLocation": "Teƒe si wotse",
-  "hectaresWithBoundary": "Hekta {{area}} kple liƒo"
+  "hectaresWithBoundary": "Hekta {{area}} kple liƒo",
+  "crop.maize": "Bli",
+  "crop.cowpea": "Ayi",
+  "crop.groundnut": "Azi",
+  "crop.cassava": "Agbeli",
+  "crop.yam": "Te",
+  "crop.okra": "Fetri",
+  "crop.chilli-pepper": "Atadi",
+  "crop.rice": "Mɔli",
+  "crop.onion": "Sabala",
+  "crop.plantain": "Abladzo",
+  "crop.banana": "Akɔdu"
 }

@@ -147,6 +147,10 @@ def days_in_season(months):
     return sum(calendar.monthrange(2025, month)[1] for month in months)
 
 
+# Smallest relative dip below the lesser rainfall peak that counts as a lull.
+LULL_MIN_DROP = 0.25
+
+
 def find_rainfall_lull(months, rainfall):
     """Find an internal dip separating two strong rainfall peaks.
 
@@ -180,9 +184,12 @@ def find_rainfall_lull(months, rainfall):
             continue
         valley_index = min(range(i + 1, j), key=lambda idx: values[idx])
         valley = values[valley_index]
-        # A distinct lull must be at least a 32% drop from the lower peak,
+        # A distinct lull must be at least a 25% drop from the lower peak,
         # and at least 30 mm/month below it (averaged across five years).
-        if valley > lesser_peak * 0.68 or lesser_peak - valley < 30:
+        # 25% splits transition-zone towns such as Techiman (Jun 221 mm,
+        # Jul 155 mm, Sep 282 mm: a 30% dip) while still ignoring the
+        # mild 15-20% wobbles seen in genuinely single long seasons.
+        if valley > lesser_peak * (1 - LULL_MIN_DROP) or lesser_peak - valley < 30:
             continue
         # Each suggested planting window needs at least two whole months.
         if valley_index < 2 or len(months) - valley_index - 1 < 2:
@@ -256,7 +263,7 @@ def detect_seasons(monthly):
         "method": ("Planning estimate from monthly averages: wet months have rainfall >= max(60 mm, "
                    "25% of local monthly peak) and mean air temperature >= 10°C. "
                    "Long rainy periods are split only when two strong peaks have a pronounced "
-                   "intervening dip (>= 32% below the smaller peak). "
+                   "intervening dip (>= 25% below the smaller peak). "
                    "A rainfall lull is not necessarily a dry or non-farmable month."),
     }
 

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {ConfirmModal} from './ConfirmModal';
+import {useDataSaver} from '../dataSaver';
 import {Accessibility,Languages,MapPin,RotateCcw,ShieldCheck,X,Globe} from 'lucide-react';
 import type {LanguageChoice} from './LanguageGate';
 import type {TranslationState} from './LiveTranslation';
@@ -37,6 +38,7 @@ export function SettingsSheet({
   const sheet = useRef<HTMLElement>(null);
   // Reset wipes every saved farm on this device, so it gets the same confirmation as the Settings page.
   const [confirmReset, setConfirmReset] = useState(false);
+  const [dataSaver, toggleDataSaver] = useDataSaver();
   const confirmOpen = useRef(false);
   confirmOpen.current = confirmReset;
 
@@ -148,6 +150,12 @@ export function SettingsSheet({
               onClick={onReduceMotion}
               title="Reduce motion"
               copy="Keep screen transitions calm and instant."
+            />
+            <SettingToggle
+              active={dataSaver}
+              onClick={toggleDataSaver}
+              title="Data saver"
+              copy="Hide photos to use less mobile data."
             />
           </div>
         </section>

@@ -1,5 +1,5 @@
 import {CropPhoto} from '../components/CropPhoto';
-import {useT} from '../i18n';
+import {useCropName,useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
 import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'lucide-react';
@@ -67,6 +67,7 @@ export function RotationPage({
   const [moreSeasons, setMoreSeasons] = useState(false);
   const [moreFinance, setMoreFinance] = useState(false);
   const t = useT();
+  const cn = useCropName();
 
   const current = report?.options.find(o => o.id === chosen) || report?.options[0];
 
@@ -204,7 +205,7 @@ export function RotationPage({
                       <strong>{o.name}</strong>
                     </span>
                     <small>
-                      {o.seasons.slice(0, 4).map(x => x.cropName).join(' → ')}
+                      {o.seasons.slice(0, 4).map(x => x.crop ? cn(x.crop, x.cropName) : x.cropName).join(' → ')}
                       {o.seasons.length > 4 ? '…' : ''}
                     </small>
                     <span className="option-metrics">
@@ -263,7 +264,7 @@ export function RotationPage({
                         <span className="eyebrow">
                           {s.season} · {s.year}
                         </span>
-                        <h3>{s.cropName}</h3>
+                        <h3>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</h3>
                         <p>
                           {s.monthRange} {s.cycleDays ? `· ${s.cycleDays} days` : ''}
                         </p>
@@ -294,7 +295,7 @@ export function RotationPage({
                         value={s.action}
                         onChange={e => swap(current, i, e.target.value)}
                       >
-                        <option value={s.action}>{s.cropName}</option>
+                        <option value={s.action}>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</option>
                         {[
                           ...new Set([
                             ...(profile?.mustGrow || []),

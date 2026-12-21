@@ -126,6 +126,11 @@ def import_csv(contents: str, *, document_date=MOFA_DOCUMENT_DATE, source=MOFA_S
     return {'imported':len(rows),'source':source,'fetchedAt':fetched}
 
 
+def has_any_prices():
+    with _db() as db:
+        return db.execute('SELECT 1 FROM price_observations LIMIT 1').fetchone() is not None
+
+
 def get_prices(crop='', market='', limit=80):
     limit = min(max(int(limit),1),150)
     filters = []
