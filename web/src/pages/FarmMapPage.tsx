@@ -1,3 +1,4 @@
+import {acresText} from '../farmerWords';
 import {useT} from '../i18n';
 import {useEffect,useRef,useState} from 'react';
 import {MapPin,Undo2,Trash2,Save,LocateFixed,Layers,ArrowRight,Info,Check,Plus} from 'lucide-react';
@@ -220,7 +221,7 @@ export function FarmMapPage({
       setEditingFarmId(farm.id);
       setJustSavedFarm(farm);
       // NOTE: We DO NOT call setPoints([]) here! Pins and polygon stay on the map so user can see and adjust them!
-      setNotice(`✓ ${farm.name} boundary saved (approx. ${farm.areaHectares?.toFixed(2)} ha). You can drag markers anytime to adjust corners.`);
+      setNotice(`✓ ${farm.name} boundary saved (about ${acresText(farm.areaHectares)} acres). You can drag the corner pins any time to adjust it.`);
       await loadFarms();
     }catch(e){
       setError((e as Error).message);
@@ -240,7 +241,7 @@ export function FarmMapPage({
         const bounds=f.coordinates.map(p=>[p[1],p[0]]);
         map.current.fitBounds(bounds,{padding:[40,40]});
       }
-      setNotice(`Pins loaded for ${f.name} (${f.coordinates.length} points). Drag any marker to adjust the boundary.`);
+      setNotice(`${f.name} is on the map. Drag any corner pin to adjust the boundary.`);
     }else{
       setPoints([]);
       if(map.current){
@@ -425,7 +426,7 @@ export function FarmMapPage({
                       {isSelected && <span className="saved-farm-badge">Active</span>}
                     </div>
                     <small>
-                      {f.hasBoundary?`Approx. ${f.areaHectares?.toFixed(2)} ha with boundary`:'Pinned location · boundary not drawn'}
+                      {f.hasBoundary?`About ${acresText(f.areaHectares)} acres, boundary drawn`:'Pinned location · boundary not drawn'}
                       {' · '}
                       {f.profileStatus==='ready'?t('planSaved'):f.profileStatus==='draft'?t('inProgress'):t('planNotStarted')}
                       {f.lastCropName?` · Last crop: ${f.lastCropName}`:''}

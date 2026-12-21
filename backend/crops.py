@@ -169,6 +169,19 @@ def crop_season_score(crop, season, monthly, soil="unknown", irrigation=False):
     r = best["estimated_cycle_rainfall_mm"]
     notes.append(f"Typical cycle temperature {t:.1f}°C; crop's indicative optimum {temp_bounds['optimal_min']}–{temp_bounds['optimal_max']}°C.")
     notes.append(f"Typical rainfall during its cycle about {r:.0f} mm; indicative optimum {rain_bounds['optimal_min']}–{rain_bounds['optimal_max']} mm.")
+    # Plain-language direction of each fit, for farmer-facing text (no thresholds shown).
+    def _side(value, bounds):
+        if value < bounds["optimal_min"]:
+            return "below"
+        if value > bounds["optimal_max"]:
+            return "above"
+        return "within"
+    fit_summary = {
+        "rain": _side(r, rain_bounds),
+        "temperature": _side(t, temp_bounds),
+        "soil": "unknown" if soil == "unknown" else ("match" if soil in crop["preferred_soils"] else "mismatch"),
+        "fits_season": bool(best["fits_season"]),
+    }
     if soil == "unknown":
         notes.append("Soil type unknown; score uses a neutral soil assumption.")
     elif soil not in crop["preferred_soils"]:
@@ -222,6 +235,7 @@ def crop_season_score(crop, season, monthly, soil="unknown", irrigation=False):
         "indicative_planting_month": calendar.month_abbr[start["month"]],
         "indicative_harvest_month": calendar.month_abbr[stop["month"]],
         "reasons": notes,
+        "fit_summary": fit_summary,
         "data_status": crop["data_status"],
     }
 

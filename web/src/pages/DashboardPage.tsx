@@ -1,13 +1,14 @@
 import {cropName,intlLocale,useLanguage,useT} from '../i18n';
 import {useDataSaver} from '../dataSaver';
 import {useEffect, useRef, useState} from 'react';
-import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,Droplets,MapPin,Mic,RefreshCw,Store,Wind,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout,Umbrella} from 'lucide-react';
+import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,MapPin,Mic,RefreshCw,Store,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout,Umbrella} from 'lucide-react';
 import {api,query} from '../api';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
 import type {LanguageChoice} from '../components/LanguageGate';
 import {SeasonRibbon} from '../components/SeasonRibbon';
 import {WeatherStrip} from '../components/WeatherStrip';
 import {HowItWorks} from '../components/HowItWorks';
+import {plainWindow} from '../farmerWords';
 
 export type Weather = {
   updatedAt: string | null;
@@ -112,8 +113,6 @@ export function DashboardPage({
   const locale = intlLocale(uiLanguage);
   const [dataSaver] = useDataSaver();
   const [weather, setWeather] = useState<Weather | null>(null);
-  const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
-  const [soilSource, setSoilSource] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
@@ -142,15 +141,6 @@ export function DashboardPage({
 
   useEffect(() => {
     void load();
-    if (location) {
-      api<{ valueFraction: number; source?: string }>(
-        `/api/model-soil?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
-        {},
-        15000
-      )
-        .then(res => { setSoilMoisture(res.valueFraction); setSoilSource(res.source || ''); })
-        .catch(() => setSoilMoisture(null));
-    }
   }, [location?.latitude, location?.longitude]);
 
   useEffect(() => {
@@ -286,6 +276,31 @@ export function DashboardPage({
     }
   });
 
+  // Next crop to plant, straight from the saved plan.
+  const nextItem = plan?.seasons.find(s => s.crop);
+  const nextPlanting = nextItem
+    ? `${cropName(nextItem.crop, nextItem.cropName, uiLanguage)}, ${plainWindow(nextItem.plantingWindow) || nextItem.monthRange} ${nextItem.year}`
+    : '';
+
+  // Where today sits in the farm's rainy seasons (from the NASA season record).
+  const monthName = (m: number) => new Date(2024, m - 1, 15).toLocaleDateString(locale, {month: 'long'});
+  const thisMonth = new Date().getMonth() + 1;
+  const seasonsList = climate?.seasons.seasons || [];
+  const current = seasonsList.find(s => s.months.includes(thisMonth));
+  const upcoming = [...seasonsList].sort(
+    (a, b) => ((a.start_month - thisMonth + 12) % 12) - ((b.start_month - thisMonth + 12) % 12)
+  )[0];
+  const rainsNow = current
+    ? t('rainyNow', {month: monthName(current.end_month)})
+    : upcoming
+    ? t('rainsStart', {month: monthName(upcoming.start_month)})
+    : '';
+
+  // Forecast rain for one day, in words.
+  const rainWordT = (mm: number | null | undefined) =>
+    typeof mm !== 'number' || !Number.isFinite(mm) ? '—'
+    : mm < 1 ? t('rainNone') : mm < 5 ? t('rainLight') : mm < 20 ? t('rainModerate') : t('rainHeavy');
+
   const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || 'My Farm';
 
   return (
@@ -371,15 +386,11 @@ export function DashboardPage({
 
               <div className="summary-tile">
                 <span className="summary-tile-icon">
-                  <Droplets size={20} />
+                  <CalendarDays size={20} />
                 </span>
                 <div>
-                  <small>{t('soilMoisture')}</small>
-                  <strong>
-                    {soilMoisture !== null
-                      ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? t('good') : t('dry')})`
-                      : t('notMeasured')}
-                  </strong>
+                  <small>{t('nextPlanting')}</small>
+                  <strong>{nextPlanting || t('planningInProgress')}</strong>
                 </div>
               </div>
 
@@ -388,8 +399,8 @@ export function DashboardPage({
                   <CloudSun size={20} />
                 </span>
                 <div>
-                  <small>{t('airHumidity')}</small>
-                  <strong>{number(weather?.current.humidity, '%')}</strong>
+                  <small>{t('rainsLabel')}</small>
+                  <strong>{rainsNow || '—'}</strong>
                 </div>
               </div>
 
@@ -409,10 +420,6 @@ export function DashboardPage({
                 </div>
               </div>
             </div>
-            <p className="data-source">
-              Humidity: Open-Meteo forecast{updatedLabel ? `, updated ${updatedLabel}` : ''}.
-              {soilMoisture !== null && ` Soil moisture: modelled by ${soilSource.replace(/\s*\(.*\)/, '') || 'a weather model'}, not measured in your field.`}
-            </p>
           </section>
 
           {/* Today's Field Note / Advisory */}
@@ -483,13 +490,6 @@ export function DashboardPage({
               {/* Day Key Metrics Grid */}
               <div className="weather-metrics-grid">
                 <div className="weather-metric-tile">
-                  <Droplets size={17} className="metric-icon-blue" />
-                  <div>
-                    <small>{t('airHumidity')}</small>
-                    <strong>{number(weather?.current.humidity, '%')}</strong>
-                  </div>
-                </div>
-                <div className="weather-metric-tile">
                   <CloudRain size={17} className="metric-icon-blue" />
                   <div>
                     <small>{t('rainChance')}</small>
@@ -497,17 +497,10 @@ export function DashboardPage({
                   </div>
                 </div>
                 <div className="weather-metric-tile">
-                  <Wind size={17} className="metric-icon-green" />
-                  <div>
-                    <small>{t('windSpeed')}</small>
-                    <strong>{number(weather?.current.windKmh, ' km/h')}</strong>
-                  </div>
-                </div>
-                <div className="weather-metric-tile">
                   <Umbrella size={17} className="metric-icon-blue" />
                   <div>
                     <small>{t('rainVolume')}</small>
-                    <strong>{number(activeDay?.rainMm, ' mm')}</strong>
+                    <strong>{rainWordT(activeDay?.rainMm)}</strong>
                   </div>
                 </div>
               </div>
@@ -522,7 +515,7 @@ export function DashboardPage({
                   onSelect={setSelectedDayIdx}
                   dayName={(date, i) => formatDayName(date, i, locale, t('today'))}
                   updated={updatedLabel}
-                  rainLabel={mm => t('rainAmount',{amount:number(mm)})}
+                  rainLabel={mm => `${rainWordT(mm)} (${t('rainAmount',{amount:number(mm)})})`}
                 />
               </div>
             )}

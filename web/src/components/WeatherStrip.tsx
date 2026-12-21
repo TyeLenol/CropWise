@@ -22,6 +22,7 @@ const BAR = 22;
 const ok = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
 import {useWidth} from './useWidth';
+import {dayRainWord} from '../farmerWords';
 
 export function WeatherStrip({
   days,
@@ -29,14 +30,14 @@ export function WeatherStrip({
   onSelect,
   dayName,
   updated,
-  rainLabel = mm => `${Math.round(mm)} mm rain`,
+  rainLabel = dayRainWord,
 }: {
   days: StripDay[];
   selected: number;
   onSelect: (i: number) => void;
   dayName: (date: string, i: number) => string;
   updated?: string | null;
-  /** Translated "N mm of rain" for the day buttons' accessible names. */
+  /** Words for the day's rain in the day buttons' accessible names. */
   rainLabel?: (mm: number) => string;
 }) {
   const list = days.slice(0, 7);
@@ -67,11 +68,11 @@ export function WeatherStrip({
     <div className="wx-strip" ref={ref}>
       <div className="wx-strip-head">
         <ul className="season-ribbon-key" aria-hidden="true">
-          <li><i className="k-line" style={{width: 14, height: 0, borderTop: '2px solid var(--heat)'}} />High temperature (°C)</li>
-          <li><i className="k-bar" />Rain (mm)</li>
+          <li><i className="k-line" style={{width: 14, height: 0, borderTop: '2px solid var(--heat)'}} />Daytime high</li>
+          <li><i className="k-bar" />Rain (taller bar, more rain)</li>
           <li>Rain chance below each day</li>
         </ul>
-        {updated && <span>Open-Meteo forecast · updated {updated}</span>}
+        {updated && <span>Updated {updated}</span>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {list.map((d, i) => (
@@ -97,7 +98,6 @@ export function WeatherStrip({
           return (
             <g key={`r-${d.date}`}>
               <path className="wx-bar" d={`M${x},${RAIN_TOP + RAIN_H} V${top + r} Q${x},${top} ${x + r},${top} H${x + BAR - r} Q${x + BAR},${top} ${x + BAR},${top + r} V${RAIN_TOP + RAIN_H} Z`} />
-              <text className="wx-val" x={cx(i)} y={top - 5} textAnchor="middle">{d.rainMm < 1 ? '<1' : Math.round(d.rainMm)}</text>
             </g>
           );
         })}

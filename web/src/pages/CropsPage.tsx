@@ -1,4 +1,5 @@
 import {useCropName,useT} from '../i18n';
+import {aboutTime} from '../farmerWords';
 import {useMemo,useState} from 'react';
 import {Search,Leaf,Check,ArrowRight,Info,SlidersHorizontal,ShoppingBasket,Sprout,Sparkles} from 'lucide-react';
 import type {CropReport,Crop} from '../types';
@@ -7,10 +8,10 @@ import {CropPhoto} from '../components/CropPhoto';
 import {PhotoCredits} from '../components/PhotoCredits';
 
 const LABELS:Record<string,string>={
-  Excellent:'Top Match',
-  Good:'Good Match',
-  Marginal:'Moderate',
-  Poor:'Low Match'
+  Excellent:'Grows very well here',
+  Good:'Grows well here',
+  Marginal:'May struggle here',
+  Poor:'Not suited to this season'
 };
 
 // Use the botanical family first. The old substring check matched "pea" inside "pearl millet".
@@ -60,7 +61,7 @@ export function CropsPage({
 
   const season=report?.seasons.find(s=>String(s.id)===seasonId)||report?.seasons[0];
 
-  // 1. Cap to Top 30 crops sorted by NASA climate suitability score
+  // 1. Keep the 30 crops that best fit this season's rain and warmth
   const top30Crops=useMemo(()=>{
     if(!season?.crops)return [];
     return [...season.crops]
@@ -92,8 +93,7 @@ export function CropsPage({
     });
   },[top30Crops,catFilter,search,cn]);
 
-  // Badges only earn their place when they differ between crops.
-  const scoresVary=useMemo(()=>new Set(top30Crops.map(c=>c.score)).size>1,[top30Crops]);
+  // The fit label only earns its place when it differs between crops.
   const labelsVary=useMemo(()=>new Set(top30Crops.map(c=>c.suitability)).size>1,[top30Crops]);
   const [showAll,setShowAll]=useState(false);
   const capped=!showAll&&!search&&catFilter==='all'&&matches.length>12;
@@ -228,7 +228,6 @@ export function CropsPage({
                   <CropTile
                     key={c.id}
                     crop={c}
-                    showScore={scoresVary}
                     showLabel={labelsVary}
                     chosen={selected.includes(c.id)}
                     seasonLength={season?.length_days||0}
@@ -246,9 +245,8 @@ export function CropsPage({
             )}
 
             <p className="crop-method-note">
-              <Info size={16}/> Weather match compares each crop's rainfall and temperature range with this area's typical seasons.
+              <Info size={16}/> We check each crop against the rain and warmth your area usually gets in this season.
             </p>
-            <p className="data-source">Source: NASA POWER monthly averages, {report.period}, and Agronex crop thresholds (curated, not field trials).</p>
             <PhotoCredits/>
           </Panel>
 
@@ -313,14 +311,12 @@ function CropTile({
   chosen,
   onToggle,
   seasonLength,
-  showScore=true,
   showLabel=true
 }: {
   crop:Crop;
   chosen:boolean;
   onToggle:()=>void;
   seasonLength:number;
-  showScore?:boolean;
   showLabel?:boolean;
 }){
   const t=useT();
@@ -342,19 +338,14 @@ function CropTile({
         <span className="crop-list-heading">
           <strong>{local}</strong>
           {local!==crop.name&&<small lang="en">{crop.name}</small>}
-          <small>{crop.category} · {crop.cycle_days} days</small>
+          <small>{crop.category.charAt(0).toUpperCase()+crop.category.slice(1)} · ready in {aboutTime(crop.cycle_days)}</small>
         </span>
 
         <span style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
           {(showLabel||requiresMultiSeason)&&(
           <span className={`suitability ${requiresMultiSeason?'s-extended':`s-${crop.suitability.toLowerCase()}`}`}>
-            {requiresMultiSeason?'Longer cycle':LABELS[crop.suitability as keyof typeof LABELS]||'Recommended'}
+            {requiresMultiSeason?'Needs more than one season':LABELS[crop.suitability as keyof typeof LABELS]||'Recommended'}
           </span>
-          )}
-          {showScore && crop.score !== null && (
-            <span className="suitability" style={{background:'#eef6e8',color:'#22543d'}}>
-              {crop.score}% weather match
-            </span>
           )}
           {legume && (
             <span className="legume-badge">

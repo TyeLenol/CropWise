@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeft,CloudSun,MapPin,NotebookPen,Sprout,SwitchCamera,ArrowRight,Layers,Droplets,Trash2} from 'lucide-react';
+import {ArrowLeft,CloudRain,CloudSun,MapPin,NotebookPen,Sprout,SwitchCamera,ArrowRight,Layers,Trash2} from 'lucide-react';
+import {acresText,dayRainWord} from '../farmerWords';
 import {api,query} from '../api';
 import type {MappedFarm} from './FarmMapPage';
 import {Button,Loading,Status} from '../components/UI';
@@ -23,6 +24,7 @@ type Summary = {
 
 type Weather = {
   current: { temperatureC: number | null; humidity: number | null };
+  days?: { date: string; rainMm: number | null; rainProbability: number | null }[];
   advisory: { title: string; message: string };
 };
 
@@ -47,7 +49,6 @@ export function FarmDetailPage({
   const t = useT();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
-  const [soilMoisture, setSoilMoisture] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -77,16 +78,6 @@ export function FarmDetailPage({
       } catch {
         setWeather(null);
       }
-      try {
-        const soilRes = await api<{ valueFraction: number }>(
-          `/api/model-soil?lat=${query(data.farm.latitude)}&lon=${query(data.farm.longitude)}`,
-          {},
-          15000
-        );
-        setSoilMoisture(soilRes.valueFraction);
-      } catch {
-        setSoilMoisture(null);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Farm summary is unavailable.');
     }
@@ -95,6 +86,8 @@ export function FarmDetailPage({
   useEffect(() => {
     void load();
   }, [farm.id]);
+
+  const today = weather?.days?.[0];
 
   if (error)
     return (
@@ -148,8 +141,8 @@ export function FarmDetailPage({
         <p>
           <MapPin size={16} />
           {summary.farm.hasBoundary
-            ? t('hectaresWithBoundary', { area: summary.farm.areaHectares?.toFixed(2) || '' })
-            : `${summary.farm.latitude.toFixed(4)}, ${summary.farm.longitude.toFixed(4)} · ${t('pinnedLocation')}`}
+            ? t('acresWithBoundary', { area: acresText(summary.farm.areaHectares) })
+            : t('pinnedLocation')}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
           <Button onClick={onSwitch}>
@@ -181,15 +174,13 @@ export function FarmDetailPage({
         </article>
 
         <article>
-          <Droplets size={24} />
+          <CloudRain size={24} />
           <div>
-            <span>{t('soilMoistureSurface')}</span>
+            <span>{t('rainChance')}</span>
             <strong>
-              {soilMoisture !== null
-                ? `${(soilMoisture * 100).toFixed(1)}% (${soilMoisture > 0.2 ? t('good') : t('dry')})`
-                : t('adequate')}
+              {typeof today?.rainProbability === 'number' ? `${Math.round(today.rainProbability)}%` : '—'}
             </strong>
-            <small>{t('surfaceRootEstimate')}</small>
+            <small>{today ? dayRainWord(today.rainMm) : t('weatherLoading')}</small>
           </div>
         </article>
 

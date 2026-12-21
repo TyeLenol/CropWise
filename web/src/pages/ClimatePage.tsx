@@ -1,21 +1,32 @@
 import {useT} from '../i18n';
-import {useState} from 'react';
-import {CloudRain,Sun,CloudSun,CalendarDays,ChevronDown,Database,ArrowRight} from 'lucide-react';
-import {BarChart,Bar,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer} from 'recharts';
+import {CloudRain,CloudSun,ArrowRight} from 'lucide-react';
 import type {Climate,Location} from '../types';
-import {Panel,Eyebrow,Button,Status,Loading,Field} from '../components/UI';
+import {Panel,Eyebrow,Button,Status,Loading} from '../components/UI';
 import {SeasonRibbon} from '../components/SeasonRibbon';
+import {aboutTime,monthRainWord} from '../farmerWords';
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const fmt=(v:number|null|undefined,unit='')=>typeof v==='number'?`${v.toLocaleString(undefined,{maximumFractionDigits:1})}${unit}`:'Unavailable';
+
+/** One plain sentence for the climate warnings, instead of the technical list. */
+function dataNote(warnings:string[]):string|null{
+ const saved=warnings.find(w=>w.includes('saved copy'));
+ if(saved){const date=saved.match(/downloaded ([\d-]+)/)?.[1];return `We couldn't reach NASA just now, so these seasons use the NASA records Agronex saved${date?` on ${date}`:''}.`;}
+ if(warnings.length)return 'Some rain records for this area were incomplete, so these dates may be a little less exact. A local extension officer can confirm them.';
+ return null;
+}
 export function ClimatePage({climate,location,loading,error,onBack,onNext,onRetry}:{climate:Climate|null;location:Location|null;loading:boolean;error:string;onBack:()=>void;onNext:()=>void;onRetry:()=>void}){
  const t=useT();
+ const note=climate?dataNote(climate.warnings||[]):null;
  return <><div className="page-title"><Eyebrow>STEP 02 · GROWING SEASONS</Eyebrow><h1>Best Times for Planting</h1><p>Here are the natural rainy seasons and growing windows for {location?.label||'your farm'}. Next, you will choose crops that thrive during these periods.</p></div>
  {loading&&<Loading label="Looking at the rainy seasons near your farm…"/>}{error&&<Status type="error" onRetry={onRetry}>{error} Try again, or check your internet connection.</Status>}
- {climate&&!loading&&<><details className="farmer-optional"><summary>{t('climateOptional')}</summary><div className="metrics"><div className="metric"><span className="metric-icon"><CloudRain/></span><small>{t('annualRain')}</small><strong>{fmt(climate.annual_rainfall_mm)}</strong><span>mm per year</span></div><div className="metric"><span className="metric-icon sun"><Sun/></span><small>{t('avgTemp')}</small><strong>{fmt(climate.avg_temperature_c)}</strong><span>degrees Celsius</span></div><div className="metric"><span className="metric-icon"><CalendarDays/></span><small>{t('growingPeriods')}</small><strong>{climate.seasons.seasons.length}</strong><span>Based on past rainfall</span></div></div></details>
+ {climate&&!loading&&<>
  <Panel><div className="section-header"><div className="section-icon"><CloudSun size={25}/></div><div><h2>{t('yourSeasons')}</h2><p>{t('pastRainfall')}</p></div></div>
  <SeasonRibbon climate={climate} title="Your farm year at a glance"/>
- {climate.seasons.seasons.length? <div className="season-grid">{climate.seasons.seasons.map((s,i)=><div className="season-tile" key={s.id}><div className="season-line"><span className="season-number">0{i+1}</span><span className="soft-pill">{s.length_days} days</span></div><h3>{s.label}</h3><strong>{s.start_name} to {s.end_name}</strong><div className="season-bottom"><span><CloudRain size={16}/>{fmt(s.rainfall_mm,' mm')}</span><span><Sun size={16}/>{fmt(s.avg_temperature_c,' °C')}</span></div></div>)}</div>:<Status type="warn">We couldn't find a clear planting season here. A local agriculture officer can help you choose the right time.</Status>}
+ {climate.seasons.seasons.length? <div className="season-grid">{climate.seasons.seasons.map((s,i)=>{
+   const perMonth=typeof s.rainfall_mm==='number'&&s.months.length?s.rainfall_mm/s.months.length:null;
+   const length=aboutTime(s.length_days);
+   return <div className="season-tile" key={s.id}><div className="season-line"><span className="season-number">0{i+1}</span>{length&&<span className="soft-pill">{length.charAt(0).toUpperCase()+length.slice(1)}</span>}</div><h3>{s.label}</h3><strong>{s.start_name} to {s.end_name}</strong><div className="season-bottom"><span><CloudRain size={16}/>{monthRainWord(perMonth)}</span></div></div>;
+ })}</div>:<Status type="warn">We couldn't find a clear planting season here. A local agriculture officer can help you choose the right time.</Status>}
  {climate.seasons.rainfall_lull_months?.length? <Status type="info">Months that tend to have less rain: {climate.seasons.rainfall_lull_months.map(m=>MONTHS[m-1]).join(', ')}. This doesn't always mean a drought.</Status>:null}
+ {note&&<Status type="info">{note}</Status>}
  </Panel>
- <Panel><details className="expand-details"><summary><span><Database size={20}/> {t('climateCharts')}</span><ChevronDown size={18}/></summary><div className="charts-grid"><div className="chart-card"><h3>Monthly rainfall</h3><p>Estimated monthly totals (mm)</p><div className="chart-area"><ResponsiveContainer width="100%" height="100%"><BarChart data={climate.monthly}><CartesianGrid stroke="#DDE4DE" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip/><Bar dataKey="PRECTOTCORR" name="Rainfall (mm)" fill="#1E5B3A" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div><div className="chart-card"><h3>Monthly temperature</h3><p>Mean air temperature (°C)</p><div className="chart-area"><ResponsiveContainer width="100%" height="100%"><LineChart data={climate.monthly}><CartesianGrid stroke="#DDE4DE" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}} domain={['auto','auto']}/><Tooltip/><Line type="monotone" dataKey="T2M" name="Temperature (°C)" stroke="#B58A2E" strokeWidth={3} dot={{r:3}}/></LineChart></ResponsiveContainer></div></div></div><div className="scroll-table"><table><thead><tr><th>Month</th><th>Rain (mm)</th><th>Avg °C</th><th>Min °C</th><th>Max °C</th><th>Humidity %</th><th>Solar</th></tr></thead><tbody>{climate.monthly.map(m=><tr key={m.month}><td>{m.name}</td>{(['PRECTOTCORR','T2M','T2M_MIN','T2M_MAX','RH2M','ALLSKY_SFC_SW_DWN'] as const).map(k=><td key={k}>{fmt(m[k])}</td>)}</tr>)}</tbody></table></div><p className="source-note">Source: NASA POWER · {climate.period} · {climate.primary_source}. The charts display the actual returned or processed NASA measurements, not live soil tests.</p><p className="fine-print">{climate.seasons.method}</p>{climate.warnings.map((w,i)=><Status key={i} type="warn">{w}</Status>)}</details></Panel>
  <div className="form-actions"><Button kind="outline" onClick={onBack}>← {t('changeLocation')}</Button><Button onClick={onNext} disabled={climate.seasons.seasons.length===0}>{t('chooseMyCrops')}<ArrowRight size={17}/></Button></div></>}</>}

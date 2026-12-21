@@ -185,7 +185,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
                 }}
               >
                 <MapPin size={16}/>
-                <span>{p.label}<small>{p.latitude.toFixed(4)}, {p.longitude.toFixed(4)}</small></span>
+                <span>{p.label}</span>
               </button>
             ))}
           </div>
@@ -202,7 +202,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
               <div>
                 <small>{t('selectedLocation')}</small>
                 <strong>{location.label || "Your farm's location"}</strong>
-                <span>{location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}</span>
+                {!location.label && <span>{location.source === 'GPS' ? 'Found with your phone' : 'Pinned on the map'}</span>}
               </div>
               <span className="selected-badge">✓ {t('ready')}</span>
             </div>

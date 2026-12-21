@@ -3,11 +3,46 @@ import {useCropName,useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
 import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft} from 'lucide-react';
-import type {RotationReport,RotationOption,FarmProfile,CatalogCrop,Climate} from '../types';
+import type {RotationReport,RotationOption,RotationItem,FarmProfile,CatalogCrop,Climate} from '../types';
+import {aboutTime,plainWindow} from '../farmerWords';
 import {SeasonRibbon} from '../components/SeasonRibbon';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
 import {storeSavedRotation} from '../storage';
+
+const FIT_WORDS: Record<string, string> = {
+  Excellent: 'It grows very well in this season here.',
+  Good: 'It grows well in this season here.',
+  Marginal: 'It can grow here this season, but it may struggle.',
+  Poor: 'This season is hard for it here.',
+};
+
+/** Farmer-facing reasons, built from the screening record without showing scores or thresholds. */
+function whyLines(s: RotationItem, prev: RotationItem | null, cn: (id: string, name: string) => string): string[] {
+  const lines: string[] = [];
+  const ev = s.evidence;
+  if (!ev) return lines;
+  if (ev.suitability && FIT_WORDS[ev.suitability]) lines.push(FIT_WORDS[ev.suitability]);
+  const fit = ev.fit;
+  if (fit) {
+    lines.push(
+      fit.rain === 'within' ? 'It gets the right amount of rain in this season.'
+      : fit.rain === 'below' ? 'Rain in this season can be on the low side for it.'
+      : 'This season can be wetter than it likes, so a well-drained spot helps.'
+    );
+    if (fit.temperature !== 'within') {
+      lines.push(fit.temperature === 'below' ? 'It can be a little cool for it at this time of year.' : 'It can be a little hot for it at this time of year.');
+    }
+    lines.push(fit.fits_season ? 'It is ready to harvest before the rains end.' : 'It needs longer than this rainy season, so the end of its growth may be dry.');
+    if (fit.soil === 'mismatch') lines.push('Your soil type is not the one it likes best.');
+  }
+  if (prev && prev.family && s.family && prev.family !== s.family) {
+    const prevName = prev.crop ? cn(prev.crop, prev.cropName) : prev.cropName;
+    lines.push(`It is a different kind of crop from ${prevName}, so pests and diseases left in the soil have less to feed on.`);
+  }
+  if (s.nitrogenRole === 'fixer') lines.push('It feeds the soil with nitrogen for the next crop.');
+  return lines;
+}
 
 function formatWhy(s: { why: string; action: string; nitrogenRole?: string | null; cropName: string }): string {
   if (s.action === 'soil_rest') {
@@ -213,7 +248,7 @@ export function RotationPage({
               <span className="eyebrow">PLANTING SCHEDULE</span>
               <h2>{current.name}</h2>
               <p>
-                {current.seasons.length} growing seasons · {current.soilHealth.families} crop families
+                {current.seasons.length} planting seasons over {new Set(current.seasons.map(x => x.year)).size} years
               </p>
             </div>
           </div>
@@ -263,30 +298,25 @@ export function RotationPage({
                         </span>
                         <h3>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</h3>
                         <p>
-                          {s.monthRange} {s.cycleDays ? `· ${s.cycleDays} days` : ''}
+                          {s.monthRange}{s.cycleDays ? ` · ready in ${aboutTime(s.cycleDays)}` : ''}
                         </p>
                       </div>
                     </div>
                     <p className="reason">{formatWhy(s)}</p>
                     <div className="timeline-tags">
-                      <span>Plant {s.plantingWindow || s.monthRange}</span>
-                      {s.harvestWindow && <span>Harvest {s.harvestWindow}</span>}
+                      <span>Plant in {plainWindow(s.plantingWindow) || s.monthRange}</span>
+                      {s.harvestWindow && <span>Harvest around {plainWindow(s.harvestWindow)}</span>}
                       {s.soilHealthAddition && <span>Added for soil recovery</span>}
                     </div>
                     {s.evidence && s.crop && (
                       <details className="why-crop">
                         <summary>Why {cn(s.crop, s.cropName)} here?</summary>
                         <ul>
-                          {s.evidence.suitability && <li>Screening result for this season: <strong>{s.evidence.suitability}</strong>{s.score != null ? ` (${Math.round(s.score)} of 100)` : ''}.</li>}
-                          {s.evidence.reasons.slice(0, 3).map((r, k) => <li key={k}>{r}</li>)}
-                          {i > 0 && current.seasons[i - 1].family && s.family && current.seasons[i - 1].family !== s.family && (
-                            <li>Follows {current.seasons[i - 1].cropName}, a different crop family, so pests and diseases carried in the soil have less to feed on.</li>
-                          )}
-                          {s.nitrogenRole === 'fixer' && <li>A legume: it adds nitrogen to the soil for the next crop.</li>}
+                          {whyLines(s, i > 0 ? current.seasons[i - 1] : null, cn).map((line, k) => <li key={k}>{line}</li>)}
                         </ul>
                         <p className="data-source">
-                          Based on NASA POWER monthly averages ({report.climatePeriod}) and Agronex crop thresholds, which are curated assumptions, not field trials.
-                          {s.evidence.referenceUrl && <> <a href={s.evidence.referenceUrl} target="_blank" rel="noreferrer">Crop guidance</a>.</>}
+                          Based on NASA rain records for this area and the Agronex crop guide.
+                          {s.evidence.referenceUrl && <> <a href={s.evidence.referenceUrl} target="_blank" rel="noreferrer">More about growing {cn(s.crop, s.cropName)}</a>.</>}
                         </p>
                       </details>
                     )}

@@ -227,7 +227,7 @@
   "thunderstorm": "Thunderstorm",
   "overcast": "Overcast",
   "rainChance": "Rain chance",
-  "rainVolume": "Rain volume",
+  "rainVolume": "How much rain",
   "windSpeed": "Wind speed",
   "marketPricesTitle": "Current local prices (Ghana)",
   "marketSubtitle": "Recorded commodity prices from MoFA SRID market surveys. Tap any item to calculate gross margins.",
@@ -296,5 +296,14 @@
   "crop.rice": "Rice",
   "crop.tomato": "Tomato",
   "crop.yam": "Yam",
-  "notMeasured": "Not measured yet"
+  "notMeasured": "Not measured yet",
+  "nextPlanting": "Next to plant",
+  "rainsLabel": "Rains",
+  "rainyNow": "Rainy season now, until {{month}}",
+  "rainsStart": "Usually start in {{month}}",
+  "rainNone": "No rain",
+  "rainLight": "Light rain",
+  "rainModerate": "Moderate rain",
+  "rainHeavy": "Heavy rain",
+  "acresWithBoundary": "{{area}} acres with boundary"
 }
