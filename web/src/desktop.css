@@ -1,0 +1,158 @@
+/*
+  Laptop / desktop layer.
+  Mobile stays exactly as it was: everything below 64rem (1024px) only
+  gets the small accessibility fixes in the first block.
+  Lives in the `screens` layer so the high-contrast and large-text
+  utilities in styles.css still win over it.
+*/
+@layer screens {
+  /* ---------- All sizes: accessibility + photo basics ---------- */
+  html{scroll-padding-top:84px}
+
+  .skip-link{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 16px;border-radius:12px;background:var(--forest);color:#fff;font-weight:800;text-decoration:none}
+  .skip-link:focus{top:12px}
+  .main-wrap:focus{outline:none}
+
+  /* Overlines sitting on the dark photo cards were dark green on dark green. */
+  .eco-hero .eco-overline,.eco-action-photo .eco-overline{color:var(--lime)}
+
+  /* 4.27:1 → 7:1 and a slightly larger size. */
+  .legume-badge{color:#01497c;font-size:.72rem}
+
+  /* Real crop photos replace the emoji tiles. */
+  img.crop-photo{display:block;object-fit:cover;padding:0;background:var(--lime-soft)}
+  .crop-art.small{width:48px;height:48px;border-radius:13px;font-size:1.5rem}
+  .crop-photo-fallback{display:grid;place-items:center}
+
+  .photo-credits{margin-top:10px;color:var(--ink-soft);font-size:.78rem}
+  .photo-credits summary{cursor:pointer;font-weight:700;min-height:24px}
+  .photo-credits ul{margin:8px 0 0;padding-left:18px;max-height:14rem;overflow:auto;display:grid;gap:3px}
+  .photo-credits a{color:var(--leaf)}
+
+  /* Farm list: the card is a plain container holding two real buttons. */
+  .farm-tile-open{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .farm-tile-info{flex:1;min-width:0;display:grid;gap:2px}
+  .farm-tile-coords{color:var(--ink-soft);font-size:.88rem}
+  .farm-tile-location{color:var(--ink-soft);font-size:.78rem}
+
+  /* One detected season used to fill half the row and leave a gap. */
+  @media (min-width:48rem){.season-grid{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}}
+
+  /* ---------- Laptop and up ---------- */
+  @media (min-width:64rem){
+    .cw-app{--rail:92px;--header-h:69px}
+    /* overflow-x:hidden made .main-wrap a scroll container, which broke position:sticky. */
+    .main-wrap{overflow-x:clip}
+
+    /* Side navigation replaces the floating phone pill. */
+    .cw-app.has-sidenav .header-inner{width:100%;max-width:none;padding-inline:22px 28px}
+    .cw-app.has-sidenav .cw-bottom-nav{
+      position:fixed;top:var(--header-h);bottom:0;left:0;z-index:15;
+      width:var(--rail);margin:0;padding:18px 10px;transform:none;
+      display:flex;flex-direction:column;gap:6px;
+      border:0;border-right:1px solid #ffffff1f;border-radius:0;
+      background:#13281a;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;will-change:auto
+    }
+    .cw-app.has-sidenav .cw-bottom-nav button{
+      width:100%;min-height:66px;border-radius:14px;gap:5px;
+      font-size:.78rem;line-height:1.15;text-align:center;color:#dbe7d9
+    }
+    .cw-app.has-sidenav .cw-bottom-nav button:hover{background:#ffffff14;color:#fff}
+    .cw-app.has-sidenav .cw-bottom-nav button[aria-current]{background:var(--lime);color:#122818}
+    .cw-app.has-sidenav .cw-bottom-nav button:last-child{margin-top:auto}
+    .cw-app.has-sidenav .cw-bottom-nav button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+
+    .cw-app.has-sidenav .main-wrap{
+      width:auto;max-width:none;margin:0 0 0 var(--rail);
+      padding:28px clamp(24px,3vw,44px) 48px
+    }
+    :where(.cw-app.has-sidenav .main-wrap)>*{max-width:84rem;margin-inline:auto}
+
+    /* Home becomes a dashboard: photo + today's note on top,
+       snapshot + shortcuts, then weather + plan. */
+    .eco-home{
+      max-width:84rem;gap:20px;
+      grid-template-columns:minmax(0,1.75fr) minmax(19rem,1fr);
+      grid-template-areas:"hero advisory" "summary actions" "weather plan";
+      align-items:stretch
+    }
+    .eco-home>.eco-hero{grid-area:hero;min-height:300px}
+    .eco-home>.eco-advisory{grid-area:advisory;justify-content:space-between;padding:22px;border-radius:var(--radius-lg)}
+    .eco-home>.eco-advisory .eco-advisory-body h2{font-size:1.45rem;line-height:1.2}
+    .eco-home>.eco-advisory .eco-advisory-body p{font-size:1rem;line-height:1.5;margin-top:8px}
+    .eco-home>.farm-summary-card{grid-area:summary;margin:0}
+    .eco-home>.eco-quick-actions{grid-area:actions;grid-template-columns:1fr;align-content:stretch;gap:10px}
+    .eco-home>.eco-quick-actions button{min-height:0;height:100%;padding:14px 16px}
+    .eco-home>.weather-card{grid-area:weather;margin:0}
+    .eco-home>.eco-action-photo{grid-area:plan;min-height:0;padding:24px}
+    .eco-home>.eco-action-photo h2{font-size:clamp(1.6rem,2.2vw,2.1rem);max-width:18ch}
+    .eco-home>.eco-empty{grid-column:1/-1;grid-row:2}
+    .eco-home .summary-tiles-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .eco-home .summary-tile{padding:14px 16px}
+    .eco-home .weather-week-carousel{overflow:visible}
+
+    /* Setup wizard: progress becomes a sticky side panel. */
+    .main-wrap:has(>.wizard-card){
+      display:grid;grid-template-columns:16rem minmax(0,1fr);gap:28px;align-items:start;
+      width:min(100%,88rem);max-width:none;padding-top:32px
+    }
+    .main-wrap>.wizard-card{position:sticky;top:calc(var(--header-h) + 20px);margin:0;padding:20px}
+    .main-wrap>.wizard-card .wizard-top{flex-direction:column-reverse;gap:6px}
+    .main-wrap>.wizard-card .wizard-top h2{font-size:1.5rem}
+    .main-wrap>.wizard-card .stage-nav{flex-direction:column;align-items:stretch;justify-content:start;gap:4px;padding:6px 0 0;overflow:visible}
+    .main-wrap>.wizard-card .stage-nav button{flex-direction:row;justify-content:flex-start;gap:12px;min-width:0;max-width:none;min-height:52px;padding:6px 10px;border-radius:14px;text-align:left;font-size:.92rem}
+    .main-wrap>.wizard-card .stage-nav button.current{background:var(--lime-soft)}
+    .main-wrap>.wizard-card .stage-index{width:34px;height:34px;flex:none;font-size:.9rem}
+    .main-wrap>.wizard-card .stage-name{font-size:.92rem}
+    .main-wrap:has(>.wizard-card)>.stage-content{min-width:0}
+    .stage-content .page-title h1{font-size:clamp(2.2rem,3.2vw,3rem)}
+
+    /* Crop picker: photo cards in a real grid, basket sticks beside it. */
+    .crop-picker-layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:18px;align-items:start}
+    .crop-picker-layout>.cw-panel{margin:0}
+    .crop-picker-layout>.shortlist-panel{position:sticky;top:calc(var(--header-h) + 20px)}
+    .crop-grid-scroll{
+      grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:12px;padding:12px;
+      max-height:min(70vh,46rem);align-content:start
+    }
+    .crop-tile{position:relative;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:0;overflow:hidden;transition:box-shadow .15s ease,transform .15s ease}
+    .crop-tile:hover{box-shadow:0 10px 26px #12281a1f;transform:translateY(-1px)}
+    .crop-tile .crop-art{width:100%;height:auto;aspect-ratio:4/3;border-radius:0;font-size:2.6rem}
+    .crop-tile .crop-list-content{padding:10px 12px 12px;gap:6px}
+    .crop-tile .crop-list-heading strong{font-size:1rem}
+    .crop-tile .crop-tap-state{position:absolute;top:8px;right:8px;grid-auto-flow:column;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:#ffffffeb;box-shadow:0 2px 8px #0000002e;color:var(--forest)}
+    .crop-tile .crop-tap-state svg{width:15px;height:15px}
+    .crop-tile .crop-tap-state small{font-size:.75rem}
+    .crop-tile.chosen .crop-tap-state{background:var(--lime)}
+
+    /* Rotation plan: seasons side by side. */
+    .rotation-timeline{grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:16px;align-items:stretch}
+    .rotation-timeline .timeline-row{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:10px}
+    .rotation-timeline .timeline-marker{justify-items:start}
+    .rotation-timeline .timeline-marker:after{top:13px;bottom:auto;left:36px;right:-16px;width:auto;height:2px}
+    .rotation-timeline .timeline-card{padding:0;overflow:hidden;display:flex;flex-direction:column}
+    .rotation-timeline .timeline-head{flex-direction:column;gap:0}
+    .rotation-timeline .timeline-head>div{padding:12px 14px 0}
+    .rotation-timeline .timeline-card .crop-art.small{width:100%;height:auto;aspect-ratio:16/9;border-radius:0;font-size:2.4rem}
+    .rotation-timeline .timeline-card>:not(.timeline-head){margin-inline:14px}
+    .rotation-timeline .timeline-card>:last-child{margin-bottom:14px}
+
+    .farm-cards-stack{grid-template-columns:repeat(auto-fill,minmax(22rem,1fr))}
+
+    /* Settings opens as a centred dialog instead of a phone sheet. */
+    .settings-scrim{align-items:center}
+    .settings-sheet{border-radius:24px}
+  }
+
+  /* Wide laptops and desktops: full sidebar with labels beside icons. */
+  @media (min-width:80rem){
+    .cw-app{--rail:232px}
+    .cw-app.has-sidenav .cw-bottom-nav{padding:22px 14px}
+    .cw-app.has-sidenav .cw-bottom-nav button{
+      grid-auto-flow:column;justify-content:start;gap:12px;
+      min-height:52px;padding:0 16px;font-size:.98rem;text-align:left
+    }
+    .cw-app.has-sidenav .cw-bottom-nav button svg{width:21px}
+    .eco-home>.eco-hero{min-height:330px}
+  }
+}

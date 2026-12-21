@@ -617,7 +617,8 @@ export default function App(){
       localStorage.setItem('Agronex.initial-farm.completed','true');
       setInitialFarmComplete(true);
       localStorage.removeItem(keys.draft);
-      await openPlan(sessionId);
+      // Pass the record we just saved: `saved` in openPlan's closure is still the pre-save state.
+      await openPlan(sessionId,r);
     }catch(e){setFarmError(errorText(e));}finally{setFarmBusy(false);}
   }
 
@@ -635,7 +636,7 @@ export default function App(){
     }
   }
 
-  async function openPlan(id=sessionId){
+  async function openPlan(id=sessionId,fresh?:SavedProfile){
     if(!id){setPlanError('Finish Stage 4 first.');return;}
     go(5);setPlanBusy(true);setPlanError('');
     const localProfile=readSavedProfile(id);
@@ -644,7 +645,7 @@ export default function App(){
       setRotation(localRotation);
     }
     try{
-      let savedProfile:SavedProfile|null=saved&&saved.sessionId===id?saved:null;
+      let savedProfile:SavedProfile|null=fresh&&fresh.sessionId===id?fresh:saved&&saved.sessionId===id?saved:null;
       if(!savedProfile){
         try{
           savedProfile=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);
@@ -736,7 +737,7 @@ export default function App(){
 
   return (
     <I18nProvider language={language||'en'}>
-      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''}`}>
+      <div className={`cw-app ${largeText?'cw-large-text':''} ${contrast?'cw-high-contrast':''} ${reduceMotion?'cw-reduce-motion':''} ${language&&onboarded&&initialFarmComplete&&view!=='wizard'?'has-sidenav':''} ${language&&onboarded&&view==='home'?'is-home':''}`}>
         {!language ? (
           <LanguageGate onPick={changeLanguage}/>
         ) : !onboarded ? (
@@ -762,6 +763,7 @@ export default function App(){
           />
         ) : (
           <>
+            <a className="skip-link" href="#main-content">Skip to main content</a>
             {/* Header: Unified Brand + Global Farm Switcher + Quick Actions */}
             <header className="app-header">
               <div className="header-inner">
@@ -863,7 +865,7 @@ export default function App(){
             )}
 
             {/* Main Application Content Area */}
-            <main className="main-wrap">
+            <main className="main-wrap" id="main-content" tabIndex={-1}>
               {view==='home' ? (
                 <DashboardPage
                   location={location}
@@ -1080,7 +1082,7 @@ export default function App(){
 
             {/* Bottom Navigation: 4 Core Tabs (Home, Farms, Market, Settings) - ONLY in main app */}
             {initialFarmComplete && view !== 'wizard' && (
-              <nav className="cw-bottom-nav" aria-label="Main mobile navigation">
+              <nav className="cw-bottom-nav" aria-label="Main navigation">
                 <button onClick={goHome} aria-current={view==='home'?'page':undefined}>
                   <House size={20}/>
                   <span>{tr('home')}</span>

@@ -37,7 +37,7 @@ export function Onboarding({onDone,onBackToLanguage,largeText,onLargeText,contra
         <b>agronex.</b>
       </span>
     </div>
-    <div className="ob-progress" aria-label={`Onboarding step ${step+1} of 2`}>
+    <div className="ob-progress" role="img" aria-label={`Onboarding step ${step+1} of 2`}>
       {[0,1].map(n=><i key={n} className={n<=step?'done':''}/>)}
     </div>
 

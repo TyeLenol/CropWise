@@ -97,12 +97,11 @@ export function FarmPage({
         </button>
       </header>
 
-      <div className="plan-progress" aria-label={`Step ${current + 1} of 2`}>
+      <div className="plan-progress" role="group" aria-label={`Step ${current + 1} of 2`}>
         {steps.map((step, index) => (
           <button
             key={step.label}
             type="button"
-            aria-label={`Go to ${step.label}`}
             aria-current={index === current ? 'step' : undefined}
             onClick={() => index <= current && setScreen(index)}
             className={index < current ? 'done' : ''}

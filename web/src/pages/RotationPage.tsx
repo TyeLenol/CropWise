@@ -1,3 +1,4 @@
+import {CropPhoto} from '../components/CropPhoto';
 import {useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
@@ -6,17 +7,6 @@ import type {RotationReport,RotationOption,FarmProfile,CatalogCrop} from '../typ
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
 import {post} from '../api';
 import {storeSavedRotation} from '../storage';
-
-const ICONS: Record<string, string> = {
-  maize: '🌽',
-  cowpea: '🫘',
-  groundnut: '🥜',
-  cassava: '🥔',
-  okra: '🌱',
-  tomato: '🍅',
-  cabbage: '🥬',
-  rice: '🌾'
-};
 
 function formatWhy(s: { why: string; action: string; nitrogenRole?: string | null; cropName: string }): string {
   if (s.action === 'soil_rest') {
@@ -268,7 +258,7 @@ export function RotationPage({
                   </div>
                   <div className="timeline-card">
                     <div className="timeline-head">
-                      <span className="crop-art small">{s.action === 'soil_rest' ? '🌿' : ICONS[s.action] || '🌾'}</span>
+                      <CropPhoto id={s.action} className="crop-art small" eager={i === 0}/>
                       <div>
                         <span className="eyebrow">
                           {s.season} · {s.year}
