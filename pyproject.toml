@@ -15,3 +15,9 @@ dependencies = [
 
 [tool.vercel]
 entrypoint = "backend.main:app"
+
+# Vercel only starts the FastAPI app, so without this /app falls back to the
+# old frontend/ pages. Build the React app into web/dist first, then drop
+# node_modules so it is not packed into the function.
+[tool.vercel.scripts]
+build = "cd web && npm ci --no-audit --no-fund && npm run build && rm -rf node_modules"
