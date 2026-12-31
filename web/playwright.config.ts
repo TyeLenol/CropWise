@@ -16,7 +16,8 @@ export default defineConfig({
   reporter:'line',
   use:{baseURL:`http://127.0.0.1:${PORT}`,viewport:{width:390,height:844},serviceWorkers:'block'},
   webServer:{
-    command:`python -m uvicorn backend.main:app --port ${PORT} --log-level warning`,
+    // An empty folder each time, so nothing saved by an earlier run can hide a problem.
+    command:`AGRONEX_DATA_DIR=$(mktemp -d) python -m uvicorn backend.main:app --port ${PORT} --log-level warning`,
     cwd:'..',
     url:`http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer:false,

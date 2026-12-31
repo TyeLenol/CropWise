@@ -42,9 +42,9 @@ def write_cache(key, payload, ttl_seconds=86400):
         )
 
 
-async def request_json(url, params, headers=None, timeout=9):
-    """Try twice; never supply made-up data on provider failure."""
-    for attempt in range(2):
+async def request_json(url, params, headers=None, timeout=9, attempts=2):
+    """Try again once; never supply made-up data on provider failure."""
+    for attempt in range(attempts):
         try:
             async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
                 response = await client.get(url, params=params, headers=headers)
@@ -54,7 +54,7 @@ async def request_json(url, params, headers=None, timeout=9):
                     raise ValueError("Expected JSON object")
                 return data
         except (httpx.HTTPError, ValueError) as exc:
-            if attempt == 1:
+            if attempt == attempts - 1:
                 raise ProviderUnavailable(str(exc)) from exc
             await asyncio.sleep(0.7)
     raise ProviderUnavailable("No valid response from the location provider")

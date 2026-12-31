@@ -274,6 +274,7 @@ def detect_seasons(monthly):
 
 SNAPSHOT_PATH = Path(__file__).resolve().parents[1] / "data" / "demo" / "nasa_power_snapshots.json"
 _snapshots = None
+_nasa_failed_at = float("-inf")
 
 
 def power_snapshot(dataset, lat, lon):
@@ -296,7 +297,7 @@ def power_snapshot(dataset, lat, lon):
 
 
 async def cached_power_call(dataset, lat, lon, start_year, end_year):
-    global _next_nasa_call
+    global _next_nasa_call, _nasa_failed_at
     rounded_lat, rounded_lon = round(lat, 2), round(lon, 2)
     key = f"power:v2:{dataset}:{rounded_lat:.2f}:{rounded_lon:.2f}:{start_year}-{end_year}"
     cached = services.read_cache(key)
@@ -307,6 +308,11 @@ async def cached_power_call(dataset, lat, lon, start_year, end_year):
         cached = services.read_cache(key)
         if cached is not None:
             return cached, True
+        saved, info = power_snapshot(dataset, lat, lon)
+        from_snapshot = saved and (saved, f"snapshot:{info['fetched']}:{info['start_year']}:{info['end_year']}")
+        # NASA did not answer a moment ago, so do not make a demo wait for it again.
+        if from_snapshot and time.monotonic() - _nasa_failed_at < 60:
+            return from_snapshot
         url = NASA_BASE + ("/climatology/point" if dataset == "climatology" else "/monthly/point")
         params = {
             "community": "AG", "latitude": rounded_lat, "longitude": rounded_lon,
@@ -320,12 +326,14 @@ async def cached_power_call(dataset, lat, lon, start_year, end_year):
         _next_nasa_call = start + 0.5
         await asyncio.sleep(start - now)
         try:
-            response = await services.request_json(url, params, timeout=20)
+            # A place with a saved copy gives up sooner than one that has nothing else to show.
+            patience = {'timeout': 6, 'attempts': 1} if from_snapshot else {'timeout': 20}
+            response = await services.request_json(url, params, **patience)
         except services.ProviderUnavailable:
-            saved, info = power_snapshot(dataset, lat, lon)
-            if saved is None:
+            if not from_snapshot:
                 raise
-            return saved, f"snapshot:{info['fetched']}:{info['start_year']}:{info['end_year']}"
+            _nasa_failed_at = time.monotonic()
+            return from_snapshot
         # Do not cache invalid payloads.
         data_and_units(response)
         services.write_cache(key, response, CACHE_TTL)

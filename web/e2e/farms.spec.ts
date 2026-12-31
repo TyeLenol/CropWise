@@ -142,3 +142,12 @@ test('a plan can be made without choosing a legume',async({page})=>{
   await addFarm(page,{town:'Techiman',crops:['Maize','Tomato']});
   await expect(page.locator('.timeline-row').first()).toBeVisible();
 });
+
+test('rainy seasons that take a while to arrive are still shown',async({page})=>{
+  await onboard(page);
+  await page.route('**/api/climate**',async r=>{await new Promise(done=>setTimeout(done,2500));await r.continue();});
+  await page.click('.demo-town-list button:has-text("Techiman")');
+  await page.click('.form-actions .cw-primary');
+  await expect(page.getByText('Looking at the rainy seasons near your farm')).toBeVisible();
+  await expect(page.locator('.season-tile')).toHaveCount(2);
+});

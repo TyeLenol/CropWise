@@ -191,10 +191,10 @@ export function MarketPage({onBack}: {onBack: () => void}) {
                           {item.crop}
                         </button>
                       </th>
-                      <td>{item.market}</td>
+                      <td className="where">{item.market}</td>
                       <td className="cap">{item.priceType}</td>
-                      <td className="num">{cedi(item.price, 2)}<small> / {item.unit}</small></td>
-                      <td className="num muted">{longDate(item.observedAt)}</td>
+                      <td className="num cost">{cedi(item.price, 2)}<small> / {item.unit}</small></td>
+                      <td className="num muted when">{longDate(item.observedAt)}</td>
                     </tr>
                   );
                 })}

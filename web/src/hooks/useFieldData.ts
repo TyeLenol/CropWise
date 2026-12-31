@@ -18,9 +18,11 @@ export function useFieldData(initial:Location|null){
   const [cropReport,setCropReport]=useState<CropReport|null>(null);
   const [cropBusy,setCropBusy]=useState(false),[cropError,setCropError]=useState('');
   const climateTurn=useRef(0),cropTurn=useRef(0);
+  const askedFor=useRef<Point|null>(null);
 
   const fetchClimate=useCallback(async(l:Point)=>{
     const turn=++climateTurn.current;
+    askedFor.current=l;
     // Show what we know at once, and ask again in the background in case NASA has newer records.
     const known=remembered(l);
     setClimate(known);setClimateError('');setClimateBusy(!known);
@@ -46,8 +48,12 @@ export function useFieldData(initial:Location|null){
 
   /** Another farm is opened: drop answers still on their way and show what we know of the new place. */
   const reset=useCallback((l:Point|null)=>{
-    climateTurn.current++;cropTurn.current++;
-    setClimate(remembered(l));setClimateBusy(false);setClimateError('');
+    cropTurn.current++;
+    // The seasons of the same place may still be on their way, as when a new farm has just been named.
+    if(!sameLocation(askedFor.current,l)){
+      climateTurn.current++;askedFor.current=null;
+      setClimate(remembered(l));setClimateBusy(false);setClimateError('');
+    }
     setCropReport(null);setCropBusy(false);setCropError('');
   },[]);
 

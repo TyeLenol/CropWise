@@ -59,3 +59,8 @@ test('the Ministry prices load, say how old they are, and can all be searched',a
   await expect(page.getByText('No prices match those filters.')).toBeVisible();
   await expect(page.getByLabel('Filter prices by crop name')).toBeVisible();
 });
+
+test('on a phone the price sits beside its crop without scrolling sideways',async({page})=>{
+  await openMarket(page,[record('Chilli pepper, dried Legon 18','Tuesday Market, Accra',74.07)]);
+  await expect(page.locator('.price-table .cost')).toBeInViewport({ratio:1});
+});

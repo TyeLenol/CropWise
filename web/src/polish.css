@@ -70,7 +70,7 @@
   }
 
   /* Figures that line up get the mono face. Standalone big numbers keep proportional figures. */
-  .price-table td,
+  .price-table .num,
   .wx-val,
   .calc-result dd {
     font-family: var(--mono);

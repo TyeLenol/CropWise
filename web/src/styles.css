@@ -2604,8 +2604,7 @@
     align-items: center;
   }
   .filter-input-wrap .search-icon {
-    position: absolute;
-    left: 12px;
+    flex: none;
     color: var(--ink-soft);
     pointer-events: none;
   }
