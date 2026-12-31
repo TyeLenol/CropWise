@@ -1,6 +1,5 @@
 """Stage 4 tests: provider calls are isolated only inside tests, not app code."""
 from uuid import uuid4
-import copy
 import pytest
 from fastapi.testclient import TestClient
 

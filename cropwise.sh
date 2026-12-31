@@ -29,7 +29,7 @@ case "${1:-help}" in
     ;;
   backend)
     [[ -x .venv/bin/python ]] || { echo 'Run ./Agronex.sh setup first.' >&2; exit 1; }
-    port="${Agronex_PORT:-8000}"
+    port="${AGRONEX_PORT:-8000}"
     # A second backend often remains running after a development session.
     # Do not kill unknown processes or silently move port 8000; Vite proxies to it.
     if command -v ss >/dev/null 2>&1 && ss -ltn "( sport = :$port )" 2>/dev/null | grep -Eq "LISTEN"; then
@@ -39,7 +39,7 @@ case "${1:-help}" in
       echo "Stop the previous server with Ctrl+C, or terminate only the process you recognize." >&2
       exit 1
     fi
-    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${Agronex_HOST:-127.0.0.1}" --port "$port"
+    exec .venv/bin/python -m uvicorn backend.main:app --reload --host "${AGRONEX_HOST:-127.0.0.1}" --port "$port"
     ;;
   frontend)
     command -v npm >/dev/null || { echo 'Install Node.js/npm first.' >&2; exit 1; }

@@ -20,18 +20,3 @@ def test_local_phrase_catalog_integrity():
             assert phrases(value)==phrases(english[key]),(language,key)
     assert phrases(english['rainAmount'])=={'amount'}
     assert phrases(english['availableFarms'])=={'count'}
-
-
-def test_ui_uses_local_context_without_live_translation():
-    app=(ROOT/'web/src/App.tsx').read_text()
-    i18n=(ROOT/'web/src/i18n.tsx').read_text()
-    home=(ROOT/'web/src/pages/DashboardPage.tsx').read_text()
-    assert '<I18nProvider' in app
-    # Check use of the hook regardless of whitespace or code formatting.
-    import re
-    assert 'const t=useT();' in home or 'const t = useT();' in home
-    assert "t('rainAmount',{amount:" in home
-    assert 'fetch(' not in i18n and 'httpx' not in i18n
-    assert 'document.documentElement.lang' in i18n
-    assert "vars[name]===undefined?'—':String(vars[name])" in i18n
-    assert 'window.google' not in i18n

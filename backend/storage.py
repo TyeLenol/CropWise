@@ -44,7 +44,7 @@ def _open(path: Path):
     if url:
         import psycopg
         # prepare_threshold=None keeps this usable behind connection poolers.
-        con = psycopg.connect(url, connect_timeout=10, prepare_threshold=None)
+        con = psycopg.connect(url, connect_timeout=10, prepare_threshold=None, client_encoding='utf8')
         return con, _Postgres(con), url
     path.parent.mkdir(parents=True, exist_ok=True)
     fresh = not path.exists()
@@ -60,6 +60,9 @@ def connect(path, schema: tuple[str, ...], migrate=None):
     con, db, target = _open(Path(path))
     try:
         if (target, schema) not in _ready:
+            if database_url():
+                # Two servers starting together would otherwise both create the tables, and one would fail.
+                db.execute('SELECT pg_advisory_xact_lock(748213)')
             for statement in schema:
                 db.execute(statement)
             # Older SQLite files may lack newer columns. Postgres starts complete.

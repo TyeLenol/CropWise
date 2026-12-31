@@ -56,9 +56,9 @@ Then open **http://127.0.0.1:8000**. FastAPI serves `web/dist` when the build su
 Only the backend reads `.env` in the project root. Edit it with `nano .env` when ready:
 
 ```dotenv
-Agronex_KHAYA_SUBSCRIPTION_KEY=YOUR_SECRET
-Agronex_KHAYA_MONTHLY_CALL_LIMIT=90
-Agronex_EE_PROJECT=YOUR_CLOUD_PROJECT
+AGRONEX_KHAYA_SUBSCRIPTION_KEY=YOUR_SECRET
+AGRONEX_KHAYA_MONTHLY_CALL_LIMIT=90
+AGRONEX_EE_PROJECT=YOUR_CLOUD_PROJECT
 # GOOGLE_APPLICATION_CREDENTIALS=/home/you/private/earth-engine.json
 ```
 
@@ -77,7 +77,7 @@ A passing Python suite does **not** prove the React bundle or live external APIs
 
 ## Phone testing and limitations
 
-For a *trusted local Wi-Fi only*, to expose FastAPI beyond loopback use `Agronex_HOST=0.0.0.0 ./Agronex.sh backend`, and visit `http://YOUR-LAN-IP:5173` on the phone. This prototype lacks production authentication; do not put it on the public internet without security work.
+For a *trusted local Wi-Fi only*, to expose FastAPI beyond loopback use `AGRONEX_HOST=0.0.0.0 ./Agronex.sh backend`, and visit `http://YOUR-LAN-IP:5173` on the phone. This prototype lacks production authentication; do not put it on the public internet without security work.
 
 Key remaining work: independent Farm 1 / Farm 2 records and plans, agronomy/perennial validation, reviewed Twi/Ga/Ewe translations and TTS, real live NASA/MoFA tests, accessible device testing, deployment and user account/security design.
 

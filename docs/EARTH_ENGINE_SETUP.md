@@ -14,13 +14,13 @@ These are **two real NASA products**, available through a **Google Earth Engine*
 3. Tell Agronex your Earth Engine Cloud project ID. Replace `your-real-project-id` with the ID from Cloud Console:
 
    ```powershell
-   $env:Agronex_EE_PROJECT = "your-real-project-id"
+   $env:AGRONEX_EE_PROJECT = "your-real-project-id"
    ```
 
 4. Authorize **on your own computer**:
 
    ```powershell
-   python -c "import ee; ee.Authenticate(auth_mode='localhost'); ee.Initialize(project='$env:Agronex_EE_PROJECT'); print('Earth Engine authorized')"
+   python -c "import ee; ee.Authenticate(auth_mode='localhost'); ee.Initialize(project='$env:AGRONEX_EE_PROJECT'); print('Earth Engine authorized')"
    ```
 
    A browser sign-in may open. Use your account; **never paste passwords, access tokens or service-account private keys into chat**. Local Earth Engine credentials are stored in your user profile and reused when possible.
@@ -33,11 +33,11 @@ These are **two real NASA products**, available through a **Google Earth Engine*
 
 6. Open your Agronex dashboard and click **Recheck satellite data**. If a recent quality-controlled observation is available, SMAP topsoil moisture and previous-day GPM rainfall will appear with their observation dates.
 
-To preserve the project ID for new PowerShell sessions, set the `Agronex_EE_PROJECT` environment variable in Windows User Environment Variables, then restart VS Code. Do not save secrets in code or upload them to GitHub.
+To preserve the project ID for new PowerShell sessions, set the `AGRONEX_EE_PROJECT` environment variable in Windows User Environment Variables, then restart VS Code. Do not save secrets in code or upload them to GitHub.
 
 ## Server deployment (later)
 
-Use a registered service account with Earth Engine permissions and set `GOOGLE_APPLICATION_CREDENTIALS` securely on the server. Set `Agronex_EE_PROJECT`. Do **not** commit credentials or private JSON keys to the repository. See <https://developers.google.com/earth-engine/guides/service_account>.
+Use a registered service account with Earth Engine permissions and set `GOOGLE_APPLICATION_CREDENTIALS` securely on the server. Set `AGRONEX_EE_PROJECT`. Do **not** commit credentials or private JSON keys to the repository. See <https://developers.google.com/earth-engine/guides/service_account>.
 
 ## Important data semantics
 

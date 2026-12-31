@@ -9,9 +9,7 @@ from __future__ import annotations
 import calendar
 import io
 import json
-from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
 from backend import crops, farm_profile
 
@@ -45,7 +43,7 @@ def ensure_complete(session_id, context=None, profile=None):
         else:
             raise
     if not saved['completed'] or not saved['farmProfile']:
-        raise RotationError('Finish and save your Farm Profile in Stage 4 first.')
+        raise RotationError('Finish and save your farm details first.')
     farm_profile.validate(saved['farmProfile'], saved['context'], final=True)
     return saved
 
@@ -53,7 +51,7 @@ def ensure_complete(session_id, context=None, profile=None):
 def _timeline(context, profile, as_of=None):
     seasons = sorted(context['seasons'], key=lambda s: s['start_month'])
     if not seasons:
-        raise RotationError('No growing seasons were detected in Stage 2.')
+        raise RotationError('We could not find a clear rainy season for this place, so no plan can be made.')
     start_id = profile['startSeasonId']
     ids = [s['id'] for s in seasons]
     if start_id not in ids:
@@ -346,15 +344,15 @@ def _item(action, slot, by_season, profile, additions, climate_report):
     if action in additions:
         short_why = f"Added for soil recovery — {c['name']} replenishes nitrogen after previous crops."
     elif c['nitrogen_role'] == 'fixer':
-        short_why = f"Restores soil fertility and fixes natural nitrogen for future planting."
+        short_why = "Restores soil fertility and fixes natural nitrogen for future planting."
     elif c['family'] in ('Poaceae', 'Gramineae'):
-        short_why = f"Thrives in this rainy period and yields staple grain."
+        short_why = "Thrives in this rainy period and yields staple grain."
     elif c['family'] == 'Solanaceae':
-        short_why = f"Suited to the warm temperatures in this season."
+        short_why = "Suited to the warm temperatures in this season."
     elif c['family'] in ('Euphorbiaceae', 'Convolvulaceae', 'Dioscoreaceae'):
-        short_why = f"Hardy root crop that provides dependable harvest and stores well."
+        short_why = "Hardy root crop that provides dependable harvest and stores well."
     else:
-        short_why = f"Well-suited to this rainy season and balances your crop rotation."
+        short_why = "Well-suited to this rainy season and balances your crop rotation."
 
     result.update({'action': action, 'crop': action, 'cropName': c['name'], 'family': c['family'],
                    'nitrogenRole': c['nitrogen_role'], 'rootDepth': c['root_depth'],
@@ -390,7 +388,7 @@ def _soil_index(items):
 
 def _warnings(profile, excluded_cycles, pool, climate_report):
     warnings = [
-        'Crop requirements and scores from Stage 3 are prototype assumptions, not locally validated agronomic prescriptions.',
+        'Our crop figures have not been checked by local experts yet. Treat this plan as a starting point.',
         'Legumes do not guarantee nitrogen fixation, reduced fertilizer needs or higher yields; soil and management conditions matter.',
         'NASA POWER monthly means are regional climate estimates, not measured farm soil, crop pathogens, or sowing-date forecasts.',
         'Confirm the season windows, varieties and disease control with a local extension officer.',
@@ -413,12 +411,14 @@ def _check_source(context, report):
     a = [(s['id'],s['start_month'],s['end_month'],s['length_days']) for s in context['seasons']]
     b = [(s['id'],s['start_month'],s['end_month'],s['length_days']) for s in report['seasons']['seasons']]
     if a != b:
-        raise RotationError('Detected seasons have changed since your Farm Profile was saved. Please review Stage 4 with the updated climate information.')
+        raise RotationError('The rainy seasons for this place have been updated since you saved your answers. Please check your farm details and save them again.')
 
 
 def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
     initial = _history_seed(profile)
     actions = []
+    # A crop the farmer ruled out stays out, even in this last-resort plan.
+    excluded = {e['crop'] for e in profile.get('exclude') or []}
     user_crops = [c for c in profile.get('mustGrow', []) if c in CATALOG and not _is_extended(CATALOG[c])]
     fixers = ['cowpea', 'groundnut', 'soybean', 'bambara-groundnut']
     roots = ['sweet-potato', 'okra', 'cassava', 'onion', 'amaranth-greens']
@@ -428,7 +428,7 @@ def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
         slot_scores = by_season.get(slot['seasonId'], {})
         candidates = []
         for c_id in user_crops + fixers + roots + cereals:
-            if c_id in CATALOG and _eligible(c_id, slot, by_season) and c_id not in candidates:
+            if c_id in CATALOG and c_id not in excluded and _eligible(c_id, slot, by_season) and c_id not in candidates:
                 candidates.append(c_id)
         candidates.sort(key=lambda c: slot_scores.get(c, {}).get('score', 0), reverse=True)
 
@@ -455,6 +455,8 @@ def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
 
         actions.append(chosen)
 
+    if all(a == REST for a in actions):
+        raise RotationError('No crop fits this field safely with the crops you ruled out. Allow one of them, or choose other crops.')
     items = [_item(a, s, by_season, profile, set(), climate_report) for a, s in zip(actions, slots)]
     return [{
         'id': 'alt_balanced_guaranteed',
@@ -720,7 +722,7 @@ def pdf_bytes(saved, option):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from reportlab.lib.enums import TA_LEFT
     from xml.sax.saxutils import escape
     buffer = io.BytesIO()

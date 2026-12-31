@@ -2,14 +2,11 @@
 
 import asyncio
 import json
-import sqlite3
 import time
-from pathlib import Path
 
 import httpx
-from backend import config
+from backend import config, storage
 
-ROOT = Path(__file__).resolve().parents[1]
 CACHE_PATH = config.get_data_dir() / "cache.sqlite3"
 OPEN_METEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
@@ -20,30 +17,27 @@ class ProviderUnavailable(Exception):
     """External location provider could not be reached."""
 
 
-def init_cache():
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(CACHE_PATH) as conn:
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS api_cache ("
-            "key TEXT PRIMARY KEY, payload TEXT NOT NULL, expires_at REAL NOT NULL)"
-        )
+SCHEMA = ("CREATE TABLE IF NOT EXISTS api_cache ("
+          "key TEXT PRIMARY KEY, payload TEXT NOT NULL, expires_at DOUBLE PRECISION NOT NULL)",)
+
+
+def _cache():
+    return storage.connect(CACHE_PATH, SCHEMA)
 
 
 def read_cache(key):
-    init_cache()
-    with sqlite3.connect(CACHE_PATH) as conn:
-        row = conn.execute(
-            "SELECT payload FROM api_cache WHERE key = ? AND expires_at > ?",
-            (key, time.time()),
-        ).fetchone()
+    with _cache() as conn:
+        row = conn.execute("SELECT payload FROM api_cache WHERE key = ? AND expires_at > ?", (key, time.time())).fetchone()
     return json.loads(row[0]) if row else None
 
 
 def write_cache(key, payload, ttl_seconds=86400):
-    init_cache()
-    with sqlite3.connect(CACHE_PATH) as conn:
+    with _cache() as conn:
+        # Expired entries go as new ones arrive, so the cache cannot grow for ever.
+        conn.execute("DELETE FROM api_cache WHERE expires_at <= ?", (time.time(),))
         conn.execute(
-            "INSERT OR REPLACE INTO api_cache(key, payload, expires_at) VALUES (?, ?, ?)",
+            "INSERT INTO api_cache(key, payload, expires_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, expires_at=excluded.expires_at",
             (key, json.dumps(payload), time.time() + ttl_seconds),
         )
 

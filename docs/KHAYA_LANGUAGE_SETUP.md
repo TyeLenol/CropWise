@@ -26,7 +26,7 @@ This is a **demo** implementation using the API specification you supplied: Khay
 4. Paste your **own** Khaya subscription key on this line (no quotation marks):
 
    ```dotenv
-   Agronex_KHAYA_SUBSCRIPTION_KEY=YOUR_REAL_KEY_HERE
+   AGRONEX_KHAYA_SUBSCRIPTION_KEY=YOUR_REAL_KEY_HERE
    ```
 
 5. Save the `.env` file, then double-click **`CHECK_KEYS.bat`**. This confirms that a key is present **without printing or testing the key**.
@@ -68,7 +68,7 @@ The language preference persists in the browser's local storage and can be chang
 
 - Translated English UI phrases are cached in the **backend SQLite API cache for 30 days**, plus a browser-side language cache for fast repeat visits.
 - Identical audio requests are cached as **local MP3 files** in `data/speech_cache/` (check Khaya's licensing and caching terms before public redistribution).
-- `Agronex_KHAYA_MONTHLY_CALL_LIMIT=90` is a **configurable LOCAL safety limit** (translation and TTS combined, *uncached* requests). It does **not** represent Khaya's account allowance. It counts successful and failed outbound attempts, by UTC month. Raise only after checking your actual Khaya account quota. `0` disables Agronex's local safety limit.
+- `AGRONEX_KHAYA_MONTHLY_CALL_LIMIT=90` is a **configurable LOCAL safety limit** (translation and TTS combined, *uncached* requests). It does **not** represent Khaya's account allowance. It counts successful and failed outbound attempts, by UTC month. Raise only after checking your actual Khaya account quota. `0` disables Agronex's local safety limit.
 - Even though the frontend batches up to 12 phrases per request, each new distinct phrase uses a **separate Khaya API call**. Loading several untranslated screens for the first time can consume many calls. Plan your free allowance accordingly.
 - The integration does not silently substitute invented translations or audio. If Khaya fails or the local limit is reached, the screen warns that some English remains. Cached content can still be used.
 
@@ -86,7 +86,7 @@ The translator checks that numeric fragments (e.g. temperatures and prices) rema
 
 `.env.example` is the one place to configure optional credentials for the demo:
 
-- `Agronex_EE_PROJECT`: Google Cloud/Earth Engine project for genuine NASA SMAP and GPM (optional, separate Earth Engine authorization required).
+- `AGRONEX_EE_PROJECT`: Google Cloud/Earth Engine project for genuine NASA SMAP and GPM (optional, separate Earth Engine authorization required).
 - `GOOGLE_APPLICATION_CREDENTIALS`: optional server-side Earth Engine service-account JSON **path**; never upload the JSON.
 - NASA POWER and Open-Meteo do not need personal keys for this prototype.
 - Ghana MoFA market records require a successful real CSV import; they have no subscription key in this project.

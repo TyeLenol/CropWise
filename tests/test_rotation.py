@@ -66,7 +66,7 @@ def generate(case):
 def test_requires_finalized_profile(case):
     resp=generate(case)
     assert resp.status_code==422
-    assert 'Stage 4' in resp.json()['detail']
+    assert 'farm details' in resp.json()['detail']
 
 def test_real_context_reuse_and_all_seasons(case):
     save(case)
@@ -153,7 +153,7 @@ def test_swap_valid_same_plan_and_pdf(case):
 def test_context_changed_blocks_rotation(case):
     saved=save(case)
     changed=copy.deepcopy(case['report']);changed['seasons']['seasons'][0]['length_days']=100
-    with pytest.raises(rotation.RotationError,match='changed'):
+    with pytest.raises(rotation.RotationError,match='updated'):
         rotation.generate(saved,changed,case['scored'])
 
 def test_unknown_previous_crop_warning(case):
@@ -175,10 +175,10 @@ def test_nasa_failure_has_explicit_message(case,monkeypatch):
     monkeypatch.setattr(climate,'climate_report',fail)
     r=generate(case)
     assert r.status_code==503
-    assert 'NASA' in r.json()['detail']
+    assert 'no plan was made' in r.json()['detail']
 
 def test_plan_invalidated_after_profile_edit(case):
-    saved=save(case)
+    save(case)
     generate(case)
     p=profile();p['goal']='soil'
     save(case,p)
@@ -203,7 +203,7 @@ def test_no_valid_plan_provides_actionable_alternatives(case):
     p = profile()
     p['mustGrow'] = ['maize', 'sorghum']
     p['horizonYears'] = 2  # 4 seasons
-    saved = save(case, p)
+    save(case, p)
     res = generate(case)
     assert res.status_code == 200, res.text
     data = res.json()
@@ -235,3 +235,15 @@ def test_rehydrate_rotation_plan(case):
 
 
 
+
+
+def test_a_ruled_out_crop_never_appears_even_in_the_last_resort_plan(case):
+    ruled_out = ['cowpea', 'groundnut', 'maize']
+    prof = dict(profile(), mustGrow=['tomato', 'okra'], exclude=[{'crop': c} for c in ruled_out])
+    slots, _ = rotation._timeline(case['context'], prof)
+    by_season = rotation._scores(case['scored'])
+    plan = rotation._guaranteed_fallback_plan(prof, slots, by_season, case['report'])[0]
+    assert not {s['crop'] for s in plan['seasons']} & set(ruled_out)
+    prof['exclude'] = [{'crop': c} for c in rotation.CATALOG]
+    with pytest.raises(rotation.RotationError, match='ruled out'):
+        rotation._guaranteed_fallback_plan(prof, slots, by_season, case['report'])

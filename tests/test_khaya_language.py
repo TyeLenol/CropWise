@@ -82,7 +82,7 @@ def test_status_never_exposes_secret(monkeypatch):
 def test_missing_key_is_503(monkeypatch):
     monkeypatch.setattr(config,'khaya_key',lambda:'')
     resp=client.post('/api/language/translate',json={'text':'Good morning','language':'tw'})
-    assert resp.status_code==503 and 'missing' in resp.text.lower()
+    assert resp.status_code==503 and 'not set up' in resp.text
 
 
 def test_bad_language_or_text_rejected(monkeypatch):
@@ -96,9 +96,18 @@ def test_english_needs_no_key(monkeypatch):
     assert client.post('/api/language/translate',json={'text':'How are you','language':'en'}).json()['translation']=='How are you'
 
 
-def test_env_template_and_gitignore():
+def test_the_name_in_the_env_template_is_the_name_we_read(tmp_path,monkeypatch):
+    template=(Path(__file__).resolve().parents[1]/'.env.example').read_text()
+    for prefix in config.PREFIXES:
+        monkeypatch.delenv(prefix+'KHAYA_SUBSCRIPTION_KEY',raising=False)
+        monkeypatch.delenv(prefix+'KHAYA_MONTHLY_CALL_LIMIT',raising=False)
+    monkeypatch.setattr(config,'ENV_FILE',tmp_path/'.env')
+    config.ENV_FILE.write_text(template.replace('KHAYA_SUBSCRIPTION_KEY=','KHAYA_SUBSCRIPTION_KEY=k').replace('CALL_LIMIT=90','CALL_LIMIT=7'))
+    assert config.khaya_key()=='k' and config.khaya_monthly_limit()==7
+
+
+def test_env_file_is_ignored_by_git():
     root=Path(__file__).resolve().parents[1]
-    assert 'Agronex_KHAYA_SUBSCRIPTION_KEY=' in (root/'.env.example').read_text()
     assert '\n.env\n' in (root/'.gitignore').read_text()
 
 
@@ -126,14 +135,14 @@ def test_running_app_reads_updated_dotenv_without_restart(tmp_path,monkeypatch):
     """Regression: CLI smoke test worked, but already-running FastAPI reported no key."""
     envfile=tmp_path/'.env'
     monkeypatch.setattr(config,'ENV_FILE',envfile)
-    monkeypatch.delenv('Agronex_KHAYA_SUBSCRIPTION_KEY',raising=False)
+    monkeypatch.delenv('AGRONEX_KHAYA_SUBSCRIPTION_KEY',raising=False)
     monkeypatch.delenv('AGRONEX_KHAYA_SUBSCRIPTION_KEY',raising=False)
     monkeypatch.delenv('CROPWISE_KHAYA_SUBSCRIPTION_KEY',raising=False)
     assert client.get('/api/language/status').json()['configured'] is False
     envfile.write_text('AGRONEX_KHAYA_SUBSCRIPTION_KEY=first-test-key\n',encoding='utf-8')
     status=client.get('/api/language/status').json()
-    assert status['configured'] is True and status['keySource']=='backend .env'
-    assert status['backendEnvExists'] is True
+    assert status['configured'] is True
+    assert str(tmp_path) not in json.dumps(status)  # no server paths
     assert 'first-test-key' not in json.dumps(status)
     envfile.write_text('AGRONEX_KHAYA_SUBSCRIPTION_KEY=updated-test-key\n',encoding='utf-8')
     assert config.khaya_key()=='updated-test-key'

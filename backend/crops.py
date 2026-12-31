@@ -6,7 +6,6 @@ always requested via backend.climate; never use fake weather in production.
 import calendar
 import json
 import math
-from pathlib import Path
 
 from backend.config import ROOT
 CATALOG = json.loads((ROOT / "data" / "crops.json").read_text(encoding="utf-8"))

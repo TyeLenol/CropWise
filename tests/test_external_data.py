@@ -1,7 +1,5 @@
 """Real-data integrations: tests use clearly marked synthetic fixtures, never demo records."""
 import asyncio
-import importlib
-import uuid
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,7 +68,7 @@ def test_empty_store_imports_official_prices_on_first_request(monkeypatch,tmp_pa
 
 
 def test_satellite_needs_setup(monkeypatch):
-    monkeypatch.delenv('Agronex_EE_PROJECT',raising=False)
+    monkeypatch.delenv('AGRONEX_EE_PROJECT',raising=False)
     result=TestClient(main.app).get('/api/satellite',params={'lat':6.69,'lon':-1.62}).json()
     assert result['soilMoisture']['status']=='needs_setup'
     assert result['recentRain']['status']=='needs_setup'
@@ -78,7 +76,7 @@ def test_satellite_needs_setup(monkeypatch):
 
 
 def test_satellite_real_adapter_mocked_transport(monkeypatch):
-    monkeypatch.setenv('Agronex_EE_PROJECT','test-project')
+    monkeypatch.setenv('AGRONEX_EE_PROJECT','test-project')
     async def instant(fn,*args):
         return {'status':'available','observedAt':'2026-11-14','source':'Synthetic unit test only'}
     monkeypatch.setattr(satellite_data.asyncio,'to_thread',instant)

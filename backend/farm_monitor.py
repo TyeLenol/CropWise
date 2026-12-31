@@ -4,13 +4,11 @@ Climate, crop suitability, farm profiles, and rotation algorithms remain untouch
 """
 from __future__ import annotations
 
-from math import cos, isfinite, radians, sin, sqrt
-from pathlib import Path
+from math import cos, isfinite, radians
 import json
-import sqlite3
 import uuid
 
-from backend import services, farm_profile, config
+from backend import services, farm_profile, config, storage
 
 FARM_DB = config.get_data_dir() / 'mapped_farms.sqlite3'
 FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
@@ -26,47 +24,48 @@ def _session(session_id: str) -> str:
         raise ValueError('Missing or invalid anonymous farm session. Refresh and try again.') from exc
 
 
-def _db():
-    FARM_DB.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(FARM_DB)
-    conn.execute('''CREATE TABLE IF NOT EXISTS mapped_farms (
+class FarmNotFound(ValueError):
+    """This farm is not on the server. The browser may still hold a copy to put back."""
+
+
+SCHEMA = (
+    '''CREATE TABLE IF NOT EXISTS mapped_farms (
         id TEXT PRIMARY KEY, session_id TEXT NOT NULL,
         name TEXT NOT NULL, coordinates TEXT NOT NULL,
-        hectares REAL NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )''')
-    conn.execute('CREATE INDEX IF NOT EXISTS farms_owner ON mapped_farms(session_id)')
-    # Existing named farm boundaries retain their IDs; each gains a permanent
-    # per-farm planner ID. Do not clear or re-create the farmer's mapped fields.
+        hectares DOUBLE PRECISION NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        planner_session_id TEXT, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
+        has_boundary INTEGER NOT NULL DEFAULT 1
+    )''',
+    'CREATE INDEX IF NOT EXISTS farms_owner ON mapped_farms(session_id)',
+    # Earlier answers of a farm, kept so that deleting the farm removes them too.
+    'CREATE TABLE IF NOT EXISTS farm_planners (planner_session_id TEXT PRIMARY KEY, farm_id TEXT NOT NULL)',
+)
+UNIQUE_PLANNER = 'CREATE UNIQUE INDEX IF NOT EXISTS mapped_farms_planner ON mapped_farms(planner_session_id)'
+COLUMNS = 'id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary'
+
+
+def _migrate(conn):
+    """Bring SQLite files made by earlier versions up to date, keeping every farm."""
     columns = {row[1] for row in conn.execute('PRAGMA table_info(mapped_farms)')}
-    if 'planner_session_id' not in columns:
-        conn.execute('ALTER TABLE mapped_farms ADD COLUMN planner_session_id TEXT')
-    if 'latitude' not in columns:
-        conn.execute('ALTER TABLE mapped_farms ADD COLUMN latitude REAL')
-    if 'longitude' not in columns:
-        conn.execute('ALTER TABLE mapped_farms ADD COLUMN longitude REAL')
-    if 'has_boundary' not in columns:
-        conn.execute('ALTER TABLE mapped_farms ADD COLUMN has_boundary INTEGER NOT NULL DEFAULT 1')
-    old = conn.execute("SELECT id FROM mapped_farms WHERE planner_session_id IS NULL OR planner_session_id = ''").fetchall()
-    for (farm_id,) in old:
-        conn.execute('UPDATE mapped_farms SET planner_session_id=? WHERE id=?', (str(uuid.uuid4()),farm_id))
-    # Polygon farms predate point-location farms. Give every existing boundary
-    # a durable centroid so weather and farm switching work without guessing.
-    missing_locations = conn.execute('SELECT id, coordinates FROM mapped_farms WHERE latitude IS NULL OR longitude IS NULL').fetchall()
-    for farm_id, raw_coordinates in missing_locations:
+    for name, kind in (('planner_session_id', 'TEXT'), ('latitude', 'REAL'), ('longitude', 'REAL'), ('has_boundary', 'INTEGER NOT NULL DEFAULT 1')):
+        if name not in columns:
+            conn.execute(f'ALTER TABLE mapped_farms ADD COLUMN {name} {kind}')
+    for (farm_id,) in conn.execute("SELECT id FROM mapped_farms WHERE planner_session_id IS NULL OR planner_session_id = ''").fetchall():
+        conn.execute('UPDATE mapped_farms SET planner_session_id=? WHERE id=?', (str(uuid.uuid4()), farm_id))
+    # Farms with a drawn boundary predate farms with a point location.
+    for farm_id, raw in conn.execute('SELECT id, coordinates FROM mapped_farms WHERE latitude IS NULL OR longitude IS NULL').fetchall():
         try:
-            points = json.loads(raw_coordinates)
-            if not isinstance(points, list) or not points:
-                continue
+            points = json.loads(raw)
             lon = sum(point[0] for point in points) / len(points)
             lat = sum(point[1] for point in points) / len(points)
-            conn.execute('UPDATE mapped_farms SET latitude=?, longitude=?, has_boundary=1 WHERE id=?', (lat, lon, farm_id))
-        except (TypeError, ValueError, IndexError):
-            # Existing corrupt geometry remains unavailable instead of being
-            # assigned an invented location.
-            continue
-    conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS mapped_farms_planner ON mapped_farms(planner_session_id)')
-    conn.commit()
-    return conn
+        except (TypeError, ValueError, IndexError, ZeroDivisionError):
+            continue  # A damaged boundary stays unavailable instead of getting an invented location.
+        conn.execute('UPDATE mapped_farms SET latitude=?, longitude=?, has_boundary=1 WHERE id=?', (lat, lon, farm_id))
+    conn.execute(UNIQUE_PLANNER)
+
+
+def _db():
+    return storage.connect(FARM_DB, SCHEMA + ((UNIQUE_PLANNER,) if storage.database_url() else ()), _migrate)
 
 
 def polygon_hectares(points: list[list[float]]) -> float:
@@ -178,8 +177,8 @@ def add_farm(session_id: str, name: str, points: list[list[float]] | None = None
 def link_planner(session_id: str, farm_id: str, planner_id: str):
     """Explicitly reassign one owned mapped farm to a newly created planner.
 
-    Older plans remain in farm_profiles.sqlite3 so an accidental plan change does
-    not destroy the farmer's original answers. This is an anonymous demo, not
+    Older answers are kept, so an accidental change does not destroy them, and are
+    removed when the farm is deleted. This is an anonymous demo, not
     multi-user authentication. The link requires a real planner and close location.
     """
     token = _session(session_id)
@@ -188,7 +187,7 @@ def link_planner(session_id: str, farm_id: str, planner_id: str):
     with _db() as conn:
         row = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=? AND session_id=?',(farm_id,token)).fetchone()
         if not row:
-            raise ValueError('Farm not found in this browser session.')
+            raise FarmNotFound('Farm not found in this browser session.')
         if row[4] == planner_id:
             return _farm_public(row)
         context = farm_profile.get(planner_id)['context']['location']
@@ -198,20 +197,61 @@ def link_planner(session_id: str, farm_id: str, planner_id: str):
         used = conn.execute('SELECT id FROM mapped_farms WHERE planner_session_id=?',(planner_id,)).fetchone()
         if used:
             raise ValueError('This planting plan already belongs to another mapped farm.')
+        conn.execute('INSERT INTO farm_planners (planner_session_id, farm_id) VALUES (?, ?) ON CONFLICT(planner_session_id) DO NOTHING', (row[4], farm_id))
         conn.execute('UPDATE mapped_farms SET planner_session_id=? WHERE id=? AND session_id=?',(planner_id,farm_id,token))
         updated = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=?',(farm_id,)).fetchone()
     return _farm_public(updated)
 
 
 def remove_farm(session_id: str, farm_id: str):
+    """Delete the farm, its boundary, its answers (earlier ones too) and its plans."""
     token = _session(session_id)
     try: uuid.UUID(farm_id)
     except ValueError as exc: raise ValueError('Invalid farm identifier.') from exc
     with _db() as conn:
-        cursor = conn.execute('DELETE FROM mapped_farms WHERE id = ? AND session_id = ?', (farm_id,token))
-        if not cursor.rowcount:
-            raise ValueError('Farm not found in this browser session.')
+        row = conn.execute('SELECT planner_session_id FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token)).fetchone()
+        if not row:
+            raise FarmNotFound('Farm not found in this browser session.')
+        planners = [row[0]] + [p for (p,) in conn.execute('SELECT planner_session_id FROM farm_planners WHERE farm_id=?', (farm_id,)).fetchall()]
+    # Answers and plans go first: if this stops halfway, the farm is still listed and can be deleted again.
+    for planner in planners:
+        farm_profile.delete(planner)
+    with _db() as conn:
+        conn.execute('DELETE FROM farm_planners WHERE farm_id=?', (farm_id,))
+        conn.execute('DELETE FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token))
     return {'deleted':True}
+
+
+def remove_everything(session_id: str, planner_ids: list[str]):
+    """Delete every farm of this browser, and plans that were never tied to a farm."""
+    token = _session(session_id)
+    with _db() as conn:
+        farms = [f for (f,) in conn.execute('SELECT id FROM mapped_farms WHERE session_id=?', (token,)).fetchall()]
+    for farm_id in farms:
+        remove_farm(token, farm_id)
+    with _db() as conn:
+        taken = {p for p in planner_ids if conn.execute('SELECT 1 FROM mapped_farms WHERE planner_session_id=?', (p,)).fetchone()}
+    for planner in planner_ids:
+        if planner not in taken and farm_profile.valid_session_id(planner):
+            farm_profile.delete(planner)
+    return {'deleted': len(farms)}
+
+
+def restore_farms(session_id: str, farms: list[dict]):
+    """Put farms back from the browser's copy after the server lost them. Never replaces a farm."""
+    token = _session(session_id)
+    for farm in farms:
+        farm_id, planner = _session(farm['id']), _session(farm['plannerSessionId'])
+        label = farm['name'].strip()
+        if not 1 <= len(label) <= 60:
+            raise ValueError('Enter a short farm name (1–60 characters).')
+        points = farm.get('coordinates') or []
+        hectares = polygon_hectares(points) if points else 0
+        latitude, longitude = _point(farm['latitude'], farm['longitude'])
+        with _db() as conn:
+            conn.execute('INSERT INTO mapped_farms (id, session_id, name, coordinates, hectares, planner_session_id, latitude, longitude, has_boundary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+                         (farm_id, token, label, json.dumps(points), hectares, planner, latitude, longitude, int(bool(points))))
+    return list_farms(token)
 
 
 def update_boundary(session_id: str, farm_id: str, points: list[list[float]]):
@@ -222,7 +262,7 @@ def update_boundary(session_id: str, farm_id: str, points: list[list[float]]):
     with _db() as conn:
         row = conn.execute('SELECT id FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token)).fetchone()
         if not row:
-            raise ValueError('Farm not found in this browser session.')
+            raise FarmNotFound('Farm not found in this browser session.')
         conn.execute('UPDATE mapped_farms SET coordinates=?, hectares=?, latitude=?, longitude=?, has_boundary=1 WHERE id=? AND session_id=?',
                      (json.dumps(points), hectares, latitude, longitude, farm_id, token))
         updated = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=?', (farm_id,)).fetchone()
@@ -234,7 +274,7 @@ def farm_summary(session_id: str, farm_id: str):
     with _db() as conn:
         row = conn.execute('SELECT id,name,coordinates,hectares,planner_session_id,latitude,longitude,has_boundary FROM mapped_farms WHERE id=? AND session_id=?', (farm_id, token)).fetchone()
     if not row:
-        raise ValueError('Farm not found in this browser session.')
+        raise FarmNotFound('Farm not found in this browser session.')
     farm = _farm_public(row)
     profile_summary = None
     plan_summary = None

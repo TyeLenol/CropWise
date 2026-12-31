@@ -10,14 +10,11 @@ import csv
 from datetime import date, datetime, timezone
 from io import StringIO
 import re
-import sqlite3
 import time
-from pathlib import Path
 
 import httpx
-from backend import config
+from backend import config, storage
 
-ROOT = Path(__file__).resolve().parents[1]
 DB = config.get_data_dir() / 'ghana_market_prices.sqlite3'
 MOFA_URL = 'https://srid.mofa.gov.gh/sites/default/files/uploaded_resources/Commodity%20prices%20_04.11.25.csv'
 MOFA_SOURCE = 'Ghana Ministry of Food and Agriculture — SRID'
@@ -36,12 +33,15 @@ ALIASES = {
 }
 
 
+SCHEMA = (
+    'CREATE TABLE IF NOT EXISTS price_observations (source TEXT, crop TEXT, market TEXT, observed TEXT, price DOUBLE PRECISION, unit TEXT, price_type TEXT, currency TEXT, fetched TEXT, PRIMARY KEY(source,crop,market,observed,unit,price_type))',
+    'CREATE TABLE IF NOT EXISTS market_meta (key TEXT PRIMARY KEY, value TEXT)',
+)
+SET_META = 'INSERT INTO market_meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value'
+
+
 def _db():
-    DB.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB)
-    db.execute('CREATE TABLE IF NOT EXISTS price_observations (source TEXT, crop TEXT, market TEXT, observed TEXT, price REAL, unit TEXT, price_type TEXT, currency TEXT, fetched TEXT, PRIMARY KEY(source,crop,market,observed,unit,price_type))')
-    db.execute('CREATE TABLE IF NOT EXISTS market_meta (key TEXT PRIMARY KEY, value TEXT)')
-    return db
+    return storage.connect(DB, SCHEMA)
 
 
 def _slug(v):
@@ -119,10 +119,11 @@ def import_csv(contents: str, *, document_date=MOFA_DOCUMENT_DATE, source=MOFA_S
     fetched = datetime.now(timezone.utc).isoformat()
     with _db() as db:
         for r in rows:
-            db.execute('INSERT OR REPLACE INTO price_observations (source,crop,market,observed,price,unit,price_type,currency,fetched) VALUES (?,?,?,?,?,?,?,?,?)',
+            db.execute('INSERT INTO price_observations (source,crop,market,observed,price,unit,price_type,currency,fetched) VALUES (?,?,?,?,?,?,?,?,?) '
+                'ON CONFLICT(source,crop,market,observed,unit,price_type) DO UPDATE SET price=excluded.price, currency=excluded.currency, fetched=excluded.fetched',
                 (r['source'],r['crop'],r['market'],r['observed'],r['price'],r['unit'],r['priceType'],r['currency'],fetched))
-        db.execute('INSERT OR REPLACE INTO market_meta VALUES (?,?)',('last_success',fetched))
-        db.execute('INSERT OR REPLACE INTO market_meta VALUES (?,?)',('last_row_count',str(len(rows))))
+        db.execute(SET_META,('last_success',fetched))
+        db.execute(SET_META,('last_row_count',str(len(rows))))
     return {'imported':len(rows),'source':source,'fetchedAt':fetched}
 
 
@@ -160,10 +161,10 @@ async def refresh_official(force=False):
         last = float(meta.get('last_attempt', '0'))
         if not force and now-last<ATTEMPT_TTL:
             return {'status':'not_due','lastAttempt':meta.get('last_attempt_iso'),**get_prices(limit=1)}
-        db.execute('INSERT OR REPLACE INTO market_meta VALUES (?,?)',('last_attempt',str(now)))
-        db.execute('INSERT OR REPLACE INTO market_meta VALUES (?,?)',('last_attempt_iso',datetime.now(timezone.utc).isoformat()))
+        db.execute(SET_META,('last_attempt',str(now)))
+        db.execute(SET_META,('last_attempt_iso',datetime.now(timezone.utc).isoformat()))
     try:
-        async with httpx.AsyncClient(timeout=22,follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=8,follow_redirects=True) as client:
             r=await client.get(MOFA_URL, headers={'User-Agent':'Agronex Ghana smallholder demo (educational)'})
             r.raise_for_status()
             if len(r.content)>MAX_BYTES: raise ValueError('Market-price file exceeds demo download size limit.')

@@ -84,7 +84,7 @@ def get(session_id):
     with db() as con:
         row = con.execute('SELECT context_json, profile_json, completed, updated_at FROM farm_profiles WHERE session_id=?', (session_id,)).fetchone()
     if not row:
-        raise FarmProfileError('No saved farm session found. Please select your crops again in Stage 3.')
+        raise FarmProfileError('No saved farm session found. Please choose your crops again.')
     context, profile = json.loads(row[0]), json.loads(row[1]) if row[1] else None
     return {'sessionId': session_id, 'context': context, 'farmProfile': profile,
             'completed': bool(row[2]), 'updatedAt': row[3], 'profileKey': profile_key(context, profile)}
@@ -103,7 +103,7 @@ def create_context(session_id, location, selected_ids, seasons, climate_period, 
     if not valid_session_id(session_id):
         raise FarmProfileError('Invalid session ID.')
     if not isinstance(selected_ids, list) or len(set(selected_ids)) < 2:
-        raise FarmProfileError('Choose at least two different crops in Stage 3 before continuing.')
+        raise FarmProfileError('Choose at least two different crops before you continue.')
     if any(not isinstance(c, str) or c not in CROP_BY_ID for c in selected_ids):
         raise FarmProfileError('Crop selection contains a crop not found in the existing catalog.')
     if not isinstance(seasons, list) or not seasons:
@@ -124,7 +124,7 @@ def create_context(session_id, location, selected_ids, seasons, climate_period, 
         if row:
             previous = json.loads(row[0])
             if previous['location'] != context['location'] or previous['seasons'] != context['seasons']:
-                raise FarmProfileError('Your farm location or detected seasons changed. Start a new Farm Profile from Stage 3.')
+                raise FarmProfileError('Your farm location or detected seasons changed. Choose your crops again to update your farm details.')
             con.execute('UPDATE farm_profiles SET updated_at=? WHERE session_id=?', (now, session_id))
         else:
             con.execute('INSERT INTO farm_profiles(session_id,context_json,profile_json,completed,updated_at) VALUES (?,?,?,?,?)',

@@ -5,28 +5,25 @@ presentation only; agricultural calculations and saved farm data are untouched.
 """
 from __future__ import annotations
 import asyncio
+from contextvars import ContextVar
 import hashlib
-import json
+import logging
 import os
-import re
-import sqlite3
-import time
 from datetime import datetime, timezone
-from pathlib import Path
 
 import httpx
 
-from backend import config, services
+from backend import config, services, storage
+
+log = logging.getLogger('agronex.khaya')
 
 TRANSLATION_URL='https://developer-api.khaya.ai/v2/translate'
 SPEECH_URL='https://developer-api.khaya.ai/tts/v2/synthesize'
 LANGUAGES={'en':'eng','tw':'twi','ga':'gaa','ee':'ewe','atw':'atw'}
 SPEAKERS={'female','male_low','male_high'}
 CACHE_TTL=30*24*3600
-ROOT=Path(__file__).resolve().parents[1]
 SPEECH_CACHE=config.get_data_dir()/'speech_cache'
 COUNTER_DB=config.get_data_dir()/'khaya_quota.sqlite3'
-_quota_lock=asyncio.Lock()
 
 class KhayaUnavailable(Exception):
     """A provider or quota failure for a request that cannot be fulfilled."""
@@ -44,45 +41,59 @@ def _cache_key(prefix:str,*parts:str)->str:
 
 def _auth_headers()->dict[str,str]:
     key=config.khaya_key()
-    if not key: raise KhayaUnavailable('Khaya subscription key is missing. Set Agronex_KHAYA_SUBSCRIPTION_KEY in your backend .env file.')
+    if not key:
+        log.warning('AGRONEX_KHAYA_SUBSCRIPTION_KEY is empty. Set it in .env, or in the Vercel project settings.')
+        raise KhayaUnavailable('Voice and translation are not set up yet.')
     return {'Ocp-Apim-Subscription-Key':key,'Accept':'application/json'}
 
 
-def _quota_init():
-    COUNTER_DB.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(COUNTER_DB) as con:
-        con.execute('CREATE TABLE IF NOT EXISTS usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL)')
+SCHEMA = (
+    'CREATE TABLE IF NOT EXISTS khaya_usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS khaya_visitors (day TEXT NOT NULL, visitor TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(day, visitor))',
+)
+VISITOR_DAILY_LIMIT = 30
+# Set per request in main.py, from a one-way hash of the visitor's address.
+visitor: ContextVar[str] = ContextVar('visitor', default='local')
 
 
-async def _charge_quota():
-    """An optional local spending/usage guard, not the provider's actual quota."""
-    maximum=config.khaya_monthly_limit()
-    if not maximum:return
-    async with _quota_lock:
-        _quota_init()
-        month=datetime.now(timezone.utc).strftime('%Y-%m')
-        with sqlite3.connect(COUNTER_DB,timeout=10) as con:
-            count=con.execute('SELECT count FROM usage WHERE month=?',(month,)).fetchone()
-            if count and count[0]>=maximum:
-                raise KhayaUnavailable('Agronex local Khaya monthly request limit reached. Cached translations and audio still work. Change the limit in .env only if your Khaya plan permits more requests.')
-            con.execute('INSERT INTO usage(month,count) VALUES(?,1) ON CONFLICT(month) DO UPDATE SET count=count+1',(month,))
+def _charge_quota():
+    """Count a paid request before it is made, for this month and for this visitor today."""
+    maximum = config.khaya_monthly_limit()
+    if not maximum:
+        return
+    now = datetime.now(timezone.utc)
+    month, day = now.strftime('%Y-%m'), now.strftime('%Y-%m-%d')
+    with storage.connect(COUNTER_DB, SCHEMA) as con:
+        con.execute('DELETE FROM khaya_visitors WHERE day<?', (day,))
+        con.execute('INSERT INTO khaya_visitors(day,visitor,count) VALUES(?,?,1) ON CONFLICT(day,visitor) DO UPDATE SET count=khaya_visitors.count+1', (day, visitor.get()))
+        con.execute('INSERT INTO khaya_usage(month,count) VALUES(?,1) ON CONFLICT(month) DO UPDATE SET count=khaya_usage.count+1', (month,))
+        mine = con.execute('SELECT count FROM khaya_visitors WHERE day=? AND visitor=?', (day, visitor.get())).fetchone()[0]
+        total = con.execute('SELECT count FROM khaya_usage WHERE month=?', (month,)).fetchone()[0]
+        # Raising rolls the counts back, so refused requests are not charged.
+        if mine > VISITOR_DAILY_LIMIT:
+            raise KhayaUnavailable('You have used voice and translation many times today. Please try again tomorrow.')
+        if total > maximum:
+            log.warning('Khaya monthly limit of %s reached', maximum)
+            raise KhayaUnavailable('Voice and translation have reached this month\'s limit. Saved recordings still play.')
 
 
 async def _request(url:str,data:dict,timeout:float=35)->httpx.Response:
     headers=_auth_headers()
     headers['Content-Type']='application/json'
-    await _charge_quota()
+    _charge_quota()
     try:
         async with httpx.AsyncClient(timeout=timeout,follow_redirects=False) as client:
             response=await client.post(url,json=data,headers=headers)
     except (httpx.TimeoutException,httpx.RequestError) as exc:
         raise KhayaUnavailable('Khaya could not be reached. Check your connection and try again.') from exc
-    if response.status_code in (401,403):
-        raise KhayaUnavailable('Khaya rejected the subscription key or the selected service is not enabled for your account.')
-    if response.status_code==429:
-        raise KhayaUnavailable('Khaya request allowance or rate limit reached. Try cached content or check your account.')
     if response.status_code>=400:
-        raise KhayaUnavailable(f'Khaya returned HTTP {response.status_code}. Check supported languages and your subscription.')
+        log.warning('Khaya answered %s: %s', response.status_code, 'check the key and the services enabled on the account' if response.status_code in (401,403) else 'request refused')
+    if response.status_code in (401,403):
+        raise KhayaUnavailable('This voice is not available right now.')
+    if response.status_code==429:
+        raise KhayaUnavailable('Voice and translation are busy. Please try again later.')
+    if response.status_code>=400:
+        raise KhayaUnavailable('This voice is not available right now.')
     return response
 
 
@@ -161,7 +172,4 @@ def status():
     configured=bool(config.khaya_key())
     return {'configured':configured,'translation':{'configured':configured,'provider':'Khaya Translation v2'},
        'speech':{'configured':configured,'provider':'Khaya TTS v2'},
-       'languages':LANGUAGES,'speakers':sorted(SPEAKERS),'backendEnvFile':str(config.ENV_FILE),
-       'backendEnvExists':config.ENV_FILE.is_file(),
-       'keySource':config.khaya_key_source(),
-       'note':'Provider access is not tested until a translation or speech request is made. Machine translations require Ghanaian native-speaker review. Keys never leave the backend.'}
+       'languages':LANGUAGES,'speakers':sorted(SPEAKERS),       'note':'Provider access is not tested until a translation or speech request is made. Machine translations require Ghanaian native-speaker review. Keys never leave the backend.'}

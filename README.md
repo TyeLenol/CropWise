@@ -153,7 +153,7 @@ python tools/translation_audit.py
 <details>
 <summary><b>Turn on real NASA satellite data</b></summary>
 
-Authorize a Google Earth Engine project and set `Agronex_EE_PROJECT` in your terminal. See [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md). Never commit credentials. The `.gitignore` already excludes Earth Engine credential files, databases and virtual environments.
+Authorize a Google Earth Engine project and set `AGRONEX_EE_PROJECT` in your terminal. See [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md). Never commit credentials. The `.gitignore` already excludes Earth Engine credential files, databases and virtual environments.
 </details>
 
 <details>

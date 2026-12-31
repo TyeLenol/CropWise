@@ -4,7 +4,7 @@ import copy
 import pytest
 
 from backend import farm_profile, rotation
-from tests.test_rotation import case, client, generate, profile, save  # noqa: F401
+from tests.test_rotation import client, generate, profile, save
 
 
 def restart(monkeypatch, tmp_path, name='cold.sqlite3'):

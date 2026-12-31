@@ -1,181 +1,39 @@
-"""Run with: python -m uvicorn backend.main:app --reload"""
-
-from pathlib import Path
+"""Agronex API. Run with: python -m uvicorn backend.main:app --reload"""
+import logging
 from math import isfinite
-# Backend-only .env is loaded before satellite and external integrations.
-from backend import config
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, Field
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-
-from backend import services, climate, crops
-
-from backend.config import ROOT
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field
 
-FRONTEND = ROOT / "frontend"
-REACT_DIST = ROOT / "web" / "dist"
-REACT_ASSETS = REACT_DIST / "assets"
-app = FastAPI(title="Agronex API", version="0.5.0")
+# config loads the private .env before the modules that read it.
+from backend import (climate, config, crops, farm_monitor, farm_profile, finance, khaya, market_data, rotation,
+                     satellite_data, services, site, storage)
+from backend.guard import RequestGuard
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
+logging.getLogger('httpx').setLevel(logging.WARNING)  # It logs full addresses, which hold farm locations.
+log = logging.getLogger('agronex')
 
-if FRONTEND.is_dir():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
-if REACT_ASSETS.is_dir():
-    app.mount("/assets", StaticFiles(directory=str(REACT_ASSETS), check_dir=False), name="react-assets")
-# Self-hosted crop and Home photos (web/public/crops, web/public/photos).
-for _folder in ("crops", "photos"):
-    if (REACT_DIST / _folder).is_dir():
-        app.mount(f"/{_folder}", StaticFiles(directory=str(REACT_DIST / _folder)), name=f"react-{_folder}")
-
-
-
-@app.get("/", include_in_schema=False)
-def home():
-    landing = ROOT / "Landing page.html"
-    if landing.is_file():
-        return FileResponse(landing)
-    return FileResponse(REACT_DIST / "index.html" if (REACT_DIST / "index.html").is_file() else FRONTEND / "index.html")
+app = FastAPI(title='Agronex API', version='0.6.0',
+              openapi_url=None if config.is_hosted() else '/openapi.json')
+# The app is served from the same address as this API. Only these other addresses may call it.
+app.add_middleware(CORSMiddleware, allow_origins=config.allowed_origins(), allow_credentials=False,
+                   allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Content-Type', 'X-Agronex-Session'])
+app.add_middleware(RequestGuard)
+app.include_router(site.router)
+site.mount_folders(app)
+if not storage.is_durable():
+    log.warning('DATABASE_URL is not set. Saved farms live in temporary files here and can disappear.')
 
 
-@app.get("/app", include_in_schema=False)
-@app.get("/app/", include_in_schema=False)
-def app_home():
-    return FileResponse(REACT_DIST / "index.html" if (REACT_DIST / "index.html").is_file() else FRONTEND / "index.html")
-
-
-@app.get("/manifest.webmanifest", include_in_schema=False)
-def react_manifest():
-    manifest = REACT_DIST / "manifest.webmanifest"
-    if not manifest.exists():
-        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app manifest.")
-    return FileResponse(manifest, media_type="application/manifest+json")
-
-
-@app.get("/service-worker.js", include_in_schema=False)
-def react_service_worker():
-    worker = REACT_DIST / "service-worker.js"
-    if not worker.exists():
-        raise HTTPException(status_code=404, detail="Build the React frontend to enable the PWA service worker.")
-    return FileResponse(worker, media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
-
-
-@app.get("/landing", include_in_schema=False)
-@app.get("/about", include_in_schema=False)
-def landing_page():
-    landing = ROOT / "Landing page.html"
-    if landing.is_file():
-        return FileResponse(landing)
-    return RedirectResponse(url="/")
-
-
-@app.get("/Agronex-icon.svg", include_in_schema=False)
-def Agronex_icon():
-    # The icon file is named cropwise-icon.svg; the service worker precaches
-    # this URL, and a 404 here stopped the worker from installing at all.
-    candidates = [REACT_DIST / name for name in ("Agronex-icon.svg", "cropwise-icon.svg")]
-    candidates += [ROOT / "web" / "public" / name for name in ("Agronex-icon.svg", "cropwise-icon.svg")]
-    icon = next((c for c in candidates if c.exists()), candidates[0])
-    if not icon.exists():
-        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
-    return FileResponse(icon)
-
-
-@app.get("/agronex_link.png", include_in_schema=False)
-def agronex_link():
-    img = ROOT / "agronex_link.png"
-    if not img.exists():
-        img = REACT_DIST / "agronex_link.png"
-    if not img.exists():
-        raise HTTPException(status_code=404, detail="agronex_link.png not found")
-    return FileResponse(img, media_type="image/png")
-
-
-@app.get("/agronex-app-screen.jpg", include_in_schema=False)
-def agronex_app_screen():
-    for d in [ROOT, REACT_DIST, ROOT / "web" / "public"]:
-        f = d / "agronex-app-screen.jpg"
-        if f.is_file():
-            return FileResponse(f, media_type="image/jpeg")
-    raise HTTPException(status_code=404, detail="agronex-app-screen.jpg not found")
-
-
-@app.get("/favicon.ico", include_in_schema=False)
-def favicon_ico():
-    fav = ROOT / "favicon_io(1)" / "favicon.ico"
-    if not fav.exists():
-        fav = REACT_DIST / "favicon.ico"
-    if fav.exists():
-        return FileResponse(fav, media_type="image/x-icon")
-    raise HTTPException(status_code=404, detail="favicon not found")
-
-
-@app.get("/favicon-{size}.png", include_in_schema=False)
-def favicon_size(size: str):
-    filename = f"favicon-{size}.png"
-    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
-        f = d / filename
-        if f.is_file():
-            return FileResponse(f, media_type="image/png")
-    raise HTTPException(status_code=404, detail="Favicon not found")
-
-
-@app.get("/apple-touch-icon.png", include_in_schema=False)
-def apple_touch_icon():
-    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
-        f = d / "apple-touch-icon.png"
-        if f.is_file():
-            return FileResponse(f, media_type="image/png")
-    raise HTTPException(status_code=404, detail="apple-touch-icon not found")
-
-
-@app.get("/android-chrome-{size}.png", include_in_schema=False)
-def android_chrome(size: str):
-    filename = f"android-chrome-{size}.png"
-    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
-        f = d / filename
-        if f.is_file():
-            return FileResponse(f, media_type="image/png")
-    raise HTTPException(status_code=404, detail="Icon not found")
-
-
-@app.get("/site.webmanifest", include_in_schema=False)
-def site_manifest():
-    for d in [ROOT / "favicon_io(1)", REACT_DIST, ROOT / "web" / "public"]:
-        f = d / "site.webmanifest"
-        if f.is_file():
-            return FileResponse(f, media_type="application/manifest+json")
-    raise HTTPException(status_code=404, detail="site.webmanifest not found")
-
-
-@app.get("/icon-192.png", include_in_schema=False)
-def icon_192():
-    icon = REACT_DIST / "icon-192.png"
-    if not icon.exists():
-        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
-    return FileResponse(icon)
-
-
-@app.get("/icon-512.png", include_in_schema=False)
-def icon_512():
-    icon = REACT_DIST / "icon-512.png"
-    if not icon.exists():
-        raise HTTPException(status_code=404, detail="Build the React frontend to enable the app icon.")
-    return FileResponse(icon)
-
-
-@app.get("/api/health")
+@app.get('/api/health')
 def health():
-    return {"status": "ok", "stage": 3}
+    if not storage.check():
+        return JSONResponse({'status': 'error', 'database': 'unavailable'}, 503)
+    return {'status': 'ok', 'storage': 'permanent' if storage.is_durable() else 'temporary'}
 
 
 @app.get("/api/geocode")
@@ -239,14 +97,11 @@ async def suitability(payload: SuitabilityRequest):
         # NASA raw responses are cached by climate.py; repeats don't refetch.
         report = await climate.climate_report(payload.latitude, payload.longitude)
         return crops.build_report(report, payload.soil_type, payload.irrigation)
-    except services.ProviderUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f"NASA climate unavailable: {exc}")
+    except services.ProviderUnavailable:
+        raise HTTPException(status_code=503, detail="We could not get the climate record for this place. Please try again in a few minutes.")
     except (climate.ClimateDataError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=f"Cannot score this location: {exc}")
 
-# Mobile-first farm monitoring: separate from existing NASA and rotation logic.
-from backend import farm_monitor, farm_profile
-from fastapi import Header
 
 class MappedFarmRequest(BaseModel):
     name: str
@@ -267,8 +122,8 @@ async def weather(lat: float, lon: float):
         return await farm_monitor.get_weather(lat, lon)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    except services.ProviderUnavailable as exc:
-        raise HTTPException(status_code=503, detail=f'Weather forecast unavailable: {exc}')
+    except services.ProviderUnavailable:
+        raise HTTPException(status_code=503, detail='The weather forecast is not available right now.')
 
 @app.get('/api/mapped-farms')
 def mapped_farms(x_Agronex_session: str = Header(...)):
@@ -288,6 +143,8 @@ def new_mapped_farm(payload: MappedFarmRequest, x_Agronex_session: str = Header(
 def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_Agronex_session: str = Header(...)):
     try:
         return farm_monitor.update_boundary(x_Agronex_session, farm_id, payload.coordinates)
+    except farm_monitor.FarmNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -295,6 +152,8 @@ def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_Agronex_ses
 def mapped_farm_summary(farm_id: str, x_Agronex_session: str = Header(...)):
     try:
         return farm_monitor.farm_summary(x_Agronex_session, farm_id)
+    except farm_monitor.FarmNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -302,6 +161,8 @@ def mapped_farm_summary(farm_id: str, x_Agronex_session: str = Header(...)):
 def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_Agronex_session: str = Header(...)):
     try:
         return farm_monitor.link_planner(x_Agronex_session, farm_id, payload.plannerSessionId)
+    except farm_monitor.FarmNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     except (ValueError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
@@ -309,11 +170,46 @@ def link_mapped_planner(farm_id: str, payload: LinkMappedPlannerRequest, x_Agron
 def delete_mapped_farm(farm_id: str, x_Agronex_session: str = Header(...)):
     try:
         return farm_monitor.remove_farm(x_Agronex_session,farm_id)
+    except farm_monitor.FarmNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+class RestoredFarm(BaseModel):
+    id: str
+    plannerSessionId: str
+    name: str = Field(min_length=1, max_length=60)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    coordinates: list[list[float]] = Field(default=[], max_length=80)
+
+
+class RestoreFarmsRequest(BaseModel):
+    farms: list[RestoredFarm] = Field(max_length=50)
+
+
+@app.post('/api/mapped-farms/restore')
+def restore_mapped_farms(payload: RestoreFarmsRequest, x_Agronex_session: str = Header(...)):
+    try:
+        return farm_monitor.restore_farms(x_Agronex_session, [f.model_dump() for f in payload.farms])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+class DeleteEverythingRequest(BaseModel):
+    plannerSessionIds: list[str] = Field(default=[], max_length=200)
+
+
+@app.post('/api/farm-data/delete')
+def delete_all_farm_data(payload: DeleteEverythingRequest, x_Agronex_session: str = Header(...)):
+    """Settings > Reset: remove everything this browser saved on the server."""
+    try:
+        return farm_monitor.remove_everything(x_Agronex_session, payload.plannerSessionIds)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 # Stage 4: farm intake only. Existing stages 1–3 remain unchanged.
-from backend import farm_profile
 
 class FarmContextRequest(BaseModel):
     sessionId: str
@@ -357,22 +253,6 @@ async def initialize_farm_context(payload: FarmContextRequest):
     except services.ProviderUnavailable as exc:
         raise HTTPException(503, str(exc))
 
-@app.patch('/api/mapped-farms/{farm_id}/boundary')
-def update_mapped_boundary(farm_id: str, payload: BoundaryRequest, x_Agronex_session: str = Header(...)):
-    try:
-        return farm_monitor.update_boundary(x_Agronex_session, farm_id, payload.coordinates)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-
-@app.get('/api/mapped-farms/{farm_id}/summary')
-def mapped_farm_summary(farm_id: str, x_Agronex_session: str = Header(...)):
-    try:
-        return farm_monitor.farm_summary(x_Agronex_session, farm_id)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-    except services.ProviderUnavailable as exc:
-        raise HTTPException(503, f'Cannot verify growing seasons from NASA: {exc}')
-
 
 @app.get('/api/farm-profile')
 def get_farm_profile(session_id: str):
@@ -406,8 +286,6 @@ def rehydrate_rotation_plan(payload: RehydrateRotationRequest):
         raise HTTPException(422, str(exc))
 
 # Stage 5: rotation planner. Existing Stage 1–4 routes and algorithms are unchanged.
-from backend import rotation
-from fastapi.responses import Response
 
 class RotationGenerateRequest(BaseModel):
     sessionId: str
@@ -434,8 +312,8 @@ async def _rotation_sources(saved):
         irrigation = profile.get('water') in ('some_irrigation', 'full_irrigation')
         scored = crops.build_report(measured, soil, irrigation)
         return measured, scored
-    except services.ProviderUnavailable as exc:
-        raise HTTPException(503, f'NASA climate data unavailable: {exc}. No rotation plan was generated.')
+    except services.ProviderUnavailable:
+        raise HTTPException(503, 'We could not get the climate record for this farm, so no plan was made. Please try again in a few minutes.')
     except (ValueError, climate.ClimateDataError) as exc:
         raise HTTPException(422, f'Cannot use the detected climate seasons: {exc}')
 
@@ -455,7 +333,7 @@ def saved_rotation(session_id: str):
         saved = rotation.ensure_complete(session_id)
         report = rotation.get_plan(saved)
         if report is None:
-            raise HTTPException(404, 'No current saved rotation plan. Generate one from Stage 5.')
+            raise HTTPException(404, 'This farm has no saved plan yet.')
         return report
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
@@ -505,8 +383,6 @@ def rotation_pdf(payload: RotationPdfRequest):
         raise HTTPException(422, str(exc))
 
 # Evidence-backed optional integrations. No replacement of Stage 1–5 science.
-from backend import market_data, satellite_data
-from datetime import datetime, timezone
 
 @app.get('/api/markets')
 async def market_observations(crop: str = Query(default='',max_length=60),
@@ -571,10 +447,9 @@ async def model_soil_moisture(lat:float,lon:float):
         return await satellite_data.get_model_soil(lat,lon)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
-    except services.ProviderUnavailable as exc:
-        raise HTTPException(503,f'Soil-moisture model unavailable: {exc}')
+    except services.ProviderUnavailable:
+        raise HTTPException(503,'The soil moisture estimate is not available right now.')
 
-from backend import finance
 class FinanceCompareRequest(BaseModel):
     sessionId: str
     areaHectares: float = Field(gt=0,le=10000)
@@ -594,14 +469,13 @@ def compare_rotation_finances(payload: FinanceCompareRequest):
 
 @app.get('/api/integration-status')
 def integration_status():
-    import os
     markets=market_data.get_prices(limit=1)
     return {'nasaPOWER':{'status':'implemented','note':'Requests NASA POWER when a user requests climate; live response depends on NASA availability.'},
             'weatherForecast':{'status':'implemented','source':'Open-Meteo; live requests can fail.'},
             'modelSoilMoisture':{'status':'implemented','source':'Open-Meteo, explicitly NOT NASA SMAP'},
-            'nasaSMAP':{'status':'configured' if os.environ.get('Agronex_EE_PROJECT') else 'needs_credentials',
+            'nasaSMAP':{'status':'configured' if config.earth_engine_project() else 'needs_credentials',
                         'source':'NASA SMAP via Google Earth Engine; auth and live sampling still required'},
-            'nasaGPM':{'status':'configured' if os.environ.get('Agronex_EE_PROJECT') else 'needs_credentials',
+            'nasaGPM':{'status':'configured' if config.earth_engine_project() else 'needs_credentials',
                        'source':'NASA GPM IMERG via Google Earth Engine'},
             'ghanaMarkets':{'status':'records_available' if markets['records'] else 'no_records',
                             'lastImportedAt':markets['lastImportedAt'],'source':markets['sourcePage']},
@@ -610,9 +484,6 @@ def integration_status():
 
 
 # Khaya local-language access: translating only the presentation, never crop science.
-from backend import khaya
-from fastapi import Response
-from typing import Literal
 
 class TranslateTextRequest(BaseModel):
     text: str = Field(min_length=1,max_length=1000)

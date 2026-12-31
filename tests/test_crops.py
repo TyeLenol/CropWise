@@ -107,7 +107,7 @@ def test_api_validates_inputs_and_catalog_endpoint():
     catalog = client.get("/api/crops")
     assert catalog.status_code == 200
     assert len(catalog.json()["crops"]) == 60
-    assert client.get("/api/health").json()["stage"] == 3
+    assert client.get("/api/health").json()["status"] == "ok"
     assert client.post("/api/suitability", json={"latitude": 90.1, "longitude": 0}).status_code == 422
     assert client.post("/api/suitability", json={"latitude": 5, "longitude": 0, "soil_type": "chalk"}).status_code == 422
 
@@ -132,7 +132,7 @@ def test_api_failure_never_generates_mock_scores(monkeypatch):
     monkeypatch.setattr(climate, "climate_report", fail)
     result = client.post("/api/suitability", json={"latitude": 6.6, "longitude": -1.6})
     assert result.status_code == 503
-    assert "unreachable" in result.json()["detail"]
+    assert "could not get the climate record" in result.json()["detail"]
     assert "seasons" not in result.json()
 
 
