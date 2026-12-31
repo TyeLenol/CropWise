@@ -2,9 +2,9 @@
 
 Agronex does not use sample values in normal operation. Historical price data is used only if actual source records have been downloaded and validated.
 
-## Option A — From inside the app
+## Option A: from the server
 
-Open **Home → Ghana crop market prices → Try official price download**. The backend attempts, at most once each week, the **official MoFA SRID** CSV URL:
+The server tries the **official MoFA SRID** file at most once a week:
 
 - Catalog page: <https://srid.mofa.gov.gh/node/18>
 - File: <https://srid.mofa.gov.gh/sites/default/files/uploaded_resources/Commodity%20prices%20_04.11.25.csv>
@@ -14,14 +14,14 @@ The listing was dated November 2025 when checked. These are **historical observa
 ## Option B — Local import if the website blocks automated downloads
 
 1. Open the official MoFA page in Chrome and download its CSV.
-2. Place it on your computer, e.g. `C:\\Users\\w\\Downloads\\prices.csv`.
+2. Place it on your computer.
 3. From the Agronex project folder, run:
 
-   ```powershell
-   python tools/import_mofa_prices.py "C:\\Users\\w\\Downloads\\prices.csv"
+   ```bash
+   python tools/import_mofa_prices.py path/to/prices.csv
    ```
 
-4. Reopen Agronex, then search for a crop/market on the Home dashboard.
+4. Reopen Agronex, then open **Market** and search for a crop or a market.
 
 The importer accepts common long-format columns equivalent to `commodity,market,price,unit,date,price_type,currency`. **The current official file's actual CSV column schema could not be downloaded and verified in this development environment.** If MoFA uses a different layout (e.g., a multi-row header or cross-tab), the importer will reject it with a clear message instead of inventing prices. In that case, adapt the mapping only after inspecting the real data.
 
