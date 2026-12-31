@@ -21,7 +21,7 @@ async function read(text:string,language:Language,signal:AbortSignal,say:(m:stri
   if(language!=='en'&&!asWritten){
     const r=await json('/api/language/translate',{text:words,language},signal).catch(()=>null);
     const done=r?.ok?(await r.json()).translation as string:'';
-    if(done)words=done.slice(0,800);
+    if(done){words=done.slice(0,800);say('Translated by a computer. It can make mistakes. Press again to stop.');}
     else{spoken='en';say('Reading in English, because this voice is not available right now.');}
   }
   const speed=Number(getStorageItem('Agronex.speech-speed'))||0.82;
