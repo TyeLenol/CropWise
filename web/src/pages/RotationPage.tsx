@@ -306,36 +306,38 @@ export function RotationPage({
                         <span>{t('Tips and crop swap')}</span>
                         <ChevronDown size={16} />
                       </summary>
-                      <p className="muted">
-                        {s.spacing && `${t('Spacing')}: ${s.spacing}. `}
-                        {s.pests?.length ? `${t('Watch for')}: ${s.pests.join(', ')}. ` : ''}
-                        {(s.riskNotes || []).join(' ')}
-                      </p>
-                      <label className="field-label" htmlFor={`swap-${i}`}>
-                        {t('Change crop in this season')}
-                      </label>
-                      <select
-                        id={`swap-${i}`}
-                        disabled={busy}
-                        value={s.action}
-                        onChange={e => swap(current, i, e.target.value)}
-                      >
-                        <option value={s.action}>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</option>
-                        {[
-                          ...new Set([
-                            ...(profile?.mustGrow || []),
-                            ...(current.addedCrops || []),
-                            ...(profile?.fallowPreference !== 'no_fallow' ? ['soil_rest'] : [])
-                          ])
-                        ]
-                          .filter(x => x !== s.action)
-                          .map(id => (
-                            <option key={id} value={id}>
-                              {id === 'soil_rest' ? t('Rest the land') : cn(id, catalog.find(c => c.id === id)?.name || id)}
-                            </option>
-                          ))}
-                      </select>
-                      <small>{t('We check every change against the crop rotation rules.')}</small>
+                      <div className="swap-crop">
+                        <p className="muted">
+                          {s.spacing && `${t('Spacing')}: ${s.spacing}. `}
+                          {s.pests?.length ? `${t('Watch for')}: ${s.pests.join(', ')}. ` : ''}
+                          {(s.riskNotes || []).join(' ')}
+                        </p>
+                        <label className="field-label" htmlFor={`swap-${i}`}>
+                          {t('Change crop in this season')}
+                        </label>
+                        <select
+                          id={`swap-${i}`}
+                          disabled={busy}
+                          value={s.action}
+                          onChange={e => swap(current, i, e.target.value)}
+                        >
+                          <option value={s.action}>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</option>
+                          {[
+                            ...new Set([
+                              ...(profile?.mustGrow || []),
+                              ...(current.addedCrops || []),
+                              ...(profile?.fallowPreference !== 'no_fallow' ? ['soil_rest'] : [])
+                            ])
+                          ]
+                            .filter(x => x !== s.action)
+                            .map(id => (
+                              <option key={id} value={id}>
+                                {id === 'soil_rest' ? t('Rest the land') : cn(id, catalog.find(c => c.id === id)?.name || id)}
+                              </option>
+                            ))}
+                        </select>
+                        <small>{t('We check every change against the crop rotation rules.')}</small>
+                      </div>
                     </details>
                   </div>
                 </article>

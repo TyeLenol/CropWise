@@ -34,7 +34,8 @@ export function LanguageGate({onPick}:{onPick:(l:Language)=>void}){
     <main className="language-gate">
       <section className="language-shell farmer-language-gate">
         <div className="language-leaves"><Leaf size={50} aria-hidden="true"/></div>
-        <h1>Welcome · Akwaaba · Woezɔ</h1>
+        {/* The dots stay with the word before them, so no line starts with one. */}
+        <h1>{'Welcome\u00a0· Akwaaba\u00a0· Woezɔ'}</h1>
         <p>{text('Pick your language. Press the speaker to hear a greeting.')}</p>
         <ul className="language-options">{LANGUAGES.map(l=><LanguageRow key={l.id} lang={l} onPick={onPick}/>)}</ul>
         <PrivacyNote className="language-legal"/>
