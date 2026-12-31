@@ -48,6 +48,19 @@ async function home(page:Page){
 }
 const reacts=async(page:Page)=>expect(await dull(page)).toEqual([]);
 
+test('there is room between the land questions and their button',async({page})=>{
+  await toCrops(page);
+  await page.click('.form-actions .cw-primary');
+  await page.click('.farmer-optional summary');
+  const gap=async()=>{
+    const last=(await page.locator('.farmer-conditional select').last().boundingBox())!;
+    return (await page.getByRole('button',{name:'Update my results'}).boundingBox())!.y-last.y-last.height;
+  };
+  expect(await gap()).toBeGreaterThanOrEqual(16);
+  await page.setViewportSize({width:390,height:844});
+  expect(await gap()).toBeGreaterThanOrEqual(16);
+});
+
 test.describe('everything reacts to the mouse',()=>{
   test('language and introduction',async({page})=>{
     await open(page);await reacts(page);

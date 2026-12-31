@@ -1789,6 +1789,14 @@
       align-items: center;
     }
   }
+  .farmer-conditional {
+    display: grid;
+    justify-items: start;
+    gap: 20px;
+  }
+  .farmer-conditional .grid-two {
+    width: 100%;
+  }
   .saved-farms-head {
     display: flex;
     flex-wrap: wrap;
