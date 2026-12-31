@@ -9,165 +9,613 @@
   /* ---------- All sizes ---------- */
 
   /* Decorative concentric rings read as template filler. */
-  .cw-app:before,.cw-app:after{content:none}
+  .cw-app:before,
+  .cw-app:after {
+    content: none;
+  }
 
   /* Page header: back link, real H1, one action on the right. */
-  .page-head{display:grid;gap:6px;margin-bottom:18px}
-  .page-back{display:inline-flex;align-items:center;gap:6px;width:max-content;min-height:36px;padding:0;border:0;background:none;color:var(--leaf);font-weight:700;cursor:pointer}
-  .page-back:hover{text-decoration:underline}
-  .page-head-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
-  .page-head h1{margin:0;font-size:clamp(1.75rem,3vw,2.25rem);line-height:1.1;letter-spacing:-.02em}
-  .page-head-sub{margin:6px 0 0;color:var(--ink-soft);font-size:.95rem}
-  .page-head-action{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
-  .page-head-action.speaking{background:var(--lime-soft);border-color:var(--leaf)}
+  .page-head {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--leaf);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .page-back:hover {
+    text-decoration: underline;
+  }
+  .page-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .page-head h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .page-head-sub {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .page-head-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .page-head-action.speaking {
+    background: var(--lime-soft);
+    border-color: var(--leaf);
+  }
 
   /* Market: one table instead of six look-alike cards. */
-  .market-income-page{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-  .market-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-  .market-layout>.home-card{margin:0}
-  .market-section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .market-section-head h2,.margin-calculator-section h2{margin:0;font-size:1.25rem}
-  .market-filter-bar{display:flex;gap:8px;flex-wrap:wrap}
-  .market-filter-bar .filter-input-wrap{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
-  .market-filter-bar input{width:9rem;border:0;background:none;padding:8px 0;font:inherit;outline:none}
-  .market-filter-bar .filter-input-wrap:focus-within{outline:3px solid var(--leaf);outline-offset:1px}
-  .market-source-note{margin:0 0 12px;padding:10px 12px;border-left:3px solid #b7791f;background:#fff8e6;color:#5c430a;font-size:.88rem}
-  .market-empty{display:grid;gap:6px;padding:16px;border:1px dashed #b9c9b3;border-radius:12px;background:#f7faf3}
-  .market-empty p{margin:0;color:var(--ink-soft)}
-  .market-empty a{justify-self:start;display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--leaf)}
-  .calc-waiting{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-soft)}
-  .price-table-wrap{overflow-x:auto}
-  .price-table{width:100%;border-collapse:collapse;font-size:.95rem}
-  .price-table th,.price-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-  .price-table thead th{color:var(--ink-soft);font-size:.78rem;font-weight:700;letter-spacing:.02em;border-bottom-width:2px}
-  .price-table .num{text-align:right;font-variant-numeric:tabular-nums}
-  .price-table .num small{color:var(--ink-soft);font-weight:400}
-  .price-table .muted{color:var(--ink-soft)}
-  .price-table .cap{text-transform:capitalize}
-  .price-table tbody tr:hover{background:#f4f8ef}
-  .price-table tbody tr.is-active{background:var(--lime-soft)}
-  .price-row-btn{min-height:32px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
-  .price-row-btn:hover{color:var(--leaf);text-decoration:underline}
-  .margin-calculator-section .section-subtext{margin:4px 0 12px;color:var(--ink-soft);font-size:.9rem}
-  .calc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-  .calc-fields label{display:grid;gap:4px;font-size:.82rem;font-weight:700;color:var(--ink-soft)}
-  .calc-fields input{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
-  .calc-result{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}
-  .calc-result>div{margin:0}
-  .calc-result dt{color:var(--ink-soft);font-size:.82rem;font-weight:700}
-  .calc-result dd{margin:2px 0 0;font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums}
-  .calc-result-main{grid-column:1/-1}
-  .calc-result-main dd:first-of-type{font-size:clamp(2rem,4vw,2.6rem);line-height:1.1;color:var(--forest);letter-spacing:-.02em}
-  .calc-result-main dd.neg{color:var(--danger)}
-  .calc-result dd.calc-result-sub{font-size:.9rem;font-weight:600;color:var(--ink-soft)}
-  .margin-calculator-section .farmer-footnote{display:flex;gap:8px;margin:14px 0 0;color:var(--ink-soft);font-size:.82rem}
-  .margin-calculator-section .farmer-footnote svg{flex:none;margin-top:2px}
+  .market-income-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .market-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .market-layout > .home-card {
+    margin: 0;
+  }
+  .market-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .market-section-head h2,
+  .margin-calculator-section h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .market-filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .market-filter-bar .filter-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+  .market-filter-bar input {
+    width: 9rem;
+    border: 0;
+    background: none;
+    padding: 8px 0;
+    font: inherit;
+    outline: none;
+  }
+  .market-filter-bar .filter-input-wrap:focus-within {
+    outline: 3px solid var(--leaf);
+    outline-offset: 1px;
+  }
+  .market-source-note {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-left: 3px solid #b7791f;
+    background: var(--danger-soft);
+    color: #5c430a;
+    font-size: 0.88rem;
+  }
+  .market-empty {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border: 1px dashed #b9c9b3;
+    border-radius: 12px;
+    background: var(--tint-strong);
+  }
+  .market-empty p {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+  .market-empty a {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    color: var(--leaf);
+  }
+  .calc-waiting {
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-soft);
+  }
+  .price-table-wrap {
+    overflow-x: auto;
+  }
+  .price-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .price-table th,
+  .price-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .price-table thead th {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-bottom-width: 2px;
+  }
+  .price-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .price-table .num small {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .price-table .muted {
+    color: var(--ink-soft);
+  }
+  .price-table .cap {
+    text-transform: capitalize;
+  }
+  .price-table tbody tr:hover {
+    background: var(--tint-strong);
+  }
+  .price-table tbody tr.is-active {
+    background: var(--lime-soft);
+  }
+  .price-row-btn {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .price-row-btn:hover {
+    color: var(--leaf);
+    text-decoration: underline;
+  }
+  .margin-calculator-section .section-subtext {
+    margin: 4px 0 12px;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+  .calc-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .calc-fields label {
+    display: grid;
+    gap: 4px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .calc-fields input {
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-result {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    margin: 16px 0 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .calc-result > div {
+    margin: 0;
+  }
+  .calc-result dt {
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .calc-result dd {
+    margin: 2px 0 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-result-main {
+    grid-column: 1/-1;
+  }
+  .calc-result-main dd:first-of-type {
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    color: var(--forest);
+    letter-spacing: -0.02em;
+  }
+  .calc-result-main dd.neg {
+    color: var(--danger);
+  }
+  .calc-result dd.calc-result-sub {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .margin-calculator-section .farmer-footnote {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+  }
+  .margin-calculator-section .farmer-footnote svg {
+    flex: none;
+    margin-top: 2px;
+  }
 
   /* Home: plan preview shows the farm's own sequence. */
-  .eco-plan-preview{display:grid;gap:12px}
-  .plan-preview-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  .plan-preview-head h2{margin:0;font-size:1.2rem}
-  .text-link{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0;border:0;background:none;color:var(--leaf);font-weight:800;cursor:pointer;white-space:nowrap}
-  .text-link:hover{text-decoration:underline}
-  .plan-preview-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-  .plan-preview-list li{display:grid;gap:2px;padding:12px 12px 4px 0;border-left:3px solid var(--leaf);padding-left:10px;margin-top:12px}
-  .plan-preview-list li.is-rest{border-left-color:#c9b48a}
-  .plan-preview-list small{color:var(--ink-soft);font-size:.78rem;font-weight:700}
-  .plan-preview-list strong{font-size:1.05rem}
-  .plan-preview-list span{color:var(--ink-soft);font-size:.85rem}
-  .plan-preview-more{margin:0;color:var(--ink-soft);font-size:.88rem}
+  .eco-plan-preview {
+    display: grid;
+    gap: 12px;
+  }
+  .plan-preview-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .plan-preview-head h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--leaf);
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .text-link:hover {
+    text-decoration: underline;
+  }
+  .plan-preview-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .plan-preview-list li {
+    display: grid;
+    gap: 2px;
+    padding: 12px 12px 4px 0;
+    border-left: 3px solid var(--leaf);
+    padding-left: 10px;
+    margin-top: 12px;
+  }
+  .plan-preview-list li.is-rest {
+    border-left-color: #c9b48a;
+  }
+  .plan-preview-list small {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .plan-preview-list strong {
+    font-size: 1.05rem;
+  }
+  .plan-preview-list span {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+  .plan-preview-more {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+  }
 
   /* Flatter Home: metrics separated by hairlines, no tinted icon squares. */
-  .summary-tile,.weather-metric-tile{border:0;border-radius:0;background:none;padding:10px 0;box-shadow:none}
-  .summary-tiles-grid,.weather-metrics-grid{gap:0 20px}
-  .summary-tile{border-top:1px solid var(--line)}
-  .weather-metric-tile{border-top:1px solid #d3e0cd}
-  .summary-tile-icon{width:auto;height:auto;background:none;border-radius:0;color:var(--leaf)}
-  .farm-summary-card .section-head-simple h2{font-size:1.2rem}
-  .eco-quick-actions button>svg:first-child{width:22px;height:22px;padding:0;border-radius:0;background:none}
+  .summary-tile,
+  .weather-metric-tile {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: 10px 0;
+    box-shadow: none;
+  }
+  .summary-tiles-grid,
+  .weather-metrics-grid {
+    gap: 0 20px;
+  }
+  .summary-tile {
+    border-top: 1px solid var(--line);
+  }
+  .weather-metric-tile {
+    border-top: 1px solid var(--line);
+  }
+  .summary-tile-icon {
+    width: auto;
+    height: auto;
+    background: none;
+    border-radius: 0;
+    color: var(--leaf);
+  }
+  .farm-summary-card .section-head-simple h2 {
+    font-size: 1.2rem;
+  }
+  .eco-quick-actions button > svg:first-child {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
 
   /* Farm list: add tiles sit in the grid next to the farms. */
-  .farm-add-tile{display:flex;align-items:center;gap:14px;min-height:88px;padding:16px 18px;border:2px dashed #b9c9b3;border-radius:var(--radius);background:transparent;color:var(--ink);text-align:left;cursor:pointer}
-  .farm-add-tile:hover{border-color:var(--leaf);background:#ffffff80}
-  .farm-add-tile svg{flex:none;color:var(--leaf)}
-  .farm-add-tile span{display:grid;gap:2px}
-  .farm-add-tile small{color:var(--ink-soft);font-size:.85rem}
-  .farm-cards-stack{display:grid;gap:12px}
+  .farm-add-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 16px 18px;
+    border: 2px dashed #b9c9b3;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .farm-add-tile:hover {
+    border-color: var(--leaf);
+    background: #ffffff80;
+  }
+  .farm-add-tile svg {
+    flex: none;
+    color: var(--leaf);
+  }
+  .farm-add-tile span {
+    display: grid;
+    gap: 2px;
+  }
+  .farm-add-tile small {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+  .farm-cards-stack {
+    display: grid;
+    gap: 12px;
+  }
 
-  .show-all-crops{width:100%;margin-top:12px}
+  .show-all-crops {
+    width: 100%;
+    margin-top: 12px;
+  }
 
   /* ---------- Laptop and up ---------- */
-  @media (min-width:64rem){
-    .cw-app{--pad:clamp(24px,2.4vw,40px);--dash:99rem}
+  @media (min-width: 64rem) {
+    .cw-app {
+      --pad: clamp(24px, 2.4vw, 40px);
+      --dash: 99rem;
+    }
 
     /* Header lines up with the sidebar and the content column. */
-    .cw-app.has-sidenav .app-header .header-inner{
-      position:relative;box-sizing:border-box;width:auto;
-      max-width:calc(var(--rail) + var(--dash) + 2 * var(--pad));margin:0;
-      padding:10px var(--pad) 10px calc(var(--rail) + var(--pad));
-      justify-content:flex-end;gap:10px
+    .cw-app.has-sidenav .app-header .header-inner {
+      position: relative;
+      box-sizing: border-box;
+      width: auto;
+      max-width: calc(var(--rail) + var(--dash) + 2 * var(--pad));
+      margin: 0;
+      padding: 10px var(--pad) 10px calc(var(--rail) + var(--pad));
+      justify-content: flex-end;
+      gap: 10px;
     }
-    .cw-app.has-sidenav .app-header{background:#f8faf5f2}
-    .cw-app.has-sidenav .app-header:before{content:"";position:absolute;left:0;top:0;bottom:-1px;width:var(--rail);background:#13281a}
-    .cw-app.has-sidenav .brand{position:absolute;left:0;top:0;bottom:0;width:var(--rail);justify-content:center;color:#fff;z-index:1}
-    .cw-app.has-sidenav .brand img{background:#fff;padding:2px}
-    .cw-app.has-sidenav .brand span{display:none}
-    .cw-app.has-sidenav .cw-bottom-nav{top:var(--header-h)}
+    .cw-app.has-sidenav .app-header {
+      background: #f8faf5f2;
+    }
+    .cw-app.has-sidenav .app-header:before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: -1px;
+      width: var(--rail);
+      background: var(--ink);
+    }
+    .cw-app.has-sidenav .brand {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: var(--rail);
+      justify-content: center;
+      color: #fff;
+      z-index: 1;
+    }
+    .cw-app.has-sidenav .brand img {
+      background: var(--paper);
+      padding: 2px;
+    }
+    .cw-app.has-sidenav .brand span {
+      display: none;
+    }
+    .cw-app.has-sidenav .cw-bottom-nav {
+      top: var(--header-h);
+    }
 
     /* One left-aligned container instead of a centred block with empty bands. */
-    .cw-app.has-sidenav .main-wrap{padding:28px var(--pad) 56px}
-    :where(.cw-app.has-sidenav .main-wrap)>*{max-width:var(--dash);margin-inline:0}
-    .cw-app.has-sidenav .eco-home{max-width:var(--dash);margin-inline:0}
+    .cw-app.has-sidenav .main-wrap {
+      padding: 28px var(--pad) 56px;
+    }
+    :where(.cw-app.has-sidenav .main-wrap) > * {
+      max-width: var(--dash);
+      margin-inline: 0;
+    }
+    .cw-app.has-sidenav .eco-home {
+      max-width: var(--dash);
+      margin-inline: 0;
+    }
 
     /* Wizard: header and body share one width. */
-    .cw-app:not(.has-sidenav) .app-header .header-inner{width:min(100%,88rem)}
+    .cw-app:not(.has-sidenav) .app-header .header-inner {
+      width: min(100%, 88rem);
+    }
 
     /* Home: today's advice leads, the greeting becomes a compact photo card. */
-    .eco-home{
-      grid-template-columns:minmax(0,1.6fr) minmax(20rem,1fr);
-      grid-template-areas:"advisory hero" "weather summary" "weather actions" "plan plan"
+    .eco-home {
+      grid-template-columns: minmax(0, 1.6fr) minmax(20rem, 1fr);
+      grid-template-areas: "advisory hero" "weather summary" "weather actions" "plan plan";
     }
-    .eco-home>.eco-hero{min-height:0}
-    .eco-home>.eco-hero .eco-hero-content{min-height:220px}
-    .eco-home>.eco-hero h1{font-size:clamp(1.5rem,1.9vw,2rem)}
-    .eco-home>.eco-advisory{justify-content:flex-start;gap:18px;padding:28px 30px}
-    .eco-home>.eco-advisory .eco-advisory-body h2{font-size:clamp(1.7rem,2.4vw,2.4rem);line-height:1.12;letter-spacing:-.02em;max-width:22ch}
-    .eco-home>.eco-advisory .eco-advisory-body p{font-size:1.08rem;max-width:52ch}
-    .eco-home>.eco-plan-preview{grid-area:plan;margin:0}
-    .eco-home>.eco-quick-actions{align-content:start}
-    .eco-home>.farm-summary-card{align-content:start;align-self:start}
-    .eco-home>.eco-quick-actions button{height:auto;min-height:64px}
-    .eco-home .summary-tiles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .eco-home .weather-metrics-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .eco-home > .eco-hero {
+      min-height: 0;
+    }
+    .eco-home > .eco-hero .eco-hero-content {
+      min-height: 220px;
+    }
+    .eco-home > .eco-hero h1 {
+      font-size: clamp(1.5rem, 1.9vw, 2rem);
+    }
+    .eco-home > .eco-advisory {
+      justify-content: flex-start;
+      gap: 18px;
+      padding: 28px 30px;
+    }
+    .eco-home > .eco-advisory .eco-advisory-body h2 {
+      font-size: clamp(1.7rem, 2.4vw, 2.4rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      max-width: 22ch;
+    }
+    .eco-home > .eco-advisory .eco-advisory-body p {
+      font-size: 1.08rem;
+      max-width: 52ch;
+    }
+    .eco-home > .eco-plan-preview {
+      grid-area: plan;
+      margin: 0;
+    }
+    .eco-home > .eco-quick-actions {
+      align-content: start;
+    }
+    .eco-home > .farm-summary-card {
+      align-content: start;
+      align-self: start;
+    }
+    .eco-home > .eco-quick-actions button {
+      height: auto;
+      min-height: 64px;
+    }
+    .eco-home .summary-tiles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .eco-home .weather-metrics-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 
     /* Market: table and the profit estimate side by side. */
-    .market-layout{grid-template-columns:minmax(0,1fr) minmax(20rem,24rem);align-items:start}
-    .margin-calculator-section{position:sticky;top:calc(var(--header-h) + 20px)}
+    .market-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+      align-items: start;
+    }
+    .margin-calculator-section {
+      position: sticky;
+      top: calc(var(--header-h) + 20px);
+    }
 
     /* Crop picker: the grid flows with the page, no box-in-a-box scrolling. */
-    .crop-grid-scroll{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}
+    .crop-grid-scroll {
+      max-height: none;
+      overflow: visible;
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    }
 
     /* Back and Continue are not equals. */
-    .form-actions{justify-content:space-between}
-    .form-actions .cw-btn{flex:0 1 auto;min-width:11rem}
-    .form-actions .cw-btn:only-child{margin-left:auto}
+    .form-actions {
+      justify-content: space-between;
+    }
+    .form-actions .cw-btn {
+      flex: 0 1 auto;
+      min-width: 11rem;
+    }
+    .form-actions .cw-btn:only-child {
+      margin-left: auto;
+    }
 
     /* Optional sections read as controls, not centred banners. */
-    .farmer-optional>summary{justify-content:flex-start;text-align:left;gap:10px}
-
+    .farmer-optional > summary {
+      justify-content: flex-start;
+      text-align: left;
+      gap: 10px;
+    }
 
     /* Planting plan: Back is a normal button, not a full-width bar. */
-    .plan-form-actions .plan-back-btn.full-width{flex:0 0 auto;width:auto;min-width:11rem}
+    .plan-form-actions .plan-back-btn.full-width {
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 11rem;
+    }
 
     /* My farms: a real grid. */
-    .farm-cards-stack{grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
+    .farm-cards-stack {
+      grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    }
   }
 
   /* Wide desktops: add a column instead of stretching cards. */
-  @media (min-width:100rem){
-    .eco-home{
-      grid-template-columns:minmax(0,1.5fr) minmax(18rem,1fr) minmax(18rem,1fr);
-      grid-template-areas:"advisory advisory hero" "weather summary actions" "plan plan plan"
+  @media (min-width: 100rem) {
+    .eco-home {
+      grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr) minmax(18rem, 1fr);
+      grid-template-areas: "advisory advisory hero" "weather summary actions" "plan plan plan";
     }
   }
 }
