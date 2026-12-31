@@ -9,9 +9,9 @@ export function AppHeader({language,onLanguage,onHome}:{language:Language;onLang
   return (
     <header className="app-header">
       <div className="header-inner">
-        <button type="button" className="brand" onClick={onHome}>
-          <img src="/agronex_link.png" alt="" width={28} height={28}/>
-          <span>agronex.</span>
+        <button type="button" className="brand" onClick={onHome} aria-label={`Agronex, ${t('home')}`}>
+          <img src="/agronex-mark.png" alt="" width={34} height={34}/>
+          <span>AGRONEX</span>
         </button>
         <div className="header-language">
           <Globe size={16} aria-hidden="true"/>

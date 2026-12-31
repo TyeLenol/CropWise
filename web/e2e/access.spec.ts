@@ -87,3 +87,36 @@ test('in Twi, texts that are still English are marked as English',async({page})=
   const heading=page.getByText('Your farm, made clearer.');
   await expect(heading).toHaveAttribute('lang','en');
 });
+
+test.describe('on a computer',()=>{
+  test.use({viewport:{width:1440,height:900}});
+  test('the logo and its name sit on the left of the menu and lead home',async({page})=>{
+    await onboard(page);
+    await addFarm(page,{town:'Techiman',crops:['Maize','Cowpea']});
+    await page.click('.plan-choose-btn');
+    await nav(page,'Market');
+    const brand=page.getByRole('button',{name:'Agronex, Home'});
+    const name=brand.getByText('AGRONEX');
+    await expect(name).toBeVisible();
+    const left=async(s:string)=>(await page.locator(s).first().boundingBox())!.x;
+    expect(Math.abs(await left('.brand img')-await left('.cw-bottom-nav svg'))).toBeLessThan(6);
+    expect(await problems(page)).toEqual([]);
+    // The slim menu has room for the logo only, but the button keeps its spoken name.
+    await page.click('.nav-collapse');
+    await expect(name).toBeHidden();
+    await brand.press('Enter');
+    await expect(page.locator('#home-plan-title')).toBeVisible();
+  });
+});
+
+for(const width of [320,360,390])test(`the header does not overlap on a ${width}px phone`,async({page})=>{
+  await page.setViewportSize({width,height:780});
+  await onboard(page);
+  const gaps=await page.evaluate(()=>{
+    const box=(s:string)=>document.querySelector(s)!.getBoundingClientRect();
+    const brand=box('.brand'),word=box('.brand span'),pill=box('.header-language');
+    return {pill:pill.left-brand.right,word:word.top<brand.bottom?pill.left-word.right:0};
+  });
+  expect(gaps.pill).toBeGreaterThanOrEqual(0);
+  expect(gaps.word).toBeGreaterThanOrEqual(0);
+});

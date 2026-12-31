@@ -6,7 +6,7 @@ import path from 'path';
 import {createHash} from 'crypto';
 
 /** Files the app needs to open without a connection. Photos are kept as they are seen. */
-const PUBLIC_SHELL = ['agronex_link.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon-32x32.png'];
+const PUBLIC_SHELL = ['agronex-mark.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon-32x32.png'];
 
 /** Writes the list of built files into the service worker, with a version that changes when any of them does. */
 function offlineFiles(): Plugin {

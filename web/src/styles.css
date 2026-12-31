@@ -9,6 +9,7 @@
     --ink-soft: #4d6253;
     --forest: #163a25;
     --leaf: #427d44;
+    --brand: #176b35;
     --lime: #c6ed62;
     --lime-soft: #edf8c9;
     --paper: #fff;
@@ -160,9 +161,33 @@
     gap: 8px;
     border: 0;
     background: transparent;
-    color: var(--ink);
-    font-size: 1.18rem;
+    color: var(--brand);
+    font-size: 1.12rem;
     font-weight: 800;
+    letter-spacing: 0.02em;
+    /* When the name does not fit beside the logo it wraps to a second line, which is hidden. */
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    overflow: hidden;
+    line-height: 44px;
+  }
+  .brand img {
+    margin-block: 5px;
+  }
+  @media (max-width: 26rem) {
+    .brand {
+      gap: 0 6px;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      margin-block: 7px;
+    }
   }
   .header-language,
   .quick-listen {
@@ -182,7 +207,7 @@
     background: transparent;
     padding: 0;
     font-weight: 800;
-    max-width: 76px;
+    max-width: 5.5rem;
   }
   .quick-listen[aria-pressed="true"] {
     background: var(--lime);
@@ -668,7 +693,8 @@
   .ob-logo {
     border: 0;
     background: transparent;
-    color: var(--ink);
+    color: var(--brand);
+    letter-spacing: 0.02em;
     font-weight: 800;
   }
   .ob-back {
