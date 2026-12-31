@@ -231,7 +231,7 @@
   "rainChance": "Rain chance",
   "rainVolume": "How much rain",
   "windSpeed": "Wind speed",
-  "marketPricesTitle": "Current local prices (Ghana)",
+  "marketPricesTitle": "Recorded market prices",
   "marketSubtitle": "Recorded commodity prices from MoFA SRID market surveys. Tap any item to calculate gross margins.",
   "searchMarkets": "Search markets",
   "smartGrossMargin": "Smart Gross Margin Calculator",
