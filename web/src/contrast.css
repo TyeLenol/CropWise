@@ -579,4 +579,20 @@
   .cw-high-contrast .ob-progress i.done {
     background: #000000;
   }
+
+  /* Hover: a black ring with a yellow one outside it, which shows on white, black and yellow alike. */
+  @media (hover: hover) {
+    .cw-high-contrast button:not(:disabled):not([aria-disabled="true"]):hover,
+    .cw-high-contrast summary:hover,
+    .cw-high-contrast input:hover,
+    .cw-high-contrast .header-language:hover {
+      box-shadow:
+        0 0 0 3px #000000,
+        0 0 0 6px #ffd400;
+    }
+  }
+  .cw-high-contrast input[aria-invalid="true"],
+  .cw-high-contrast select[aria-invalid="true"] {
+    border: 3px solid var(--danger);
+  }
 }

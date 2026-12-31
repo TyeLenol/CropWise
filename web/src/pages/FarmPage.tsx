@@ -1,9 +1,10 @@
 import {useCropName,useT} from '../i18n';
 import {ArrowLeft,ArrowRight,Check,CloudRain,Leaf,Sprout,Sun,Target} from 'lucide-react';
-import type {ReactNode} from 'react';
+import {useId,useState,type ReactNode} from 'react';
 import type {CatalogCrop,FarmProfile,SavedProfile,CropRef} from '../types';
 import {StepLabel} from '../components/SetupHeader';
-import {Button,Field,Status} from '../components/UI';
+import {Button,Field,FieldError,Status} from '../components/UI';
+import {goToFirstProblem} from '../validation';
 
 const HARVESTS: [string, string][] = [
   ['this_season', 'This season'],
@@ -66,9 +67,18 @@ export function FarmPage({
     !(profile.lastCropState === 'crop' && !profile.history[0]?.crop) &&
     !(profile.currentState === 'growing' && !(profile.currentCrop?.crop && profile.currentCrop.expectedHarvestMonth));
 
+  // Shown after a press on Continue, and gone as soon as the question is answered.
+  const [tried, setTried] = useState([false, false]);
+  const need = (missing: boolean, words: string) => (tried[current] && missing ? t(words) : undefined);
+
   const prioritiesReady = !!profile.goal && !!profile.fallowPreference;
 
   async function next() {
+    if (current === 0 ? !fieldReady : !prioritiesReady) {
+      setTried(tried.map((was, i) => was || i === current));
+      goToFirstProblem();
+      return;
+    }
     if (current === 0) {
       if (fieldReady) {
         setScreen(1);
@@ -132,8 +142,7 @@ export function FarmPage({
 
         {current === 0 && (
           <div className="plan-options">
-            <div className="question-group">
-              <h2>{t('Was a crop grown here recently?')}</h2>
+            <Question title={t('Was a crop grown here recently?')} problem={need(!profile.lastCropState, 'Choose yes or no.')}>
               <Choice
                 selected={profile.lastCropState === 'crop'}
                 icon={<Leaf size={22} />}
@@ -150,7 +159,7 @@ export function FarmPage({
               />
               {profile.lastCropState === 'crop' && (
                 <div className="plan-detail grid-two">
-                  <Field label={t('Most recent crop')}>
+                  <Field label={t('Most recent crop')} error={need(!profile.history[0]?.crop, 'Choose the crop that was here.')}>
                     <select
                       value={profile.history[0]?.crop || ''}
                       onChange={e =>
@@ -187,10 +196,9 @@ export function FarmPage({
                   </Field>
                 </div>
               )}
-            </div>
+            </Question>
 
-            <div className="question-group">
-              <h2>{t('Is anything growing there now?')}</h2>
+            <Question title={t('Is anything growing there now?')} problem={need(!profile.currentState, 'Choose yes or no.')}>
               <Choice
                 selected={profile.currentState === 'growing'}
                 icon={<Sprout size={22} />}
@@ -207,7 +215,7 @@ export function FarmPage({
               />
               {profile.currentState === 'growing' && (
                 <div className="plan-detail grid-two">
-                  <Field label={t('Crop growing now')}>
+                  <Field label={t('Crop growing now')} error={need(!profile.currentCrop?.crop, 'Choose the crop that is growing now.')}>
                     <select
                       value={profile.currentCrop?.crop || ''}
                       onChange={e =>
@@ -229,7 +237,7 @@ export function FarmPage({
                       ))}
                     </select>
                   </Field>
-                  <Field label={t('When will you harvest it?')}>
+                  <Field label={t('When will you harvest it?')} error={need(!!profile.currentCrop?.crop && !profile.currentCrop.expectedHarvestMonth, 'Choose the month you expect to harvest.')}>
                     <select
                       disabled={!profile.currentCrop?.crop}
                       value={profile.currentCrop?.expectedHarvestMonth || ''}
@@ -250,14 +258,13 @@ export function FarmPage({
                   </Field>
                 </div>
               )}
-            </div>
+            </Question>
           </div>
         )}
 
         {current === 1 && (
           <div className="plan-options">
-            <div className="question-group">
-              <h2>{t('What is most important this season?')}</h2>
+            <Question title={t('What is most important this season?')} problem={need(!profile.goal, 'Choose what matters most to you.')}>
               <Choice
                 selected={profile.goal === 'income'}
                 icon={<Target size={22} />}
@@ -286,10 +293,9 @@ export function FarmPage({
                 copy={t('A bit of income, food and soil care.')}
                 onClick={() => update({ goal: 'balanced' })}
               />
-            </div>
+            </Question>
 
-            <div className="question-group">
-              <h2>{t('Can the land rest between crops?')}</h2>
+            <Question title={t('Can the land rest between crops?')} problem={need(!profile.fallowPreference, 'Choose what suits your land.')}>
               <Choice
                 selected={profile.fallowPreference === 'short_cover_crop'}
                 icon={<Sprout size={22} />}
@@ -311,7 +317,7 @@ export function FarmPage({
                 copy={t('Plant in every rainy season.')}
                 onClick={() => update({ fallowPreference: 'no_fallow' })}
               />
-            </div>
+            </Question>
 
             <details className="farmer-optional">
               <summary>{t('Improve this plan (optional)')}</summary>
@@ -362,7 +368,7 @@ export function FarmPage({
         <Button kind="outline" onClick={() => (current === 0 ? onBack() : setScreen(0))}>
           <ArrowLeft size={18} /> {t('back')}
         </Button>
-        <Button disabled={busy || (current === 0 ? !fieldReady : !prioritiesReady)} onClick={next}>
+        <Button disabled={busy} onClick={next}>
           {t(busy ? 'Making your plan…' : current === 1 ? 'Create my plan' : 'continue')} <ArrowRight size={18} />
         </Button>
       </div>
@@ -371,6 +377,24 @@ export function FarmPage({
         <Check size={15} aria-hidden="true" /> {t(saveState)}.
       </p>
     </section>
+  );
+}
+
+function Question({title, problem, children}: {title: string; problem?: string; children: ReactNode}) {
+  const id = useId();
+  return (
+    <div
+      className={`question-group ${problem ? 'has-problem' : ''}`}
+      role="group"
+      aria-labelledby={id}
+      aria-describedby={problem ? `${id}-error` : undefined}
+      data-problem={problem ? '' : undefined}
+      tabIndex={-1}
+    >
+      <h2 id={id}>{title}</h2>
+      {problem && <FieldError id={`${id}-error`}>{problem}</FieldError>}
+      {children}
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ import './desktop.css';
 import './wide.css';
 import './polish.css';
 import './pages.css';
+import './states.css';
 import './contrast.css';
 import './dataSaver';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);

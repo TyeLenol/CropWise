@@ -2,7 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {ArrowRight,Info,Layers,LocateFixed,MapPin,Plus,Save,Trash2,Undo2} from 'lucide-react';
-import {Button,Status} from '../components/UI';
+import {Button,Field,Status} from '../components/UI';
+import {degreesProblem,goToFirstProblem} from '../validation';
 import {acresText} from '../farmerWords';
 import {createFarm,saveBoundary,type MappedFarm} from '../farms';
 import {useFarmDeletion} from '../hooks/useFarmDeletion';
@@ -39,6 +40,8 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   const [satellite,setSatellite]=useState(false),[tilesFailed,setTilesFailed]=useState(false);
   const [typed,setTyped]=useState({lat:'',lng:''});
+  /** Which typed boxes to check: after leaving one, or after pressing the button. */
+  const [check,setCheck]=useState({lat:false,lng:false});
   const deletion=useFarmDeletion(async id=>{
     await onDelete(id);
     if(editingId===id)startNew();
@@ -97,12 +100,13 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
   }
   function addTyped(){
     const at={lat:Number(typed.lat),lng:Number(typed.lng)};
-    if(!typed.lat.trim()||!typed.lng.trim()||!(Math.abs(at.lat)<=90)||!(Math.abs(at.lng)<=180)){
-      setError(t('Type a latitude between -90 and 90 and a longitude between -180 and 180, for example 6.72 and -1.62.'));
+    if(degreesProblem(typed.lat,90)||degreesProblem(typed.lng,180)){
+      setCheck({lat:true,lng:true});
+      goToFirstProblem();
       return;
     }
     addCorner(at);
-    setTyped({lat:'',lng:''});
+    setTyped({lat:'',lng:''});setCheck({lat:false,lng:false});
     map.current?.panTo(at);
   }
   function startNew(){
@@ -118,6 +122,11 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
   }
 
   async function save(){
+    if(points.length<3){
+      setNotice('');
+      setError(t('Mark at least 3 corners of your field on the map, then save.'));
+      return;
+    }
     setBusy(true);setError('');setNotice('');
     try{
       const lat=points.reduce((s,p)=>s+p[1],0)/points.length,lng=points.reduce((s,p)=>s+p[0],0)/points.length;
@@ -169,8 +178,13 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
             ))}
           </ol>
           <form className="map-typed" onSubmit={e=>{e.preventDefault();addTyped();}}>
-            <label><span>{t('latitude')}</span><input inputMode="text" value={typed.lat} onChange={e=>setTyped({...typed,lat:e.target.value})} placeholder="6.72"/></label>
-            <label><span>{t('longitude')}</span><input inputMode="text" value={typed.lng} onChange={e=>setTyped({...typed,lng:e.target.value})} placeholder="-1.62"/></label>
+            {(['lat','lng'] as const).map(k=>(
+              <Field key={k} className="" label={t(k==='lat'?'latitude':'longitude')} error={check[k]&&degreesProblem(typed[k],k==='lat'?90:180)?t(degreesProblem(typed[k],k==='lat'?90:180)):undefined}>
+                <input inputMode="text" value={typed[k]} placeholder={k==='lat'?'6.72':'-1.62'}
+                  onChange={e=>{setTyped({...typed,[k]:e.target.value});setCheck({...check,[k]:false});}}
+                  onBlur={()=>{if(typed[k].trim())setCheck({...check,[k]:true});}}/>
+              </Field>
+            ))}
             <Button type="submit" kind="outline">{t('Add this corner')}</Button>
           </form>
         </details>
@@ -186,7 +200,7 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
             </label>
           )}
           <div className="farm-drawing-actions">
-            <Button disabled={busy||points.length<3} onClick={save}><Save size={17} aria-hidden="true"/> {t(editing?'Save the new edge':'saveFarm')}</Button>
+            <Button disabled={busy} onClick={save}><Save size={17} aria-hidden="true"/> {t(editing?'Save the new edge':'saveFarm')}</Button>
             {editing&&<Button kind="outline" onClick={()=>onContinue(editing)}>{t(editing.profileStatus==='ready'?'openFarm':'Continue with this farm')} <ArrowRight size={18} aria-hidden="true"/></Button>}
           </div>
         </div>

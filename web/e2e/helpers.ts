@@ -38,7 +38,8 @@ export async function answer(page:Page,{goal='Balance my priorities',rest='Use a
   if(growing){
     await page.click('text=Yes, a crop is growing');
     await page.getByLabel('Crop growing now').selectOption(growing.crop);
-    await expect(page.locator('.form-actions .cw-primary')).toBeDisabled();
+    await page.click('.form-actions .cw-primary');
+    await expect(page.getByText('Choose the month you expect to harvest.')).toBeVisible();
     await page.getByLabel('When will you harvest it?').selectOption({label:growing.month});
   }else await page.click('text=No, the field is ready');
   await page.click('.form-actions .cw-primary');

@@ -4,6 +4,7 @@ import {CropPhoto} from '../components/CropPhoto';
 import {PhotoCredits} from '../components/PhotoCredits';
 import {Button,Field,Loading,Panel,Status} from '../components/UI';
 import {aboutTime} from '../farmerWords';
+import {goToFirstProblem} from '../validation';
 import {useCropName,useT} from '../i18n';
 import type {Crop,CropReport} from '../types';
 
@@ -56,6 +57,8 @@ export function CropsPage({report,loading,error,busy,selected,onToggle,onBack,on
   const tooLong=chosen.filter(isLong);
   const hasLegume=chosen.some(isLegume);
   const ready=chosen.length>=2&&!tooLong.length;
+  const [tried,setTried]=useState(false);
+  const next=()=>{if(ready)return onNext();setTried(true);goToFirstProblem();};
 
   return (
     <>
@@ -138,20 +141,22 @@ export function CropsPage({report,loading,error,busy,selected,onToggle,onBack,on
                   ))}
                 </div>
               ):<p className="muted">{t('Crops you choose will show here.')}</p>}
+              <div data-problem={tried&&!ready?'':undefined} tabIndex={-1}>
               {tooLong.length?(
-                <Status type="warn">{t('Remove {{names}}. They grow for longer than one rainy season, so this plan cannot place them.',{names:tooLong.map(c=>cn(c.id,c.name)).join(', ')})}</Status>
+                <Status type={tried?'error':'warn'}>{t('Remove {{names}}. They grow for longer than one rainy season, so this plan cannot place them.',{names:tooLong.map(c=>cn(c.id,c.name)).join(', ')})}</Status>
               ):chosen.length<2?(
-                <Status type="warn">{t('chooseTwo')}</Status>
+                <Status type={tried?'error':'warn'}>{t('chooseTwo')}</Status>
               ):!hasLegume?(
                 <Status type="info">{t('Cowpea, groundnut or soybean puts food back into your soil. If your plan needs one, we will add it and tell you.')}</Status>
               ):(
                 <Status type="success">{t('Good mix. You chose {{count}} crops, and a legume that helps your soil.',{count:chosen.length})}</Status>
               )}
+              </div>
             </Panel>
           </div>
           <div className="form-actions">
             <Button kind="outline" onClick={onBack}>{t('back')}</Button>
-            <Button disabled={!ready||busy} onClick={onNext}>{t(busy?'Saving…':'continue')} <ArrowRight size={17} aria-hidden="true"/></Button>
+            <Button disabled={busy} onClick={next}>{t(busy?'Saving…':'continue')} <ArrowRight size={17} aria-hidden="true"/></Button>
           </div>
         </>
       )}

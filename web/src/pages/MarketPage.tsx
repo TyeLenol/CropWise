@@ -3,7 +3,7 @@ import {ArrowLeft,Volume2,Search,Info} from 'lucide-react';
 import {api} from '../api';
 import {useLanguage,useT} from '../i18n';
 import {useSpeech} from '../speech';
-import {Status} from '../components/UI';
+import {NumberField,Status} from '../components/UI';
 
 export type PriceRecord = {
   source: string;
@@ -221,22 +221,10 @@ export function MarketPage({onBack}: {onBack: () => void}) {
           )}
 
           <div className="calc-fields">
-            <label>
-              <span>{t('Land (acres)')}</span>
-              <input type="number" inputMode="decimal" min="0" step="any" placeholder="e.g. 2" value={acres} onChange={e => setAcres(e.target.value)} />
-            </label>
-            <label>
-              <span>{t('Harvest (kg per acre)')}</span>
-              <input type="number" inputMode="decimal" min="0" step="any" value={harvest} onChange={e => setHarvest(e.target.value)} />
-            </label>
-            <label>
-              <span>{t('Costs (GH₵ per acre)')}</span>
-              <input type="number" inputMode="decimal" min="0" step="any" value={costs} onChange={e => setCosts(e.target.value)} />
-            </label>
-            <label>
-              <span>{t('Price (GH₵ per kg)')}</span>
-              <input type="number" inputMode="decimal" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} />
-            </label>
+            <NumberField label={t('Land (acres)')} rule="aboveZero" placeholder="e.g. 2" value={acres} onChange={setAcres} />
+            <NumberField label={t('Harvest (kg per acre)')} rule="aboveZero" value={harvest} onChange={setHarvest} />
+            <NumberField label={t('Costs (GH₵ per acre)')} rule="zeroOrMore" value={costs} onChange={setCosts} />
+            <NumberField label={t('Price (GH₵ per kg)')} rule="aboveZero" value={price} onChange={setPrice} />
           </div>
 
           <div aria-live="polite">

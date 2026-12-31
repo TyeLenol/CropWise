@@ -4,7 +4,8 @@ import type {FormEvent} from 'react';
 import {MapPin,LocateFixed,Search,Map,Satellite} from 'lucide-react';
 import {api,query} from '../api';
 import type {Location,Place} from '../types';
-import {Button,Field,NavButtons,Panel,Status} from '../components/UI';
+import {Button,Field,FieldError,NavButtons,Panel,Status} from '../components/UI';
+import {goToFirstProblem} from '../validation';
 
 type Props={
   location:Location|null;
@@ -30,9 +31,20 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
   const [results, setResults] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [townError, setTownError] = useState('');
+  const [tried, setTried] = useState(false);
+  const [nameLeft, setNameLeft] = useState(false);
   const t = useT();
   const gpsRequest = useRef(false);
   const naming = farmName !== undefined;
+  const townProblem = location ? townError
+    : townError || (tried ? "Show us where your farm is first. Use your phone's location, draw it on the map, or search for your town here." : '');
+
+  function next() {
+    if (location && !(naming && !farmName.trim())) return onNext();
+    setTried(true);
+    goToFirstProblem();
+  }
 
   async function locate() {
     if (gpsRequest.current) return;
@@ -70,16 +82,18 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
   async function searchTown(e: FormEvent) {
     e.preventDefault();
     if (search.trim().length < 2) {
-      setError('Type at least two letters to find your town.');
+      setTownError('Type at least two letters to find your town.');
+      goToFirstProblem();
       return;
     }
     setBusy(true);
     setError('');
+    setTownError('');
     setResults([]);
     try {
       const data = await api<{results: Place[]}>(`/api/geocode?q=${query(search.trim())}`, {}, 25000);
       setResults(data.results);
-      if (!data.results.length) setError("We couldn't find that town. Try adding the region, like 'Ejisu, Ashanti'.");
+      if (!data.results.length) setTownError("We couldn't find that town. Try adding the region, like 'Ejisu, Ashanti'.");
     } catch (err) {
       setError(String((err as Error).message));
     } finally {
@@ -131,10 +145,13 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
               id="townSearch"
               placeholder="e.g. Ejisu, Techiman, Tamale, Somanya"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setTownError(''); setTried(false); }}
+              aria-invalid={townProblem ? true : undefined}
+              aria-describedby={townProblem ? 'townSearch-error' : undefined}
             />
             <Button disabled={busy} type="submit">{t('search')}</Button>
           </form>
+          {townProblem && <FieldError id="townSearch-error">{t(townProblem)}</FieldError>}
         </div>
 
         <div className="demo-towns">
@@ -150,6 +167,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
                   if (naming) onFarmName(`Demo farm, ${d.town}`);
                   setResults([]);
                   setError('');
+                  setTownError('');
                 }}
               >
                 <strong>{d.town}</strong>
@@ -169,6 +187,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
                   onSelect({...p, source: 'town search'});
                   setResults([]);
                   setError('');
+                  setTownError('');
                 }}
               >
                 <MapPin size={16}/>
@@ -197,16 +216,16 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
         )}
 
         {naming && (
-          <Field label={t('farmName')}>
-            <input value={farmName} maxLength={60} onChange={e => onFarmName(e.target.value)} placeholder="e.g. Ejisu Maize Field"/>
+          <Field label={t('farmName')} error={(tried || nameLeft) && !farmName.trim() ? t('Give your farm a name, so you can find it again.') : undefined}>
+            <input value={farmName} maxLength={60} onBlur={() => setNameLeft(true)} onChange={e => onFarmName(e.target.value)} placeholder="e.g. Ejisu Maize Field"/>
           </Field>
         )}
       </Panel>
 
       <NavButtons
-        next={onNext}
+        next={next}
         nextLabel={t(saving ? 'Saving…' : naming ? 'Save farm and continue' : 'continue')}
-        disabled={saving || !location || (naming && !farmName.trim())}
+        disabled={saving}
       />
     </>
   );
