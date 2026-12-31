@@ -2248,7 +2248,7 @@
     .scenario-fields {
       grid-template-columns: 1fr 1fr;
     }
-    .scenario-fields label:last-child {
+    .scenario-fields > :last-child {
       grid-column: 1/-1;
     }
   }

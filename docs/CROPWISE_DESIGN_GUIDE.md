@@ -40,3 +40,10 @@ Preserve all five stages, mapped-farm state, per-farm plan isolation, existing A
 Before releasing: `./cropwise.sh test`, `./cropwise.sh test-app`. Verify the farmer flow and satellite toggle in a real browser at 390px and desktop widths.
 
 For agent-assisted work, run `bash tools/install_taste_skill.sh` to install the official Taste Skill after reviewing its upstream source. This is **optional**. Agronex requires neither the skill nor its design checks at runtime.
+
+## Hover and answers that need fixing
+
+- Every control changes when the mouse is on it. `web/src/states.css` does this for all buttons; a coloured button names its own `--hover-bg`.
+- Continue and Save stay pressable. When something is missing, go to the first problem and say what to do beside it (`Field`, `NumberField` and `goToFirstProblem`).
+- Check a box when the person leaves it, not while they type. Remove the message as soon as they start to correct it.
+- `web/e2e/states.spec.ts` hovers over every page and tries each form with missing or impossible answers.
