@@ -136,3 +136,9 @@ test('every crop can be found, and long ones say why they cannot be chosen',asyn
   await expect(page.locator('.crop-tile')).toHaveCount(60);
   await expect(page.locator('.crop-tile strong').first()).toHaveText('Maize');
 });
+
+test('a plan can be made without choosing a legume',async({page})=>{
+  await onboard(page);
+  await addFarm(page,{town:'Techiman',crops:['Maize','Tomato']});
+  await expect(page.locator('.timeline-row').first()).toBeVisible();
+});

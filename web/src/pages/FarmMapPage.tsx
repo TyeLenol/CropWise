@@ -52,6 +52,7 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
     drawing.current=L.layerGroup().addTo(m);
     map.current=m;
     return ()=>{m.remove();map.current=null;};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one map for the life of the page
   },[]);
 
   // Start from the open farm's boundary, if it has one.
@@ -62,6 +63,7 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
     started.current=true;
     setName(open.name);
     if(open.hasBoundary&&!points.length){setPoints(open.coordinates);showCorners(open.coordinates);}
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, before any corner is drawn
   },[farms,activeFarmId]);
 
   useEffect(()=>{
@@ -81,6 +83,7 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
       L.marker(at,{draggable:true,keyboard:false,icon:L.divIcon({className:'corner-pin',html:String(i+1),iconSize:[34,34]})})
         .on('dragend',e=>moveCorner(i,(e.target as L.Marker).getLatLng())).addTo(group);
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- moveCorner only uses setters
   },[points]);
 
   function showCorners(all:number[][]){map.current?.fitBounds(all.map(p=>[p[1],p[0]] as L.LatLngTuple),{padding:[35,35]});}

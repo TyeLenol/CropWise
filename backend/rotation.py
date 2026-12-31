@@ -7,7 +7,6 @@ prototype screening tool, NOT a validated agronomic prescription.
 from __future__ import annotations
 
 import calendar
-import io
 import json
 from datetime import date, datetime, timedelta, timezone
 
@@ -422,7 +421,7 @@ def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
     user_crops = [c for c in profile.get('mustGrow', []) if c in CATALOG and not _is_extended(CATALOG[c])]
     fixers = ['cowpea', 'groundnut', 'soybean', 'bambara-groundnut']
     roots = ['sweet-potato', 'okra', 'cassava', 'onion', 'amaranth-greens']
-    cereals = ['maize', 'sorghum', 'millet', 'rice']
+    cereals = ['maize', 'sorghum', 'rice']
 
     for i, slot in enumerate(slots):
         slot_scores = by_season.get(slot['seasonId'], {})
@@ -616,143 +615,3 @@ def validate_swap(saved, climate_report, suitability_report, actions, additions,
     if errors: return {'valid': False, 'errors': errors}
     items = [_item(a,s,by,saved['farmProfile'],set(additions),climate_report) for a,s in zip(actions,slots)]
     return {'valid': True, 'errors': [], 'seasons': items, 'soilHealth': _soil_index(items)}
-
-
-def store_plan(saved, report):
-    now = datetime.now(timezone.utc).isoformat()
-    # Stamp the owner here, so no stored plan can lack one.
-    report = dict(report, sessionId=saved['sessionId'], profileUpdatedAt=saved['updatedAt'], profileKey=saved['profileKey'])
-    with farm_profile.db() as db:
-        db.execute('''INSERT INTO rotation_plans (session_id,profile_updated_at,report_json,updated_at) VALUES (?,?,?,?)
-                      ON CONFLICT(session_id) DO UPDATE SET profile_updated_at=excluded.profile_updated_at,
-                      report_json=excluded.report_json, updated_at=excluded.updated_at''',
-                   (saved['sessionId'], saved['updatedAt'], json.dumps(report), now))
-    return report
-
-
-def belongs_to(report, saved):
-    """True only when this plan was made for this farm, from its current answers."""
-    if not isinstance(report, dict) or report.get('sessionId') != saved['sessionId']:
-        return False
-    if report.get('profileKey'):
-        return report['profileKey'] == saved['profileKey']
-    # Plans saved before profileKey existed carry the time of the answers instead.
-    return report.get('profileUpdatedAt') == saved['updatedAt']
-
-
-def _checked_report(report):
-    """Keep only a plan's known fields, with bounded sizes, from an untrusted copy."""
-    problem = RotationError('This saved plan could not be restored. Please make the plan again.')
-    options = report.get('options') if isinstance(report, dict) else None
-    if not isinstance(options, list) or not 1 <= len(options) <= 8:
-        raise problem
-    ids = []
-    for option in options:
-        if not isinstance(option, dict) or not isinstance(option.get('id'), str) or not isinstance(option.get('name'), str):
-            raise problem
-        seasons, soil = option.get('seasons'), option.get('soilHealth')
-        if len(option['id']) > 60 or len(option['name']) > 200 or not isinstance(seasons, list) or not 1 <= len(seasons) <= 48:
-            raise problem
-        if not isinstance(soil, dict) or type(soil.get('index')) is not int:
-            raise problem
-        for s in seasons:
-            if not isinstance(s, dict) or s.get('action') not in CATALOG and s.get('action') != REST:
-                raise problem
-            if type(s.get('year')) is not int or not isinstance(s.get('riskNotes'), list):
-                raise problem
-            if any(not isinstance(s.get(k), str) or len(s[k]) > 1000 for k in ('season', 'cropName', 'monthRange', 'why')):
-                raise problem
-            if any(not isinstance(n, str) or len(n) > 1000 for n in s['riskNotes']):
-                raise problem
-            if any(s.get(k) is not None and (not isinstance(s[k], str) or len(s[k]) > 200) for k in ('plantingWindow', 'harvestWindow')):
-                raise problem
-        ids.append(option['id'])
-    if report.get('chosenOptionId') not in (None, *ids):
-        raise problem
-    return report
-
-
-def rehydrate_plan(session_id, report):
-    """Put a plan back from the browser's copy, if it still fits this farm's answers."""
-    saved = ensure_complete(session_id)
-    current = get_plan(saved)
-    if current:
-        return current
-    report = _checked_report(report)
-    if not belongs_to(report, saved):
-        raise RotationError('This plan was made from different farm answers. Please update your plan.')
-    return store_plan(saved, report)
-
-
-def get_plan(saved):
-    with farm_profile.db() as db:
-        row = db.execute('SELECT report_json FROM rotation_plans WHERE session_id=?', (saved['sessionId'],)).fetchone()
-    report = json.loads(row[0]) if row else None
-    return report if report and belongs_to(report, saved) else None
-
-
-def choose(saved, option_id):
-    """Remember which plan the farmer picked. Home, the summary and advice all follow it."""
-    report = get_plan(saved)
-    if not report or option_id not in [o['id'] for o in report['options']]:
-        raise RotationError('That plan was not found. Please open your plan again.')
-    return store_plan(saved, dict(report, chosenOptionId=option_id))
-
-
-def chosen_option(report):
-    options = report.get('options') or []
-    return next((o for o in options if o['id'] == report.get('chosenOptionId')), options[0] if options else None)
-
-
-def update_option(saved, option_id, seasons):
-    report = get_plan(saved)
-    if not report:
-        raise RotationError('No current plan was saved. Generate a plan first.')
-    for option in report['options']:
-        if option['id'] == option_id:
-            option['seasons'] = seasons
-            option['soilHealth'] = _soil_index(seasons)
-            option['addedCrops'] = sorted({i['crop'] for i in seasons if i['soilHealthAddition']})
-            return store_plan(saved, report)
-    raise RotationError('Plan choice not found. Please generate a plan again.')
-
-
-def pdf_bytes(saved, option):
-    """Generate a report only from a previously validated, saved option."""
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.enums import TA_LEFT
-    from xml.sax.saxutils import escape
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer,pagesize=A4,rightMargin=38,leftMargin=38,topMargin=40,bottomMargin=35,
-                            title='Agronex rotation plan')
-    styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(name='CWTitle',parent=styles['Title'],fontSize=20,textColor=colors.HexColor('#194a33'),spaceAfter=13,alignment=TA_LEFT))
-    styles.add(ParagraphStyle(name='CWText',parent=styles['BodyText'],fontSize=9,leading=14,spaceAfter=7))
-    styles.add(ParagraphStyle(name='CWNote',parent=styles['BodyText'],fontSize=8,leading=11,textColor=colors.HexColor('#555f59')))
-    story = [Paragraph('Agronex | Rotation plan',styles['CWTitle']),
-             Paragraph(escape(option['name']),styles['Heading2']),
-             Paragraph('Planning support only. No field soil or pathogen tests were performed. Verify every recommendation locally.',styles['CWNote']),Spacer(1,10)]
-    rows = [[Paragraph(x,styles['CWText']) for x in ['Year / season','Crop / action','Plant / harvest','Reason / risk']]]
-    for s in option['seasons']:
-        detail = s['why']
-        if s['riskNotes']:detail += ' Caution: ' + ' '.join(s['riskNotes'])
-        rows.append([Paragraph(escape(str(s['year'])+' '+s['season']),styles['CWNote']),
-                     Paragraph(escape(s['cropName']),styles['CWText']),
-                     Paragraph(escape((s['plantingWindow'] or 'Rest') + ' / ' + (s['harvestWindow'] or s['monthRange'])),styles['CWNote']),
-                     Paragraph(escape(detail[:550]),styles['CWNote'])])
-    table = Table(rows,colWidths=[76,90,114,235],repeatRows=1,hAlign='LEFT')
-    table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#d7eadb')),
-                               ('GRID',(0,0),(-1,-1),.3,colors.HexColor('#c9d7ce')),
-                               ('VALIGN',(0,0),(-1,-1),'TOP'),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
-    story.append(table)
-    story.append(Spacer(1,13))
-    story.append(Paragraph('Soil-health planning index: '+str(option['soilHealth']['index'])+'/100 — not a measured soil-quality score.',styles['CWText']))
-    for tip in ('Use local variety spacing guidance; this app does not prescribe spacing without a verified source.',
-                'NASA POWER climate values are monthly historical averages, not future forecasts or direct soil measurements.',
-                'Crop thresholds in this project have not yet been independently validated against authoritative crop requirements.'):
-        story.append(Paragraph(escape(tip),styles['CWNote']))
-    doc.build(story)
-    return buffer.getvalue()

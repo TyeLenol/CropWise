@@ -65,6 +65,7 @@ export function useFarmSession(){
   useEffect(()=>store(keys.soil,soil),[soil]);
   useEffect(()=>store(keys.irrigation,irrigation),[irrigation]);
   const lat=location?.latitude,lon=location?.longitude;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- field changes on every render, fetchClimate does not
   useEffect(()=>{if(lat!==undefined&&lon!==undefined)void field.fetchClimate({latitude:lat,longitude:lon});},[lat,lon,field.fetchClimate]);
 
   // Leaving the setup pages ends "Add another farm". The map is part of it.
@@ -73,6 +74,7 @@ export function useFarmSession(){
   const cropsOpen=nav.view==='wizard'&&nav.step===3;
   useEffect(()=>{
     if(cropsOpen&&location&&!field.cropReport&&!field.cropBusy&&!field.cropError)void field.fetchCrops(location,soil,irrigation);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- soil and water count when the farmer presses "Update my results"
   },[cropsOpen,location,field.cropReport,field.cropBusy,field.cropError]);
 
   const refreshFarms=useCallback(async()=>{
@@ -114,6 +116,7 @@ export function useFarmSession(){
       // The plan page makes a plan when there is none. Other pages only show the one there is.
       if(nav.view==='wizard'&&nav.step===5)await plan.open(r);else await plan.restore(r);
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the app opens
   },[]);
 
   function onReturn(place:Place){

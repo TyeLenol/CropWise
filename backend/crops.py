@@ -34,22 +34,29 @@ REFERENCE_GUIDANCE = {
 
 
 def validate_catalog():
-    assert len(CATALOG["crops"]) >= 50
+    """Stop at start if the crop list is damaged, rather than give wrong advice."""
+    def check(ok):
+        if not ok:
+            raise ValueError(f"data/crops.json or data/scoring.json is not valid (crop: {crop_id})")
+
+    crop_id = "none"
+    check(len(CATALOG["crops"]) >= 50)
     ids = set()
     for crop in CATALOG["crops"]:
-        assert crop["id"] not in ids
+        crop_id = crop["id"]
+        check(crop["id"] not in ids)
         ids.add(crop["id"])
-        assert crop["category"] in CATEGORIES
-        assert crop["cycle_days"] >= 25
-        assert crop["family"] and crop["common_pests_diseases"]
-        assert crop["root_depth"] in {"shallow", "medium", "deep"}
-        assert crop["nitrogen_role"] in {"fixer", "heavy feeder", "light feeder"}
-        assert crop["drought_tolerance"] in {"high", "medium", "low"}
-        assert set(crop["preferred_soils"]) <= SOILS - {"unknown"}
+        check(crop["category"] in CATEGORIES)
+        check(crop["cycle_days"] >= 25)
+        check(crop["family"] and crop["common_pests_diseases"])
+        check(crop["root_depth"] in {"shallow", "medium", "deep"})
+        check(crop["nitrogen_role"] in {"fixer", "heavy feeder", "light feeder"})
+        check(crop["drought_tolerance"] in {"high", "medium", "low"})
+        check(set(crop["preferred_soils"]) <= SOILS - {"unknown"})
         for k in ("temperature_c", "rainfall_cycle_mm"):
             x = crop[k]
-            assert x["absolute_min"] < x["optimal_min"] <= x["optimal_max"] < x["absolute_max"]
-    assert abs(sum(CONFIG["weights"].values()) - 1) < 0.001
+            check(x["absolute_min"] < x["optimal_min"] <= x["optimal_max"] < x["absolute_max"])
+    check(abs(sum(CONFIG["weights"].values()) - 1) < 0.001)
 
 
 validate_catalog()

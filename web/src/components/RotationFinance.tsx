@@ -31,6 +31,7 @@ export function RotationFinance({report,saved,sessionId}:{report:RotationReport;
  useEffect(()=>{let canceled=false;async function load(){const datasets=await Promise.all(cropRows.map(async c=>{
    try{const r=await api<MarketResponse>(`/api/markets?crop=${query(c.name)}&limit=150`);return [c.id,r.records.filter(p=>kg(p.unit))] as const;}
    catch{return [c.id,[] as Price[]] as const;}}));if(!canceled)setPrices(Object.fromEntries(datasets));}
+   // eslint-disable-next-line react-hooks/exhaustive-deps -- cropRows comes from report.options
    void load();return()=>{canceled=true}},[sessionId,report.options]);
  function edit(id:string,patch:Partial<FarmerInput>){setResult(null);setInputs(all=>({...all,[id]:{...(all[id]||EMPTY),...patch}}))}
  async function calculate(){setError('');setResult(null);const acresN=Number(acres);if(!Number.isFinite(acresN)||acresN<=0){setError(t('Enter how many acres you will plant to compare the plans.'));return;}

@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import app
-from backend import farm_monitor, services, farm_profile, rotation
+from backend import farm_monitor, services, farm_profile, plan_store
 import json
 import sqlite3
 
@@ -171,18 +171,18 @@ def test_farm_plans_are_isolated_and_unchanged_save_preserves_them(tmp_path,monk
            'mustGrow':crops_selected,'fallowPreference':'short_cover_crop','horizonYears':3,'water':None}
         saved=farm_profile.save(farm['plannerSessionId'],p,True)
         assert saved['completed']
-        rotation.store_plan(saved,{'sessionId':farm['plannerSessionId'],'options':[{'id':farm['name']}]})
+        plan_store.store_plan(saved,{'sessionId':farm['plannerSessionId'],'options':[{'id':farm['name']}]})
     saved_a=farm_profile.get(a['plannerSessionId']);saved_b=farm_profile.get(b['plannerSessionId'])
-    assert rotation.get_plan(saved_a)['options'][0]['id']=='Maize plot'
-    assert rotation.get_plan(saved_b)['options'][0]['id']=='Legume plot'
+    assert plan_store.get_plan(saved_a)['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(saved_b)['options'][0]['id']=='Legume plot'
     again=farm_profile.save(a['plannerSessionId'],saved_a['farmProfile'],True)
     assert again['updatedAt']==saved_a['updatedAt']
-    assert rotation.get_plan(again)['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(again)['options'][0]['id']=='Maize plot'
     # Changing B's choices invalidates only B's plan; A stays accessible.
     changed=dict(saved_b['farmProfile'],goal='income')
     fresh_b=farm_profile.save(b['plannerSessionId'],changed,True)
-    assert rotation.get_plan(fresh_b) is None
-    assert rotation.get_plan(farm_profile.get(a['plannerSessionId']))['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(fresh_b) is None
+    assert plan_store.get_plan(farm_profile.get(a['plannerSessionId']))['options'][0]['id']=='Maize plot'
 
 
 def test_new_map_can_link_existing_unmapped_profile(tmp_path,monkeypatch):

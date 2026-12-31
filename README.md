@@ -147,7 +147,7 @@ cd ..
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
 ```
 
-To change the app and see it at once, run `./cropwise.sh backend` and `./cropwise.sh frontend` in two terminals and open http://localhost:5173/app. More help is in [docs/LINUX_SETUP.md](docs/LINUX_SETUP.md).
+To change the app and see it at once, run `./cropwise.sh dev` and open http://localhost:5173/app. More help is in [docs/LINUX_SETUP.md](docs/LINUX_SETUP.md).
 
 **Tests**
 

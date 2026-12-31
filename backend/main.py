@@ -4,13 +4,14 @@ from math import isfinite
 from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 # config loads the private .env before the modules that read it.
-from backend import (climate, config, crops, farm_monitor, farm_profile, finance, khaya, market_data, rotation,
-                     satellite_data, services, site, storage)
+from backend import (climate, config, crops, farm_monitor, farm_profile, finance, khaya, market_data, plan_pdf,
+                     plan_store, rotation, satellite_data, services, site, storage)
 from backend.guard import RequestGuard
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
@@ -245,7 +246,7 @@ async def initialize_farm_context(payload: FarmContextRequest):
     try:
         # Resolve season IDs directly from the real Stage 2 NASA climate routine.
         report = await climate.climate_report(payload.latitude, payload.longitude)
-        return farm_profile.create_context(payload.sessionId,
+        return await run_in_threadpool(farm_profile.create_context, payload.sessionId,
             {'latitude': report['location']['latitude'], 'longitude': report['location']['longitude']},
             payload.selectedCrops, report['seasons']['seasons'], report['period'], report['primary_source'])
     except (farm_profile.FarmProfileError, climate.ClimateDataError) as exc:
@@ -281,7 +282,7 @@ def rehydrate_farm_profile(payload: RehydrateProfileRequest):
 @app.post('/api/rotation/rehydrate')
 def rehydrate_rotation_plan(payload: RehydrateRotationRequest):
     try:
-        return rotation.rehydrate_plan(payload.sessionId, payload.report)
+        return plan_store.rehydrate_plan(payload.sessionId, payload.report)
     except rotation.RotationError as exc:
         raise HTTPException(422, str(exc))
 
@@ -319,11 +320,13 @@ async def _rotation_sources(saved):
 
 @app.post('/api/rotation/generate')
 async def generate_rotation(payload: RotationGenerateRequest):
+    def plan(saved, measured, scored):
+        return plan_store.store_plan(saved, rotation.generate(saved, measured, scored))
+
     try:
-        saved = rotation.ensure_complete(payload.sessionId, context=payload.context, profile=payload.farmProfile)
+        saved = await run_in_threadpool(rotation.ensure_complete, payload.sessionId, payload.context, payload.farmProfile)
         measured, scored = await _rotation_sources(saved)
-        result = rotation.generate(saved, measured, scored)
-        return rotation.store_plan(saved, result)
+        return await run_in_threadpool(plan, saved, measured, scored)
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
 
@@ -331,7 +334,7 @@ async def generate_rotation(payload: RotationGenerateRequest):
 def saved_rotation(session_id: str):
     try:
         saved = rotation.ensure_complete(session_id)
-        report = rotation.get_plan(saved)
+        report = plan_store.get_plan(saved)
         if report is None:
             raise HTTPException(404, 'This farm has no saved plan yet.')
         return report
@@ -341,15 +344,15 @@ def saved_rotation(session_id: str):
 @app.post('/api/rotation/choose')
 def choose_rotation(payload: RotationPdfRequest):
     try:
-        return rotation.choose(rotation.ensure_complete(payload.sessionId), payload.optionId)
+        return plan_store.choose(rotation.ensure_complete(payload.sessionId), payload.optionId)
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
 
 @app.post('/api/rotation/swap')
 async def swap_rotation(payload: RotationSwapRequest):
     try:
-        saved = rotation.ensure_complete(payload.sessionId)
-        existing = rotation.get_plan(saved)
+        saved = await run_in_threadpool(rotation.ensure_complete, payload.sessionId)
+        existing = await run_in_threadpool(plan_store.get_plan, saved)
         if not existing:
             raise rotation.RotationError('Generate a plan before changing crops.')
         option = next((o for o in existing['options'] if o['id'] == payload.optionId), None)
@@ -358,10 +361,10 @@ async def swap_rotation(payload: RotationSwapRequest):
         # Previously approved auxiliary legumes may be removed, never silently expanded.
         approved = {s['crop'] for s in option['seasons'] if s.get('soilHealthAddition')}
         measured, scored = await _rotation_sources(saved)
-        checked = rotation.validate_swap(saved, measured, scored, payload.actions, approved)
+        checked = await run_in_threadpool(rotation.validate_swap, saved, measured, scored, payload.actions, approved)
         if not checked['valid']:
             return checked
-        saved_report = rotation.update_option(saved, payload.optionId, checked['seasons'])
+        saved_report = await run_in_threadpool(plan_store.update_option, saved, payload.optionId, checked['seasons'])
         return {'valid': True, 'errors': [], 'option': next(o for o in saved_report['options'] if o['id'] == payload.optionId)}
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
@@ -370,13 +373,13 @@ async def swap_rotation(payload: RotationSwapRequest):
 def rotation_pdf(payload: RotationPdfRequest):
     try:
         saved = rotation.ensure_complete(payload.sessionId)
-        report = rotation.get_plan(saved)
+        report = plan_store.get_plan(saved)
         if not report:
             raise rotation.RotationError('No saved plan. Generate your plan first.')
         option = next((o for o in report['options'] if o['id'] == payload.optionId), None)
         if not option:
             raise rotation.RotationError('That plan was not found.')
-        raw = rotation.pdf_bytes(saved, option)
+        raw = plan_pdf.pdf_bytes(saved, option)
         return Response(content=raw,media_type='application/pdf',
                         headers={'Content-Disposition':'attachment; filename="Agronex_Rotation_Plan.pdf"'})
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
@@ -460,7 +463,7 @@ class FinanceCompareRequest(BaseModel):
 def compare_rotation_finances(payload: FinanceCompareRequest):
     try:
         saved=rotation.ensure_complete(payload.sessionId)
-        report=rotation.get_plan(saved)
+        report=plan_store.get_plan(saved)
         if not report:
             raise HTTPException(404,'Complete and save the rotation plan before estimating income.')
         return finance.compare_plan(report,payload.assumptions,payload.areaHectares,payload.restCostGHSPerHa)

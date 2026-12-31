@@ -79,3 +79,11 @@ test.describe('without a connection',()=>{
     await expect(page.locator('.market-income-page')).toBeVisible();
   });
 });
+
+test('in Twi, texts that are still English are marked as English',async({page})=>{
+  await open(page);
+  await page.getByRole('button',{name:/Asante Twi/}).first().click();
+  await expect(page.locator('html')).toHaveAttribute('lang','ak');
+  const heading=page.getByText('Your farm, made clearer.');
+  await expect(heading).toHaveAttribute('lang','en');
+});

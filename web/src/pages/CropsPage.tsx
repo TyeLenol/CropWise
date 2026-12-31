@@ -55,13 +55,13 @@ export function CropsPage({report,loading,error,busy,selected,onToggle,onBack,on
   const chosen=selected.map(id=>crops.find(c=>c.id===id)).filter((c):c is Crop=>!!c);
   const tooLong=chosen.filter(isLong);
   const hasLegume=chosen.some(isLegume);
-  const ready=chosen.length>=2&&hasLegume&&!tooLong.length;
+  const ready=chosen.length>=2&&!tooLong.length;
 
   return (
     <>
       <div className="page-title">
         <h1>{t('cropsTitle')}</h1>
-        <p>{t('Choose at least two crops, and make one of them a legume. You can change them later.')}</p>
+        <p>{t('Choose at least two crops. A legume such as cowpea helps your soil. You can change them later.')}</p>
       </div>
 
       <details className="farmer-optional">
@@ -143,7 +143,7 @@ export function CropsPage({report,loading,error,busy,selected,onToggle,onBack,on
               ):chosen.length<2?(
                 <Status type="warn">{t('chooseTwo')}</Status>
               ):!hasLegume?(
-                <Status type="warn"><strong>{t('Add a legume.')}</strong> {t('Cowpea, groundnut or soybean puts food back into your soil for the next crop.')}</Status>
+                <Status type="info">{t('Cowpea, groundnut or soybean puts food back into your soil. If your plan needs one, we will add it and tell you.')}</Status>
               ):(
                 <Status type="success">{t('Good mix. You chose {{count}} crops, and a legume that helps your soil.',{count:chosen.length})}</Status>
               )}

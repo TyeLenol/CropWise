@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from backend import farm_profile, rotation
+from backend import farm_profile, plan_store
 from tests.test_rotation import client, generate, profile, save
 
 
@@ -65,7 +65,7 @@ def test_choice_is_saved_with_the_plan(case, monkeypatch, tmp_path):
     pick = report['options'][-1]['id']
     chosen = client.post('/api/rotation/choose', json={'sessionId': case['id'], 'optionId': pick})
     assert chosen.json()['chosenOptionId'] == pick
-    assert rotation.chosen_option(chosen.json())['id'] == pick
+    assert plan_store.chosen_option(chosen.json())['id'] == pick
     restart(monkeypatch, tmp_path)
     put_back(saved, chosen.json())
     assert client.get('/api/rotation', params={'session_id': case['id']}).json()['chosenOptionId'] == pick

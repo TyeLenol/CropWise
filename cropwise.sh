@@ -7,8 +7,9 @@ help() {
   cat <<'END_HELP'
 Agronex — Linux
   ./cropwise.sh setup       Install Python + npm dependencies, create private .env from template
+  ./cropwise.sh dev         Start both parts at once, and open http://localhost:5173/app
   ./cropwise.sh backend     FastAPI at http://127.0.0.1:8000
-  ./cropwise.sh frontend    React/Vite at http://localhost:5173 (second terminal)
+  ./cropwise.sh frontend    React/Vite at http://localhost:5173/app (second terminal)
   ./cropwise.sh build       Build React for FastAPI at port 8000
   ./cropwise.sh check       Check configured optional services (does not display keys)
   ./cropwise.sh test-khaya  Test actual translation and speech (uses Khaya quota)
@@ -26,7 +27,13 @@ case "${1:-help}" in
     .venv/bin/python -m pip install -r requirements-dev.txt
     (cd web && npm ci)
     if [[ ! -f .env ]]; then cp .env.example .env; chmod 600 .env; echo 'Private .env created. Keys can be added later.'; fi
-    echo 'Setup done. Use two terminals: ./cropwise.sh backend AND ./cropwise.sh frontend'
+    echo 'Setup done. Start with: ./cropwise.sh dev'
+    ;;
+  dev)
+    # Ctrl+C stops both parts.
+    "$ROOT/cropwise.sh" backend & server=$!
+    trap 'kill "$server" 2>/dev/null || true' EXIT
+    "$ROOT/cropwise.sh" frontend
     ;;
   backend)
     [[ -x .venv/bin/python ]] || { echo 'Run ./cropwise.sh setup first.' >&2; exit 1; }
@@ -66,6 +73,7 @@ case "${1:-help}" in
     [[ -x .venv/bin/python ]] && export PATH="$ROOT/.venv/bin:$PATH"
     cd web
     [[ -d node_modules ]] || npm ci
+    npm run lint
     npm run build
     npx playwright install chromium
     exec npx playwright test

@@ -37,6 +37,7 @@ export function FarmDetailPage({farm,catalog,onBack,onSwitch,onEdit,onBoundary,o
     try{setSummary(await api<Summary>(`/api/mapped-farms/${query(farm.id)}/summary`,{headers:farmAuth()}));}
     catch(e){setError(e instanceof Error?e.message:String(e));}
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load belongs to farm.id
   useEffect(()=>{void load();},[farm.id]);
 
   const today=weather?.days?.[0];

@@ -2,7 +2,7 @@
 
 `en.json`, `tw.json` and `ee.json` are part of the app, so changing language works without a connection and nothing is sent to a translation service.
 
-**Status:** the Twi and Ewe texts are drafts that no native speaker has checked. Most screens still show English, and the app says it is only partly translated. Ga (`ga.json`) is not offered because it is too incomplete.
+**Status:** the Twi and Ewe texts are drafts that no native speaker has checked. Most screens still show English, and the app says it is only partly translated. Ga is not offered yet. Its 30 draft texts were removed and are in the Git history.
 
 ## Add or correct a translation
 

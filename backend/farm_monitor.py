@@ -293,10 +293,10 @@ def farm_summary(session_id: str, farm_id: str):
             'water': profile.get('water'),
         }
         if record['completed']:
-            from backend import rotation
-            report = rotation.get_plan(record)
+            from backend import plan_store
+            report = plan_store.get_plan(record)
             if report and report.get('options'):
-                selected = rotation.chosen_option(report)
+                selected = plan_store.chosen_option(report)
                 plan_summary = {'name': selected.get('name'), 'seasonCount': len(selected.get('seasons') or [])}
     except farm_profile.FarmProfileError:
         pass

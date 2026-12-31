@@ -127,6 +127,7 @@ export function DashboardPage({
     setWeather(null);
     setSelectedDayIdx(0);
     void load();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load belongs to spot
   }, [spot]);
 
   const plan = chosenOption(rotation);

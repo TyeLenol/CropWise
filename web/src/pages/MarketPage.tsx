@@ -69,6 +69,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
 
   useEffect(() => {
     void loadPrices();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- first load only, later ones follow the search button
   }, []);
 
   function pick(item: PriceRecord) {
