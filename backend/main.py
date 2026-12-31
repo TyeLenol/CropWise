@@ -334,6 +334,7 @@ class RehydrateProfileRequest(BaseModel):
     context: dict
     farmProfile: dict | None = None
     completed: bool = False
+    updatedAt: str | None = Field(default=None, max_length=40)
 
 
 class RehydrateRotationRequest(BaseModel):
@@ -392,7 +393,7 @@ def save_farm_profile(payload: FarmProfileRequest):
 @app.post('/api/farm-profile/rehydrate')
 def rehydrate_farm_profile(payload: RehydrateProfileRequest):
     try:
-        return farm_profile.rehydrate(payload.sessionId, payload.context, payload.farmProfile, payload.completed)
+        return farm_profile.rehydrate(payload.sessionId, payload.context, payload.farmProfile, payload.completed, payload.updatedAt)
     except farm_profile.FarmProfileError as exc:
         raise HTTPException(422, str(exc))
 
@@ -456,6 +457,13 @@ def saved_rotation(session_id: str):
         if report is None:
             raise HTTPException(404, 'No current saved rotation plan. Generate one from Stage 5.')
         return report
+    except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
+        raise HTTPException(422, str(exc))
+
+@app.post('/api/rotation/choose')
+def choose_rotation(payload: RotationPdfRequest):
+    try:
+        return rotation.choose(rotation.ensure_complete(payload.sessionId), payload.optionId)
     except (rotation.RotationError, farm_profile.FarmProfileError) as exc:
         raise HTTPException(422, str(exc))
 

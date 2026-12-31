@@ -1,0 +1,69 @@
+import {ApiError,api,post,query} from './api';
+import {getStorageItem,readSavedRotation,storeSavedProfile,storeSavedRotation} from './storage';
+import type {RotationOption,RotationReport,SavedProfile} from './types';
+
+/** The plan the farmer picked, or the first one while they are still comparing. */
+export function chosenOption(report:RotationReport|null|undefined):RotationOption|undefined{
+  return report?.options.find(o=>o.id===report.chosenOptionId)||report?.options[0];
+}
+
+/** A plan is only valid for the farm and the answers it was made from. */
+export function planMatches(report:RotationReport|null,saved:SavedProfile|null):report is RotationReport{
+  if(!report||!saved||!saved.completed||report.sessionId!==saved.sessionId)return false;
+  if(report.profileKey&&saved.profileKey)return report.profileKey===saved.profileKey;
+  return report.profileUpdatedAt===saved.updatedAt;
+}
+
+export function restoreProfile(saved:SavedProfile):Promise<SavedProfile>{
+  return post<SavedProfile>('/api/farm-profile/rehydrate',{
+    sessionId:saved.sessionId,context:saved.context,farmProfile:saved.farmProfile,
+    completed:saved.completed,updatedAt:saved.updatedAt
+  });
+}
+
+/** Earlier versions kept the choice in the browser only. Carry it over once. */
+function withEarlierChoice(report:RotationReport):RotationReport{
+  if(report.chosenOptionId)return report;
+  const id=getStorageItem('Agronex.chosen.strategy.'+report.sessionId);
+  return id&&report.options.some(o=>o.id===id)?{...report,chosenOptionId:id}:report;
+}
+
+const isMissing=(e:unknown)=>e instanceof ApiError&&(e.status===404||e.status===422);
+
+/**
+ * The current plan for this farm, or null when one must be made.
+ * If the server lost its copy, the browser's copy is put back first.
+ */
+export async function loadPlan(saved:SavedProfile):Promise<RotationReport|null>{
+  const local=readSavedRotation(saved.sessionId);
+  const usable=planMatches(local,saved)?withEarlierChoice(local):null;
+  try{
+    const report=withEarlierChoice(await api<RotationReport>(`/api/rotation?session_id=${query(saved.sessionId)}`));
+    storeSavedRotation(saved.sessionId,report);
+    return report;
+  }catch(e){
+    if(!usable){
+      if(isMissing(e))return null;
+      throw e;
+    }
+    if(isMissing(e))return putPlanBack(saved,usable).catch(()=>usable);
+    return usable;
+  }
+}
+
+export async function putPlanBack(saved:SavedProfile,report:RotationReport):Promise<RotationReport>{
+  storeSavedProfile(saved.sessionId,await restoreProfile(saved));
+  const restored=await post<RotationReport>('/api/rotation/rehydrate',{sessionId:saved.sessionId,report});
+  storeSavedRotation(saved.sessionId,restored);
+  return restored;
+}
+
+/** Run a request that needs the plan on the server, putting the plan back once if it is gone. */
+export async function withPlanOnServer<T>(saved:SavedProfile|null,report:RotationReport,run:()=>Promise<T>):Promise<T>{
+  try{return await run();}
+  catch(e){
+    if(!isMissing(e)||!saved||!planMatches(report,saved))throw e;
+    await putPlanBack(saved,report);
+    return run();
+  }
+}

@@ -2,7 +2,8 @@ import {useEffect,useState} from 'react';
 import {Coins,ChevronDown} from 'lucide-react';
 import {api,post,query} from '../api';
 import {Status} from './UI';
-import type {Price,RotationReport} from '../types';
+import {withPlanOnServer} from '../plan';
+import type {Price,RotationReport,SavedProfile} from '../types';
 import {acresToHectares,perAcreToPerHectare} from '../farmerWords';
 
 type MarketResponse={records:Price[]};
@@ -18,7 +19,7 @@ const pretty=(n:number)=>`GH₵${n.toLocaleString('en-GH',{maximumFractionDigits
 const monthYear=(iso:string)=>{const d=new Date(`${iso}T12:00`);return Number.isNaN(d.getTime())?iso:d.toLocaleDateString('en-GH',{month:'short',year:'numeric'});};
 const priceKind=(t:string)=>/wholesale/i.test(t)?'wholesale':'market';
 
-export function RotationFinance({report,sessionId}:{report:RotationReport;sessionId:string}){
+export function RotationFinance({report,saved,sessionId}:{report:RotationReport;saved:SavedProfile|null;sessionId:string}){
  const cropRows=Array.from(new Map(report.options.flatMap(o=>o.seasons).filter(s=>s.crop).map(s=>[s.crop,{id:s.crop,name:s.cropName}])).values());
  const hasRest=report.options.some(o=>o.seasons.some(s=>!s.crop));
  const [prices,setPrices]=useState<Record<string,Price[]>>({});
@@ -39,7 +40,7 @@ export function RotationFinance({report,sessionId}:{report:RotationReport;sessio
    assumptions[crop.id]={cropLabel:option.crop,market:option.market,observedAt:option.observedAt,priceType:option.priceType,
      yieldKgPerHa:perAcreToPerHectare(kgPerAcre),variableCostGHSPerHa:perAcreToPerHectare(Number(i.costPerAcre))};}
   const rest=restCost.trim()?perAcreToPerHectare(Number(restCost)):null;setBusy(true);
-  try{setResult(await post<CompareResponse>('/api/rotation/finance',{sessionId,areaHectares:acresToHectares(acresN),restCostGHSPerHa:rest,assumptions}));}
+  try{setResult(await withPlanOnServer(saved,report,()=>post<CompareResponse>('/api/rotation/finance',{sessionId,areaHectares:acresToHectares(acresN),restCostGHSPerHa:rest,assumptions})));}
   catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
  return <section className="home-card" aria-labelledby="rotation-finance-heading"><details className="expand-details"><summary><span><Coins size={20}/> Compare possible income (optional)</span><ChevronDown size={18}/></summary><div className="finance-compare">

@@ -11,6 +11,12 @@ const HARVESTS: [string, string][] = [
   ['over_a_year_ago', 'Over a year ago']
 ];
 
+/** The next twelve months in order, so the nearest harvest comes first. */
+const HARVEST_MONTHS: [number, string][] = Array.from({ length: 12 }, (_, i) => {
+  const d = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+  return [d.getMonth() + 1, d.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' })];
+});
+
 type Props = {
   saved: SavedProfile;
   profile: FarmProfile;
@@ -19,7 +25,7 @@ type Props = {
   screen: number;
   setScreen: (n: number) => void;
   saveState: string;
-  onFinalize: () => Promise<void>;
+  onFinalize: (answers?: FarmProfile) => Promise<void>;
   onBack: () => void;
   onSaveNow: () => Promise<void>;
   error: string;
@@ -54,7 +60,7 @@ export function FarmPage({
     !!profile.lastCropState &&
     !!profile.currentState &&
     !(profile.lastCropState === 'crop' && !profile.history[0]?.crop) &&
-    !(profile.currentState === 'growing' && !profile.currentCrop?.crop);
+    !(profile.currentState === 'growing' && !(profile.currentCrop?.crop && profile.currentCrop.expectedHarvestMonth));
 
   const prioritiesReady = !!profile.goal && !!profile.fallowPreference;
 
@@ -78,7 +84,7 @@ export function FarmPage({
       if (Object.keys(patch).length > 0) {
         onChange({ ...profile, ...patch });
       }
-      await onFinalize();
+      await onFinalize({ ...profile, ...patch });
     }
   }
 
@@ -197,7 +203,7 @@ export function FarmPage({
                 onClick={() => update({ currentState: 'empty', currentCrop: null })}
               />
               {profile.currentState === 'growing' && (
-                <div className="plan-detail">
+                <div className="plan-detail grid-two">
                   <Field label="Crop growing now">
                     <select
                       value={profile.currentCrop?.crop || ''}
@@ -206,7 +212,7 @@ export function FarmPage({
                           currentCrop: e.target.value
                             ? {
                                 ...crop(e.target.value),
-                                expectedHarvestMonth: profile.currentCrop?.expectedHarvestMonth || new Date().getMonth() + 1
+                                expectedHarvestMonth: profile.currentCrop?.expectedHarvestMonth
                               }
                             : null
                         })
@@ -216,6 +222,25 @@ export function FarmPage({
                       {catalog.map(item => (
                         <option key={item.id} value={item.id}>
                           {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="When will you harvest it?">
+                    <select
+                      disabled={!profile.currentCrop?.crop}
+                      value={profile.currentCrop?.expectedHarvestMonth || ''}
+                      onChange={e =>
+                        profile.currentCrop &&
+                        update({
+                          currentCrop: { ...profile.currentCrop, expectedHarvestMonth: Number(e.target.value) || undefined }
+                        })
+                      }
+                    >
+                      <option value="">Choose a month</option>
+                      {HARVEST_MONTHS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>

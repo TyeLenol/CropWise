@@ -3,11 +3,12 @@ import {useCropName,useT} from '../i18n';
 import {RotationFinance} from '../components/RotationFinance';
 import {useState} from 'react';
 import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft,Home} from 'lucide-react';
-import type {RotationReport,RotationOption,RotationItem,FarmProfile,CatalogCrop,Climate} from '../types';
+import type {RotationReport,RotationOption,RotationItem,FarmProfile,SavedProfile,CatalogCrop,Climate} from '../types';
 import {aboutTime,plainWindow} from '../farmerWords';
 import {SeasonRibbon} from '../components/SeasonRibbon';
 import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
-import {post} from '../api';
+import {ApiError,post} from '../api';
+import {chosenOption,withPlanOnServer} from '../plan';
 import {storeSavedRotation} from '../storage';
 
 const FIT_WORDS: Record<string, string> = {
@@ -74,8 +75,8 @@ export function RotationPage({
   onUpdate,
   sessionId,
   catalog,
-  onSavePlanAndGoHome,
-  isSavedPlan = false,
+  saved,
+  onChoose,
   climate = null
 }: {
   report: RotationReport | null;
@@ -87,16 +88,13 @@ export function RotationPage({
   onUpdate: (r: RotationReport) => void;
   sessionId: string;
   catalog: CatalogCrop[];
-  onSavePlanAndGoHome?: () => void;
-  isSavedPlan?: boolean;
+  saved: SavedProfile | null;
+  onChoose: (optionId: string) => void;
   climate?: Climate | null;
 }) {
-  const [chosen, setChosen] = useState(() =>
-    localStorage.getItem('Agronex.chosen.strategy.' + sessionId) ||
-    localStorage.getItem('cropwise.chosen.strategy.' + sessionId) ||
-    localStorage.getItem('Agronex.chosen.strategy') ||
-    ''
-  );
+  const [picked, setPicked] = useState('');
+  const [comparing, setComparing] = useState(false);
+  const isSavedPlan = !!report?.chosenOptionId && !comparing;
   const [swapError, setSwapError] = useState('');
   const [busy, setBusy] = useState(false);
   const [moreSeasons, setMoreSeasons] = useState(false);
@@ -104,7 +102,7 @@ export function RotationPage({
   const t = useT();
   const cn = useCropName();
 
-  const current = report?.options.find(o => o.id === chosen) || report?.options[0];
+  const current = report?.options.find(o => o.id === picked) || chosenOption(report);
 
   async function swap(option: RotationOption, index: number, action: string) {
     if (!report) return;
@@ -113,11 +111,13 @@ export function RotationPage({
     try {
       const actions = option.seasons.map(s => s.action);
       actions[index] = action;
-      const result = await post<{ valid: boolean; errors: string[]; option?: RotationOption }>('/api/rotation/swap', {
-        sessionId,
-        optionId: option.id,
-        actions
-      });
+      const result = await withPlanOnServer(saved, report, () =>
+        post<{ valid: boolean; errors: string[]; option?: RotationOption }>('/api/rotation/swap', {
+          sessionId,
+          optionId: option.id,
+          actions
+        })
+      );
       if (!result.valid) {
         setSwapError(result.errors.join(' '));
         return;
@@ -137,35 +137,27 @@ export function RotationPage({
     }
   }
 
-  function choosePlan(id: string) {
-    setChosen(id);
-    localStorage.setItem('Agronex.chosen.strategy.' + sessionId, id);
-    localStorage.setItem('Agronex.chosen.strategy', id);
-  }
-
   function savePlanAndGoHome() {
-    if (current) {
-      choosePlan(current.id);
-      if (report) storeSavedRotation(sessionId, report);
-    }
-    if (onSavePlanAndGoHome) onSavePlanAndGoHome();
+    if (current) onChoose(current.id);
   }
 
   async function pdf() {
-    if (!current) return;
+    if (!report || !current) return;
     setBusy(true);
     setSwapError('');
     try {
-      const response = await fetch('/api/rotation/pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, optionId: current.id })
+      const blob = await withPlanOnServer(saved, report, async () => {
+        const response = await fetch('/api/rotation/pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, optionId: current.id })
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new ApiError(body.detail || 'The PDF could not be made. Please try again.', response.status);
+        }
+        return response.blob();
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || 'Could not generate PDF');
-      }
-      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -203,10 +195,10 @@ export function RotationPage({
       {report && current && !loading && (
         <>
           {/* Helpful alternative alert card when alternative plans are suggested */}
-          {((report as unknown as {isAlternative?: boolean}).isAlternative) && (
+          {(report.isAlternative) && (
             <Status type="info">
               <strong>Suggested alternative plans. </strong>
-              {((report as unknown as {alternativeNotice?: string}).alternativeNotice) ||
+              {report.alternativeNotice ||
                 'Your crops could not rotate safely on their own because of crop family gaps and nitrogen balance, so these plans pair them with legumes that restore the soil.'}
             </Status>
           )}
@@ -225,7 +217,7 @@ export function RotationPage({
                     className={`compare-option ${o.id === current.id ? 'active' : ''}`}
                     aria-pressed={o.id === current.id}
                     key={o.id}
-                    onClick={() => choosePlan(o.id)}
+                    onClick={() => setPicked(o.id)}
                   >
                     <span className="option-heading">
                       <span>{o.id === current.id ? <CheckCircle2 size={17} /> : <Leaf size={17} />}</span>
@@ -260,7 +252,10 @@ export function RotationPage({
           </div>
 
           {/* Centered Download PDF button in place of prototype assumption text */}
-          <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 20px' }}>
+          <div className="plan-tools">
+            {isSavedPlan && report.options.length > 1 && (
+              <Button kind="outline" onClick={() => setComparing(true)}>Compare plans again</Button>
+            )}
             <Button onClick={pdf} disabled={busy}>
               <Download size={18} /> {t('downloadPdf')}
             </Button>
@@ -377,7 +372,7 @@ export function RotationPage({
 
           <details className="farmer-optional" onToggle={e => setMoreFinance(e.currentTarget.open)}>
             <summary>Market prices and money estimates (optional)</summary>
-            {moreFinance && <RotationFinance report={report} sessionId={sessionId} />}
+            {moreFinance && <RotationFinance report={report} saved={saved} sessionId={sessionId} />}
           </details>
 
           {/* Bottom Actions Bar: Back on left, Choose this plan on right, on the same line */}

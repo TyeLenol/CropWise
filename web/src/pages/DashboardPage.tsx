@@ -3,6 +3,7 @@ import {useDataSaver} from '../dataSaver';
 import {useEffect, useRef, useState} from 'react';
 import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,MapPin,Mic,RefreshCw,Store,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout,Umbrella} from 'lucide-react';
 import {api,query} from '../api';
+import {chosenOption} from '../plan';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
 import type {LanguageChoice} from '../components/LanguageGate';
 import {SeasonRibbon} from '../components/SeasonRibbon';
@@ -81,6 +82,7 @@ export function DashboardPage({
   location,
   climate,
   rotation,
+  answersChanged = false,
   profile,
   catalog = [],
   language = 'en',
@@ -96,6 +98,7 @@ export function DashboardPage({
   location: Location | null;
   climate: Climate | null;
   rotation: RotationReport | null;
+  answersChanged?: boolean;
   profile?: FarmProfile | null;
   catalog?: CatalogCrop[];
   language?: LanguageChoice | null;
@@ -253,7 +256,7 @@ export function DashboardPage({
     }
   }
 
-  const plan = rotation?.options?.[0];
+  const plan = chosenOption(rotation);
   const days = weather?.days || [];
   const activeDay = days[selectedDayIdx] || days[0];
   const updatedLabel = weather?.updatedAt
@@ -526,9 +529,9 @@ export function DashboardPage({
           {/* Plan preview: the farm's own sequence, not a stock photo. */}
           <section className="home-card eco-plan-preview" aria-labelledby="home-plan-title">
             <div className="plan-preview-head">
-              <h2 id="home-plan-title">{plan ? plan.name : 'Create your next crop plan'}</h2>
-              <button type="button" className="text-link" onClick={plan ? onPlan : onCrops}>
-                {plan ? 'Open my plan' : 'Choose crops'} <ArrowRight size={16} />
+              <h2 id="home-plan-title">{plan ? plan.name : answersChanged ? 'Your farm answers changed' : 'Create your next crop plan'}</h2>
+              <button type="button" className="text-link" onClick={plan || answersChanged ? onPlan : onCrops}>
+                {plan ? 'Open my plan' : answersChanged ? 'Update my plan' : 'Choose crops'} <ArrowRight size={16} />
               </button>
             </div>
             {climate && climate.seasons.seasons.length > 0 && (
@@ -550,7 +553,7 @@ export function DashboardPage({
                 )}
               </>
             ) : (
-              <p className="plan-preview-more">Choose crops and we will build a seasonal plan around your farm.</p>
+              <p className="plan-preview-more">{answersChanged ? 'Finish your farm details and we will make a plan from your new answers.' : 'Choose crops and we will build a seasonal plan around your farm.'}</p>
             )}
           </section>
 

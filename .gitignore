@@ -38,3 +38,7 @@ web/.env*
 
 # Vercel builds the frontend itself
 web/dist/
+
+# Browser test output
+web/test-results/
+web/playwright-report/

@@ -11,7 +11,6 @@ export const keys={
   finalized:'Agronex.farm.finalized',
   initialComplete:'Agronex.initial-farm.completed',
   currentSavedProfile:'Agronex.farm.current_saved_profile',
-  currentRotation:'Agronex.farm.current_rotation',
   activeFarm:'Agronex.active-mapped-farm',
   activeFarmName:'Agronex.active-mapped-farm.name',
   mapSession:'Agronex.anonymous.map.session',
@@ -90,17 +89,13 @@ export function readSavedProfile(sessionId?:string|null):SavedProfile|null{
 export function storeSavedRotation(sessionId:string,rotation:RotationReport):void{
   if(!sessionId||!rotation)return;
   store(`Agronex.rotation.${sessionId}`,rotation);
-  store(keys.currentRotation,rotation);
 }
 
+/** Only ever this farm's own plan. There is no shared copy to fall back on. */
 export function readSavedRotation(sessionId?:string|null):RotationReport|null{
-  if(sessionId){
-    const byId=read<RotationReport|null>(`Agronex.rotation.${sessionId}`,null)||
-               read<RotationReport|null>(`cropwise.rotation.${sessionId}`,null);
-    if(byId)return byId;
-  }
-  return read<RotationReport|null>(keys.currentRotation,null)||
-         read<RotationReport|null>('cropwise.farm.current_rotation',null);
+  if(!sessionId)return null;
+  const report=read<RotationReport|null>(`Agronex.rotation.${sessionId}`,null);
+  return report?.sessionId===sessionId&&Array.isArray(report.options)?report:null;
 }
 
 export function isAlreadyOnboarded():boolean{

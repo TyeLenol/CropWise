@@ -256,7 +256,7 @@ def farm_summary(session_id: str, farm_id: str):
             from backend import rotation
             report = rotation.get_plan(record)
             if report and report.get('options'):
-                selected = report['options'][0]
+                selected = rotation.chosen_option(report)
                 plan_summary = {'name': selected.get('name'), 'seasonCount': len(selected.get('seasons') or [])}
     except farm_profile.FarmProfileError:
         pass

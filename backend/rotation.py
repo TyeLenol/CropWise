@@ -9,7 +9,6 @@ from __future__ import annotations
 import calendar
 import io
 import json
-import sqlite3
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -588,11 +587,18 @@ def generate(saved, climate_report, suitability_report, as_of=None):
             options = _guaranteed_fallback_plan(profile, slots, by_season, climate_report)
             is_alternative = True
 
-    return {'sessionId': saved['sessionId'], 'profileUpdatedAt': saved['updatedAt'],
+    notice = None
+    if is_alternative:
+        notice = ('Your selected crops could not follow each other safely on this field. '
+                  'These other plans fit your answers and pair your crops with ones that protect the soil.')
+        if profile.get('fallowPreference') == 'no_fallow' and any(not s['crop'] for o in options for s in o['seasons']):
+            notice += ' You asked to keep farming every season, but some of these plans need a season of rest.'
+
+    return {'sessionId': saved['sessionId'], 'profileUpdatedAt': saved['updatedAt'], 'profileKey': saved.get('profileKey'),
             'climateSource': climate_report['primary_source'], 'climatePeriod': climate_report['period'],
             'years': profile['horizonYears'], 'seasonCount': len(slots), 'options': options,
             'isAlternative': is_alternative,
-            'alternativeNotice': ("Your selected crops could not be safely sequenced together without violating family-gap or soil-nutrient sequence rules. Agronex has generated these viable, certified alternative rotations for your farm so you can proceed without delay." if is_alternative else None),
+            'alternativeNotice': notice,
             'warnings': _warnings(profile, excluded_cycles, pool, climate_report) + schedule_notes + (['Suggested alternative plan: generated with complementary crops to ensure balanced soil nutrition and prevent disease buildup.'] if is_alternative else []),
             'rules': RULES, 'generatedAt': datetime.now(timezone.utc).isoformat()}
 
@@ -610,42 +616,90 @@ def validate_swap(saved, climate_report, suitability_report, actions, additions,
     return {'valid': True, 'errors': [], 'seasons': items, 'soilHealth': _soil_index(items)}
 
 
-def _db():
-    conn = farm_profile.db()
-    conn.execute('''CREATE TABLE IF NOT EXISTS rotation_plans (
-        session_id TEXT PRIMARY KEY, profile_updated_at TEXT NOT NULL,
-        report_json TEXT NOT NULL, updated_at TEXT NOT NULL)''')
-    return conn
-
-
 def store_plan(saved, report):
-    with _db() as db:
-        db.execute('INSERT OR REPLACE INTO rotation_plans (session_id,profile_updated_at,report_json,updated_at) VALUES (?,?,?,?)',
-                   (saved['sessionId'], saved['updatedAt'], json.dumps(report), datetime.now(timezone.utc).isoformat()))
+    now = datetime.now(timezone.utc).isoformat()
+    # Stamp the owner here, so no stored plan can lack one.
+    report = dict(report, sessionId=saved['sessionId'], profileUpdatedAt=saved['updatedAt'], profileKey=saved['profileKey'])
+    with farm_profile.db() as db:
+        db.execute('''INSERT INTO rotation_plans (session_id,profile_updated_at,report_json,updated_at) VALUES (?,?,?,?)
+                      ON CONFLICT(session_id) DO UPDATE SET profile_updated_at=excluded.profile_updated_at,
+                      report_json=excluded.report_json, updated_at=excluded.updated_at''',
+                   (saved['sessionId'], saved['updatedAt'], json.dumps(report), now))
+    return report
+
+
+def belongs_to(report, saved):
+    """True only when this plan was made for this farm, from its current answers."""
+    if not isinstance(report, dict) or report.get('sessionId') != saved['sessionId']:
+        return False
+    if report.get('profileKey'):
+        return report['profileKey'] == saved['profileKey']
+    # Plans saved before profileKey existed carry the time of the answers instead.
+    return report.get('profileUpdatedAt') == saved['updatedAt']
+
+
+def _checked_report(report):
+    """Keep only a plan's known fields, with bounded sizes, from an untrusted copy."""
+    problem = RotationError('This saved plan could not be restored. Please make the plan again.')
+    options = report.get('options') if isinstance(report, dict) else None
+    if not isinstance(options, list) or not 1 <= len(options) <= 8:
+        raise problem
+    ids = []
+    for option in options:
+        if not isinstance(option, dict) or not isinstance(option.get('id'), str) or not isinstance(option.get('name'), str):
+            raise problem
+        seasons, soil = option.get('seasons'), option.get('soilHealth')
+        if len(option['id']) > 60 or len(option['name']) > 200 or not isinstance(seasons, list) or not 1 <= len(seasons) <= 48:
+            raise problem
+        if not isinstance(soil, dict) or type(soil.get('index')) is not int:
+            raise problem
+        for s in seasons:
+            if not isinstance(s, dict) or s.get('action') not in CATALOG and s.get('action') != REST:
+                raise problem
+            if type(s.get('year')) is not int or not isinstance(s.get('riskNotes'), list):
+                raise problem
+            if any(not isinstance(s.get(k), str) or len(s[k]) > 1000 for k in ('season', 'cropName', 'monthRange', 'why')):
+                raise problem
+            if any(not isinstance(n, str) or len(n) > 1000 for n in s['riskNotes']):
+                raise problem
+            if any(s.get(k) is not None and (not isinstance(s[k], str) or len(s[k]) > 200) for k in ('plantingWindow', 'harvestWindow')):
+                raise problem
+        ids.append(option['id'])
+    if report.get('chosenOptionId') not in (None, *ids):
+        raise problem
     return report
 
 
 def rehydrate_plan(session_id, report):
-    if not isinstance(report, dict) or 'options' not in report:
-        raise RotationError('Invalid rotation report.')
-    now = datetime.now(timezone.utc).isoformat()
-    with _db() as db:
-        db.execute('''INSERT INTO rotation_plans (session_id, profile_updated_at, report_json, updated_at)
-                      VALUES (?, ?, ?, ?)
-                      ON CONFLICT(session_id) DO UPDATE SET
-                      report_json=excluded.report_json,
-                      updated_at=excluded.updated_at''',
-                   (session_id, report.get('generatedAt', now), json.dumps(report), now))
-    return report
-
+    """Put a plan back from the browser's copy, if it still fits this farm's answers."""
+    saved = ensure_complete(session_id)
+    current = get_plan(saved)
+    if current:
+        return current
+    report = _checked_report(report)
+    if not belongs_to(report, saved):
+        raise RotationError('This plan was made from different farm answers. Please update your plan.')
+    return store_plan(saved, report)
 
 
 def get_plan(saved):
-    with _db() as db:
-        row = db.execute('SELECT profile_updated_at,report_json FROM rotation_plans WHERE session_id=?', (saved['sessionId'],)).fetchone()
-    if not row or row[0] != saved['updatedAt']:
-        return None
-    return json.loads(row[1])
+    with farm_profile.db() as db:
+        row = db.execute('SELECT report_json FROM rotation_plans WHERE session_id=?', (saved['sessionId'],)).fetchone()
+    report = json.loads(row[0]) if row else None
+    return report if report and belongs_to(report, saved) else None
+
+
+def choose(saved, option_id):
+    """Remember which plan the farmer picked. Home, the summary and advice all follow it."""
+    report = get_plan(saved)
+    if not report or option_id not in [o['id'] for o in report['options']]:
+        raise RotationError('That plan was not found. Please open your plan again.')
+    return store_plan(saved, dict(report, chosenOptionId=option_id))
+
+
+def chosen_option(report):
+    options = report.get('options') or []
+    return next((o for o in options if o['id'] == report.get('chosenOptionId')), options[0] if options else None)
 
 
 def update_option(saved, option_id, seasons):
