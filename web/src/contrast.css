@@ -1,0 +1,578 @@
+/* High contrast, for reading in bright sun. Loaded last, in the last layer (see styles.css), so it needs no !important. */
+@layer contrast {
+  .cw-high-contrast,
+  :root.cw-high-contrast,
+  body.cw-high-contrast {
+    --ink: #000000;
+    --ink-soft: #000000;
+    --forest: #000000;
+    --leaf: #000000;
+    --lime: #ffff00;
+    --lime-soft: #ffff00;
+    --paper: #ffffff;
+    --mist: #ffffff;
+    --canvas: #ffffff;
+    --line: #000000;
+    --warn: #000000;
+    --danger: #c00000;
+    --shadow: none;
+  }
+
+  .cw-high-contrast {
+    color: #000000;
+    background-color: #ffffff;
+  }
+
+  .cw-high-contrast .cw-app {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .cw-high-contrast .cw-app:before,
+  .cw-high-contrast .cw-app:after {
+    display: none;
+  }
+  .cw-high-contrast .cw-panel,
+  .cw-high-contrast .home-card,
+  .cw-high-contrast .wizard-card,
+  .cw-high-contrast .plan-question,
+  .cw-high-contrast .farm-drawing,
+  .cw-high-contrast .saved-farm-list article,
+  .cw-high-contrast .detail-grid article,
+  .cw-high-contrast .timeline-card,
+  .cw-high-contrast .summary-tile,
+  .cw-high-contrast .weather-card,
+  .cw-high-contrast .weather-feature-view,
+  .cw-high-contrast .weather-metric-tile,
+  .cw-high-contrast .crop-grid-scroll,
+  .cw-high-contrast .settings-section,
+  .cw-high-contrast .onboarding-shell,
+  .cw-high-contrast .language-shell,
+  .cw-high-contrast .settings-sheet,
+  .cw-high-contrast .farm-switcher-sheet,
+  .cw-high-contrast .farm-detail-pending-banner,
+  .cw-high-contrast .eco-empty,
+  .cw-high-contrast .finance-crop,
+  .cw-high-contrast .finance-tile,
+  .cw-high-contrast .plan-overview,
+  .cw-high-contrast .season-tile,
+  .cw-high-contrast .choice,
+  .cw-high-contrast .plan-choice,
+  .cw-high-contrast .crop-tile,
+  .cw-high-contrast .compare-option,
+  .cw-high-contrast .settings-toggle,
+  .cw-high-contrast .action-tile,
+  .cw-high-contrast .language-option-row {
+    background: #ffffff;
+    border: 2.5px solid #000000;
+    box-shadow: none;
+    color: #000000;
+  }
+  .cw-high-contrast .home-card h1,
+  .cw-high-contrast .home-card h2,
+  .cw-high-contrast .home-card h3,
+  .cw-high-contrast .home-card p,
+  .cw-high-contrast .home-card span:not(.data-pill):not(.soft-pill):not(.badge),
+  .cw-high-contrast .home-card small,
+  .cw-high-contrast .home-card strong,
+  .cw-high-contrast .cw-panel h1,
+  .cw-high-contrast .cw-panel h2,
+  .cw-high-contrast .cw-panel h3,
+  .cw-high-contrast .cw-panel p,
+  .cw-high-contrast .cw-panel small,
+  .cw-high-contrast .cw-panel strong,
+  .cw-high-contrast .wizard-card h1,
+  .cw-high-contrast .wizard-card h2,
+  .cw-high-contrast .wizard-card p,
+  .cw-high-contrast .wizard-card small,
+  .cw-high-contrast .weather-card h1,
+  .cw-high-contrast .weather-card h2,
+  .cw-high-contrast .weather-card h3,
+  .cw-high-contrast .weather-card p,
+  .cw-high-contrast .weather-card strong,
+  .cw-high-contrast .weather-card small,
+  .cw-high-contrast .weather-temp-num,
+  .cw-high-contrast .settings-section h2,
+  .cw-high-contrast .settings-section h3,
+  .cw-high-contrast .settings-section p,
+  .cw-high-contrast .settings-section small,
+  .cw-high-contrast .settings-section strong,
+  .cw-high-contrast .plan-question h1,
+  .cw-high-contrast .plan-question h2,
+  .cw-high-contrast .plan-question p,
+  .cw-high-contrast .choice strong,
+  .cw-high-contrast .choice small,
+  .cw-high-contrast .plan-choice strong,
+  .cw-high-contrast .plan-choice small,
+  .cw-high-contrast .crop-tile strong,
+  .cw-high-contrast .crop-tile small,
+  .cw-high-contrast .page-title h1,
+  .cw-high-contrast .page-title p,
+  .cw-high-contrast .summary-tile strong,
+  .cw-high-contrast .summary-tile small,
+  .cw-high-contrast .timeline-card h3,
+  .cw-high-contrast .timeline-card p,
+  .cw-high-contrast .timeline-card strong,
+  .cw-high-contrast .timeline-card small,
+  .cw-high-contrast .field-label,
+  .cw-high-contrast .muted,
+  .cw-high-contrast .step-label {
+    color: #000000;
+  }
+
+  .cw-high-contrast .muted,
+  .cw-high-contrast .field-label,
+  .cw-high-contrast .step-label {
+    font-weight: 700;
+  }
+  .cw-high-contrast .cw-primary,
+  .cw-high-contrast .eco-primary,
+  .cw-high-contrast .primary-farm-btn,
+  .cw-high-contrast .settings-done {
+    background-color: #000000;
+    color: #ffffff;
+    stroke: #ffffff;
+    font-weight: 900;
+    border-color: #000000;
+  }
+  .cw-high-contrast .cw-primary *,
+  .cw-high-contrast .eco-primary *,
+  .cw-high-contrast .primary-farm-btn *,
+  .cw-high-contrast .settings-done * {
+    background-color: #000000;
+    color: #ffffff;
+    stroke: #ffffff;
+    font-weight: 900;
+  }
+  .cw-high-contrast .cw-bottom-nav {
+    background: #000000;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85);
+    backdrop-filter: none;
+  }
+
+  .cw-high-contrast .cw-bottom-nav button,
+  .cw-high-contrast .cw-bottom-nav button * {
+    color: #ffffff;
+    stroke: #ffffff;
+    font-weight: 800;
+  }
+
+  .cw-high-contrast .cw-bottom-nav button[aria-current] {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+    border-radius: 999px;
+  }
+
+  .cw-high-contrast .cw-bottom-nav button[aria-current] * {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+  .cw-high-contrast .eco-hero,
+  .cw-high-contrast .farm-detail-hero,
+  .cw-high-contrast .eco-advisory {
+    background: #000000;
+    border: 3px solid #000000;
+    box-shadow: none;
+  }
+
+  .cw-high-contrast .eco-hero h1,
+  .cw-high-contrast .eco-hero p,
+  .cw-high-contrast .eco-hero span,
+  .cw-high-contrast .eco-hero strong,
+  .cw-high-contrast .farm-detail-hero h1,
+  .cw-high-contrast .farm-detail-hero p,
+  .cw-high-contrast .farm-detail-hero span,
+  .cw-high-contrast .farm-detail-hero strong,
+  .cw-high-contrast .eco-advisory h2,
+  .cw-high-contrast .eco-advisory p,
+  .cw-high-contrast .eco-advisory span,
+  .cw-high-contrast .eco-advisory-body h2,
+  .cw-high-contrast .eco-advisory-body p,
+  .cw-high-contrast .plan-question-art h1,
+  .cw-high-contrast .plan-question-art p,
+  .cw-high-contrast .plan-question-art span {
+    color: #ffffff;
+  }
+
+  .cw-high-contrast .eco-hero h1 em,
+  .cw-high-contrast .eco-overline,
+  .cw-high-contrast .farm-detail-hero .eyebrow,
+  .cw-high-contrast .eco-advisory .eco-live,
+  .cw-high-contrast .eco-advisory .eco-live *,
+  .cw-high-contrast .plan-question-art svg {
+    color: #ffff00;
+    stroke: #ffff00;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .eco-hero .eco-location {
+    background: #ffffff;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .eco-hero .eco-location * {
+    background: #ffffff;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .eco-advisory .advisory-listen-btn {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .eco-advisory .advisory-listen-btn * {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .farm-detail-hero .cw-btn {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .farm-detail-hero .cw-btn * {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+  .cw-high-contrast .cw-danger,
+  .cw-high-contrast .cw-danger *,
+  .cw-high-contrast .delete-farm,
+  .cw-high-contrast .delete-farm *,
+  .cw-high-contrast .saved-farm-actions .delete-farm,
+  .cw-high-contrast .saved-farm-actions .delete-farm * {
+    background-color: #d00000;
+    color: #ffffff;
+    stroke: #ffffff;
+    font-weight: 900;
+  }
+  .cw-high-contrast .choice.selected,
+  .cw-high-contrast .plan-choice.selected,
+  .cw-high-contrast .crop-tile.chosen,
+  .cw-high-contrast .compare-option.active,
+  .cw-high-contrast .settings-toggle[aria-pressed="true"],
+  .cw-high-contrast .ob-toggles button[aria-pressed="true"] {
+    background: #ffff00;
+    border: 3.5px solid #000000;
+    color: #000000;
+    box-shadow: 0 0 0 2px #000000;
+  }
+
+  .cw-high-contrast .choice.selected *,
+  .cw-high-contrast .plan-choice.selected *,
+  .cw-high-contrast .crop-tile.chosen *,
+  .cw-high-contrast .compare-option.active *,
+  .cw-high-contrast .settings-toggle[aria-pressed="true"] * {
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .checkmark,
+  .cw-high-contrast .plan-choice > i {
+    background: #000000;
+    color: #ffff00;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .checkmark svg,
+  .cw-high-contrast .plan-choice > i svg {
+    stroke: #ffff00;
+  }
+  .cw-high-contrast .cw-secondary,
+  .cw-high-contrast .ob-next,
+  .cw-high-contrast .plan-choose-btn,
+  .cw-high-contrast .header-language,
+  .cw-high-contrast .quick-listen[aria-pressed="true"] {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+    border: 2.5px solid #000000;
+  }
+  .cw-high-contrast .cw-secondary *,
+  .cw-high-contrast .ob-next *,
+  .cw-high-contrast .plan-choose-btn *,
+  .cw-high-contrast .header-language *,
+  .cw-high-contrast .quick-listen[aria-pressed="true"] * {
+    background: #ffff00;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 900;
+  }
+  .cw-high-contrast .cw-outline,
+  .cw-high-contrast .plan-back-btn,
+  .cw-high-contrast .ob-back,
+  .cw-high-contrast .detail-back,
+  .cw-high-contrast .settings-reset,
+  .cw-high-contrast .quiet-action,
+  .cw-high-contrast .quick-listen,
+  .cw-high-contrast .weather-refresh-btn,
+  .cw-high-contrast .settings-close {
+    background: #ffffff;
+    color: #000000;
+    stroke: #000000;
+    border: 2.5px solid #000000;
+    font-weight: 800;
+  }
+  .cw-high-contrast .cw-outline *,
+  .cw-high-contrast .plan-back-btn *,
+  .cw-high-contrast .ob-back *,
+  .cw-high-contrast .detail-back *,
+  .cw-high-contrast .settings-reset *,
+  .cw-high-contrast .quick-listen *,
+  .cw-high-contrast .weather-refresh-btn *,
+  .cw-high-contrast .settings-close * {
+    background: #ffffff;
+    color: #000000;
+    stroke: #000000;
+    font-weight: 800;
+  }
+  .cw-high-contrast .crop-cat-tab {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+    font-weight: 800;
+  }
+
+  .cw-high-contrast .crop-cat-tab.active {
+    background: #ffff00;
+    border: 3px solid #000000;
+    color: #000000;
+    font-weight: 900;
+  }
+  .cw-high-contrast .stage-index {
+    background: #ffffff;
+    color: #000000;
+    border: 2.5px solid #000000;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .stage-nav button.current .stage-index,
+  .cw-high-contrast .stage-nav button.done .stage-index {
+    background: #ffff00;
+    color: #000000;
+    border: 3px solid #000000;
+    box-shadow: 0 0 0 1px #000000;
+  }
+
+  .cw-high-contrast .stage-nav button {
+    color: #000000;
+    font-weight: 800;
+  }
+
+  .cw-high-contrast .timeline-marker > div {
+    background: #ffff00;
+    color: #000000;
+    border: 2.5px solid #000000;
+    font-weight: 900;
+  }
+
+  .cw-high-contrast .plan-progress i {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+  }
+
+  .cw-high-contrast .plan-progress button[aria-current] i,
+  .cw-high-contrast .plan-progress button.done i {
+    background: #ffff00;
+    color: #000000;
+    border: 2.5px solid #000000;
+  }
+  .cw-high-contrast button:focus-visible,
+  .cw-high-contrast input:focus-visible,
+  .cw-high-contrast select:focus-visible,
+  .cw-high-contrast a:focus-visible,
+  .cw-high-contrast summary:focus-visible {
+    outline: 3px solid #000000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px #ffff00;
+  }
+  .cw-high-contrast .app-header {
+    background: #ffffff;
+    border-bottom: 3px solid #000000;
+    backdrop-filter: none;
+  }
+
+  .cw-high-contrast .brand {
+    color: #000000;
+    font-weight: 900;
+  }
+  .cw-high-contrast input,
+  .cw-high-contrast select,
+  .cw-high-contrast textarea,
+  .cw-high-contrast .field input {
+    background: #ffffff;
+    border: 2.5px solid #000000;
+    color: #000000;
+    font-weight: 700;
+  }
+
+  .cw-high-contrast input::placeholder {
+    color: #444444;
+    font-weight: 600;
+  }
+
+  .cw-high-contrast input:focus,
+  .cw-high-contrast select:focus {
+    background: #ffffee;
+    border-color: #000000;
+  }
+  .cw-high-contrast .data-pill,
+  .cw-high-contrast .soft-pill,
+  .cw-high-contrast .suitability,
+  .cw-high-contrast .s-extended,
+  .cw-high-contrast .chip,
+  .cw-high-contrast .selected-badge,
+  .cw-high-contrast .saved-farm-badge,
+  .cw-high-contrast .legume-badge,
+  .cw-high-contrast .legume-tag,
+  .cw-high-contrast .timeline-tags span,
+  .cw-high-contrast .weather-condition-desc,
+  .cw-high-contrast .weather-location-pill {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+    font-weight: 800;
+  }
+  .cw-high-contrast .cw-status {
+    border: 2.5px solid #000000;
+    font-weight: 800;
+    color: #000000;
+  }
+
+  .cw-high-contrast .cw-status.info,
+  .cw-high-contrast .cw-status.success {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .cw-high-contrast .cw-status.info *,
+  .cw-high-contrast .cw-status.success * {
+    color: #000000;
+    stroke: #000000;
+  }
+
+  .cw-high-contrast .cw-status.warn {
+    background: #ffff00;
+    color: #000000;
+    border: 3px solid #000000;
+  }
+
+  .cw-high-contrast .cw-status.warn * {
+    color: #000000;
+    stroke: #000000;
+  }
+
+  .cw-high-contrast .cw-status.error {
+    background: #ffffff;
+    border: 3px solid #c00000;
+    color: #c00000;
+  }
+
+  .cw-high-contrast .cw-status.error * {
+    color: #c00000;
+    stroke: #c00000;
+  }
+  .cw-high-contrast .section-icon,
+  .cw-high-contrast .summary-tile-icon,
+  .cw-high-contrast .round-icon,
+  .cw-high-contrast .overview-icon,
+  .cw-high-contrast .settings-title > span,
+  .cw-high-contrast .crop-art,
+  .cw-high-contrast .plan-choice > span {
+    background: #ffff00;
+    color: #000000;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .section-icon *,
+  .cw-high-contrast .summary-tile-icon *,
+  .cw-high-contrast .round-icon *,
+  .cw-high-contrast .overview-icon *,
+  .cw-high-contrast .settings-title > span *,
+  .cw-high-contrast .crop-art *,
+  .cw-high-contrast .plan-choice > span * {
+    color: #000000;
+    stroke: #000000;
+  }
+
+  .cw-high-contrast .metric-icon-blue {
+    color: #000000;
+    stroke: #000000;
+  }
+
+  .cw-high-contrast .eco-hero > img {
+    filter: grayscale(1) contrast(1.6) brightness(0.35);
+  }
+  .cw-high-contrast .onboarding,
+  .cw-high-contrast .language-gate {
+    background: #000000;
+  }
+
+  .cw-high-contrast .onboarding-shell {
+    background: #ffffff;
+    border: 3.5px solid #000000;
+  }
+
+  .cw-high-contrast .ob-toggles b {
+    background: #000000;
+    color: #ffffff;
+    border: 1.5px solid #000000;
+  }
+
+  .cw-high-contrast .settings-toggle b {
+    background: #eeeeee;
+    color: #000000;
+    border: 1.5px solid #000000;
+  }
+
+  .cw-high-contrast .settings-toggle[aria-pressed="true"] b {
+    background: #000000;
+    color: #ffffff;
+    border: 1.5px solid #000000;
+  }
+
+  .cw-high-contrast .map-tools button {
+    border: 2px solid #000000;
+    font-weight: 800;
+  }
+
+  .cw-high-contrast .main-progress {
+    background: #ffffff;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .main-progress > div {
+    background: #000000;
+  }
+
+  .cw-high-contrast .ob-progress i {
+    background: #ffffff;
+    border: 2px solid #000000;
+  }
+
+  .cw-high-contrast .ob-progress i.done {
+    background: #000000;
+  }
+}

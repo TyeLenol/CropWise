@@ -1,17 +1,15 @@
-# Agronex local language packs (offline, no paid API)
+# Texts in English, Twi and Ewe
 
-The three active bundled files `en.json`, `tw.json`, `ee.json` are loaded at build time. The English file defines **184 reusable strings**, including templates with `{{count}}` and `{{amount}}`; the values are inserted at runtime without contacting a translation service. **All numeric values, units, NASA data and farmer records remain untouched.**
+`en.json`, `tw.json` and `ee.json` are part of the app, so changing language works without a connection and nothing is sent to a translation service.
 
-**Status on 15 Nov 2026:** Twi and Ewe have extensive **unverified draft translations**. Ga is not offered because its available draft phrases are incomplete; missing Twi/Ewe entries fall back to English. Do **not** claim 80% accuracy or complete Ga coverage. All high-consequence agricultural warnings and backend-generated field advice remain English, not silently machine-translated. The Khaya speech preview is a separate opt-in function.
+**Status:** the Twi and Ewe texts are drafts that no native speaker has checked. Most screens still show English, and the app says it is only partly translated. Ga is not offered yet. Its 30 draft texts were removed and are in the Git history.
 
-## To translate a missing phrase
+## Add or correct a translation
 
-1. Find its stable English key in `en.json`.
-2. Add the same key in the desired language file. Translate the **whole sentence**—don't translate word by word.
-3. Keep variables spelled exactly the same, e.g. `{{amount}}` / `{{count}}`, and keep units `mm` where present.
-4. Have an Asante Twi or Ewe native speaker check the phrase, especially negative warnings, weather, planting, quantity, time and money.
-5. Run `python tools/translation_audit.py`, `./Agronex.sh test`, and `./Agronex.sh build` before presenting.
+1. Find the text in [`docs/translation-review.csv`](../../../docs/translation-review.csv). The `key` column is its name.
+2. Add that name to `tw.json` or `ee.json` with the checked translation. Where the key is the English sentence itself, use the sentence as the name in all three files.
+3. Translate the whole sentence, and keep parts such as `{{amount}}` and units exactly as they are.
+4. Have an Asante Twi or Ewe native speaker check it, above all warnings, planting, amounts, time and money.
+5. Run `python tools/translation_review.py` and `./cropwise.sh test`.
 
-`src/i18n.tsx` resolves each phrase from its local JSON file and uses English if absent. To translate a new React view, import `useT` from `../i18n`, call `const t=useT()` inside its component, and render `{t('theKey')}`. For dynamic data: `{t('rainAmount',{amount:rainMm})}`.
-
-No Google Cloud billing, Gemini requests, Khaya translation requests, or new npm dependencies are required for local labels.
+In the app, call `const t=useT()` and write `t('The English sentence')`, or `t('{{count}} crops',{count})` when a value goes inside.

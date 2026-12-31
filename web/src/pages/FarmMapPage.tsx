@@ -1,494 +1,231 @@
-import {acresText} from '../farmerWords';
-import {useT} from '../i18n';
 import {useEffect,useRef,useState} from 'react';
-import {MapPin,Undo2,Trash2,Save,LocateFixed,Layers,ArrowRight,Info,Check,Plus} from 'lucide-react';
-import {api,query} from '../api';
-import type {Location} from '../types';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import {ArrowRight,Info,Layers,LocateFixed,MapPin,Plus,Save,Trash2,Undo2} from 'lucide-react';
 import {Button,Status} from '../components/UI';
+import {acresText} from '../farmerWords';
+import {createFarm,saveBoundary,type MappedFarm} from '../farms';
+import {useFarmDeletion} from '../hooks/useFarmDeletion';
+import {useT} from '../i18n';
+import type {Location} from '../types';
 
-export type MappedFarm={
-  id:string;
-  name:string;
-  coordinates:number[][];
-  areaHectares:number|null;
-  plannerSessionId:string;
-  latitude:number;
-  longitude:number;
-  hasBoundary:boolean;
-  profileStatus:'not_started'|'draft'|'ready';
-  lastCropName?:string|null;
-};
+const MAX_CORNERS=80;
+const GHANA={lat:7.9,lng:-1.0,zoom:7};
+const round=(n:number)=>Number(n.toFixed(6));
+const corner=(p:{lat:number;lng:number})=>[round(p.lng),round(p.lat)];
+const STREET={url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',by:'© OpenStreetMap contributors'};
+const SATELLITE={url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',by:'Tiles © Esri, Maxar, Earthstar Geographics and GIS User Community'};
 
-const TOKEN_KEY='Agronex.anonymous.map.session';
-const getToken=()=>{let id=localStorage.getItem(TOKEN_KEY)||localStorage.getItem('cropwise.anonymous.map.session');if(!id){id=crypto.randomUUID();localStorage.setItem(TOKEN_KEY,id);}return id;};
-const auth=()=>({'X-Agronex-Session':getToken()});
-const distanceKm=(a:Location,b:MappedFarm)=>{const r=6371,rad=(v:number)=>v*Math.PI/180,lat=rad(b.latitude-a.latitude),lon=rad(b.longitude-a.longitude);const v=Math.sin(lat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(lon/2)**2;return r*2*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));};
-
-let leafletReady:Promise<any>|null=null;
-function leaflet(){
-  if((window as any).L)return Promise.resolve((window as any).L);
-  if(leafletReady)return leafletReady;
-  leafletReady=new Promise((resolve,reject)=>{
-    if(!document.querySelector('link[data-Agronex-map]')){
-      const style=document.createElement('link');style.rel='stylesheet';style.dataset.AgronexMap='1';style.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';style.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';style.crossOrigin='anonymous';document.head.appendChild(style);
-    }
-    const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';script.onload=()=>resolve((window as any).L);script.onerror=()=>reject(new Error('Map library could not load. Check your connection.'));document.head.appendChild(script);
-  }).catch(err=>{leafletReady=null;throw err;});
-  return leafletReady;
+function distanceKm(a:Location,b:MappedFarm){
+  const rad=(v:number)=>v*Math.PI/180,lat=rad(b.latitude-a.latitude),lon=rad(b.longitude-a.longitude);
+  const v=Math.sin(lat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(lon/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));
 }
 
-export function FarmMapPage({
-  location,
-  onLocation,
-  onUseLocation,
-  activeFarmId,
-  existingPlannerSessionId,
-  onAddFarm,
-  onViewFarm,
-  onContinueToProfile,
-}: {
-  location:Location|null;
-  onLocation:()=>void;
-  onUseLocation:(l:Location,f:MappedFarm)=>void;
-  activeFarmId?:string|null;
-  existingPlannerSessionId?:string|null;
-  onAddFarm:()=>void;
-  onViewFarm:(farm:MappedFarm)=>void;
-  onContinueToProfile?:(farm:MappedFarm)=>void;
+/**
+ * Draw a field's edge. Tapping and dragging is the quick way. Everything can also be done with
+ * buttons: move the map under the cross, then add or move a corner there, or type its position.
+ */
+export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlannerSessionId,newFarmName,onOpenFarm,onAddFarm,onViewFarm,onDelete,onContinue}:{
+  location:Location|null;farms:MappedFarm[];onChanged:()=>Promise<unknown>;activeFarmId:string|null;existingPlannerSessionId:string|null;newFarmName:string;
+  onOpenFarm:(f:MappedFarm)=>void;onAddFarm:()=>void;onViewFarm:(f:MappedFarm)=>void;onDelete:(id:string)=>Promise<void>;onContinue:(f:MappedFarm)=>void;
 }){
-  const dom=useRef<HTMLDivElement>(null),map=useRef<any>(null),draftLayer=useRef<any>(null),base=useRef<any>(null),satellite=useRef(false);
-  const [points,setPoints]=useState<number[][]>([]);
-  const [name,setName]=useState('My farm');
-  const [editingFarmId,setEditingFarmId]=useState<string|null>(activeFarmId||null);
-  const [justSavedFarm,setJustSavedFarm]=useState<MappedFarm|null>(null);
-  const [farms,setFarms]=useState<MappedFarm[]>([]);
-  const [error,setError]=useState('');
-  const [notice,setNotice]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [mapError,setMapError]=useState('');
   const t=useT();
-  const [viewSatellite,setViewSatellite]=useState(false);
-  const [mapReady,setMapReady]=useState(false);
-  const [imageryError,setImageryError]=useState('');
-  const [switching,setSwitching]=useState(false);
+  const dom=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),drawing=useRef<L.LayerGroup|null>(null);
+  const [points,setPoints]=useState<number[][]>([]);
+  const [name,setName]=useState(newFarmName||t('My farm'));
+  const [editingId,setEditingId]=useState<string|null>(activeFarmId);
+  const [saved,setSaved]=useState<MappedFarm|null>(null);
+  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+  const [satellite,setSatellite]=useState(false),[tilesFailed,setTilesFailed]=useState(false);
+  const [typed,setTyped]=useState({lat:'',lng:''});
+  const deletion=useFarmDeletion(async id=>{
+    await onDelete(id);
+    if(editingId===id)startNew();
+  });
+  const editing=farms.find(f=>f.id===editingId)||(saved?.id===editingId?saved:null);
 
-  async function loadFarms(){
-    try{
-      const r=await api<{farms:MappedFarm[]}>('/api/mapped-farms',{headers:auth()});
-      setFarms(r.farms||[]);
-      return r.farms||[];
-    }catch(e){
-      setError((e as Error).message);
-      return [];
-    }
+  useEffect(()=>{
+    const m=L.map(dom.current!,{maxZoom:19});
+    if(location)m.setView([location.latitude,location.longitude],16);else m.setView([GHANA.lat,GHANA.lng],GHANA.zoom);
+    m.on('click',(e:L.LeafletMouseEvent)=>addCorner(e.latlng));
+    drawing.current=L.layerGroup().addTo(m);
+    map.current=m;
+    return ()=>{m.remove();map.current=null;};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one map for the life of the page
+  },[]);
+
+  // Start from the open farm's boundary, if it has one.
+  const started=useRef(false);
+  useEffect(()=>{
+    const open=farms.find(f=>f.id===activeFarmId);
+    if(started.current||!open)return;
+    started.current=true;
+    setName(open.name);
+    if(open.hasBoundary&&!points.length){setPoints(open.coordinates);showCorners(open.coordinates);}
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, before any corner is drawn
+  },[farms,activeFarmId]);
+
+  useEffect(()=>{
+    const m=map.current!,source=satellite?SATELLITE:STREET;
+    let failed=0;
+    setTilesFailed(false);
+    const layer=L.tileLayer(source.url,{attribution:source.by,maxZoom:19}).on('tileerror',()=>{if(++failed===3)setTilesFailed(true);}).on('tileload',()=>{failed=0;}).addTo(m);
+    layer.bringToBack();
+    return ()=>{layer.remove();};
+  },[satellite]);
+
+  useEffect(()=>{
+    const group=drawing.current!.clearLayers(),line=points.map(p=>[p[1],p[0]] as L.LatLngTuple);
+    if(points.length>=3)L.polygon(line,{color:'#176B45',fillColor:'#4ea56b',fillOpacity:.29,weight:3,interactive:false}).addTo(group);
+    else if(points.length>1)L.polyline(line,{color:'#176B45',weight:3,interactive:false}).addTo(group);
+    line.forEach((at,i)=>{
+      L.marker(at,{draggable:true,keyboard:false,icon:L.divIcon({className:'corner-pin',html:String(i+1),iconSize:[34,34]})})
+        .on('dragend',e=>moveCorner(i,(e.target as L.Marker).getLatLng())).addTo(group);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- moveCorner only uses setters
+  },[points]);
+
+  function showCorners(all:number[][]){map.current?.fitBounds(all.map(p=>[p[1],p[0]] as L.LatLngTuple),{padding:[35,35]});}
+  function addCorner(at:{lat:number;lng:number}){
+    setPoints(old=>old.length>=MAX_CORNERS?old:[...old,corner(at)]);
+    setNotice('');setError('');
   }
-
-  useEffect(()=>{void loadFarms();},[]);
-
-  // Auto-load boundary if activeFarmId changes and points is empty
-  useEffect(()=>{
-    if(!activeFarmId||!farms.length||points.length>0)return;
-    const active=farms.find(f=>f.id===activeFarmId);
-    if(active&&active.coordinates&&active.coordinates.length>=3){
-      setPoints(active.coordinates);
-      setName(active.name);
-      setEditingFarmId(active.id);
-      if(map.current&&(window as any).L){
-        const bounds=active.coordinates.map(p=>[p[1],p[0]]);
-        map.current.fitBounds(bounds,{padding:[35,35]});
-      }
-    }
-  },[activeFarmId,farms.length,mapReady]);
-
-  // Leaflet map initialization
-  useEffect(()=>{
-    if(!location||!dom.current)return;
-    let gone=false;
-    let m:any;
-    setMapReady(false);
-    setMapError('');
-    leaflet().then((L:any)=>{
-      if(gone||!dom.current)return;
-      m=L.map(dom.current,{maxZoom:19,zoomControl:true,tap:true,touchZoom:true}).setView([location.latitude,location.longitude],16);
-      map.current=m;
-      base.current=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(m);
-      m.on('click',(e:any)=>{
-        setPoints(old=>old.length>=80?old:[...old,[Number(e.latlng.lng.toFixed(7)),Number(e.latlng.lat.toFixed(7))]]);
-        setNotice('');
-      });
-      m.invalidateSize();
-      setMapReady(true);
-    }).catch(e=>{
-      if(!gone)setMapError((e as Error).message);
-    });
-    return()=>{
-      gone=true;
-      if(m)m.remove();
-      map.current=null;
-      draftLayer.current=null;
-      base.current=null;
-      satellite.current=false;
-      setMapReady(false);
-    };
-  },[location?.latitude,location?.longitude]);
-
-  // Update polygon and draggable pins on map
-  useEffect(()=>{
-    if(!map.current||!(window as any).L)return;
-    const L=(window as any).L;
-    draftLayer.current?.remove();
-    const layers=L.layerGroup().addTo(map.current);
-    draftLayer.current=layers;
-
-    if(points.length>=3){
-      L.polygon(points.map(p=>[p[1],p[0]]),{color:'#176B45',fillColor:'#4ea56b',fillOpacity:.29,weight:3}).addTo(layers);
-    }else if(points.length>1){
-      L.polyline(points.map(p=>[p[1],p[0]]),{color:'#176B45',weight:3}).addTo(layers);
-    }
-
-    points.forEach((p,i)=>{
-      const marker=L.marker([p[1],p[0]],{draggable:true}).addTo(layers);
-      marker.bindTooltip(String(i+1));
-      marker.on('dragend',(e:any)=>{
-        const ll=e.target.getLatLng();
-        setPoints(old=>old.map((item,j)=>i===j?[Number(ll.lng.toFixed(7)),Number(ll.lat.toFixed(7))]:item));
-        setNotice(`Pin ${i+1} adjusted. Tap "${editingFarmId?'Save boundary changes':t('saveFarm')}" to save.`);
-      });
-    });
-  },[points,mapReady,editingFarmId]);
-
-  // Satellite vs Street layer toggle
-  useEffect(()=>{
-    if(!mapReady||!map.current||!(window as any).L)return;
-    if(base.current&&satellite.current===viewSatellite)return;
-    satellite.current=viewSatellite;
-    const L=(window as any).L,m=map.current,previous=base.current;
-    const tile=viewSatellite?
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri, Maxar, Earthstar Geographics and GIS User Community',maxZoom:19}):
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19});
-    let failed=0,closed=false;
-    setSwitching(true);
-    setImageryError('');
-    tile.on('tileload',()=>{if(!closed)setSwitching(false);});
-    tile.on('tileerror',()=>{
-      failed++;
-      if(!closed&&failed>=3){
-        setSwitching(false);
-        setImageryError('Map images could not load. Check your connection or choose Street map.');
-      }
-    });
-    tile.addTo(m);
-    tile.bringToBack();
-    base.current=tile;
-    if(previous&&previous!==tile)m.removeLayer(previous);
-    const timer=window.setTimeout(()=>{if(!closed)setSwitching(false);},9000);
-    return()=>{closed=true;window.clearTimeout(timer);if(m.hasLayer(tile))m.removeLayer(tile);};
-  },[viewSatellite,mapReady]);
-
-  async function save(){
-    if(points.length<3){
-      setError('Please mark at least three corners on the map.');
+  function moveCorner(i:number,at:{lat:number;lng:number}){
+    setPoints(old=>old.map((p,j)=>i===j?corner(at):p));
+    setNotice(t('Corner {{n}} moved. Save when you are ready.',{n:i+1}));
+  }
+  function addTyped(){
+    const at={lat:Number(typed.lat),lng:Number(typed.lng)};
+    if(!typed.lat.trim()||!typed.lng.trim()||!(Math.abs(at.lat)<=90)||!(Math.abs(at.lng)<=180)){
+      setError(t('Type a latitude between -90 and 90 and a longitude between -180 and 180, for example 6.72 and -1.62.'));
       return;
     }
-    setBusy(true);
-    setError('');
-    setNotice('');
+    addCorner(at);
+    setTyped({lat:'',lng:''});
+    map.current?.panTo(at);
+  }
+  function startNew(){
+    setPoints([]);setEditingId(null);setSaved(null);setName(t('My farm'));setError('');
+    setNotice(t('Ready for a new field. Mark at least 3 corners.'));
+  }
+  function edit(f:MappedFarm){
+    setEditingId(f.id);setName(f.name);setSaved(null);setError('');
+    setPoints(f.hasBoundary?f.coordinates:[]);
+    if(f.hasBoundary)showCorners(f.coordinates);else map.current?.setView([f.latitude,f.longitude],17);
+    setNotice(t(f.hasBoundary?'{{name}} is on the map. Move any corner to change its edge.':'The map shows {{name}}. Mark at least 3 corners to draw its edge.',{name:f.name}));
+    dom.current?.scrollIntoView({block:'center'});
+  }
+
+  async function save(){
+    setBusy(true);setError('');setNotice('');
     try{
-      const midLat=points.reduce((s,p)=>s+p[1],0)/points.length;
-      const midLon=points.reduce((s,p)=>s+p[0],0)/points.length;
-      const linkExisting=!activeFarmId&&existingPlannerSessionId&&location&&Math.abs(midLat-location.latitude)<0.02&&Math.abs(midLon-location.longitude)<0.02?existingPlannerSessionId:null;
-      const targetId=editingFarmId||activeFarmId;
-      const active=farms.find(item=>item.id===targetId);
-
-      const farm=active
-        ? await api<MappedFarm>(`/api/mapped-farms/${query(active.id)}/boundary`,{
-            method:'PATCH',
-            headers:auth(),
-            body:JSON.stringify({coordinates:points})
-          })
-        : await api<MappedFarm>('/api/mapped-farms',{
-            method:'POST',
-            headers:auth(),
-            body:JSON.stringify({
-              name:name.trim()||'My farm',
-              coordinates:points,
-              latitude:midLat,
-              longitude:midLon,
-              existingPlannerSessionId:linkExisting
-            })
-          });
-
-      setEditingFarmId(farm.id);
-      setJustSavedFarm(farm);
-      // NOTE: We DO NOT call setPoints([]) here! Pins and polygon stay on the map so user can see and adjust them!
-      setNotice(`✓ ${farm.name} boundary saved (about ${acresText(farm.areaHectares)} acres). You can drag the corner pins any time to adjust it.`);
-      await loadFarms();
-    }catch(e){
-      setError((e as Error).message);
-    }finally{
-      setBusy(false);
-    }
+      const lat=points.reduce((s,p)=>s+p[1],0)/points.length,lng=points.reduce((s,p)=>s+p[0],0)/points.length;
+      // Answers given before the farm was on the map stay with it, when it is the same place.
+      const near=location&&Math.abs(lat-location.latitude)<.02&&Math.abs(lng-location.longitude)<.02;
+      const farm=editing
+        ?await saveBoundary(editing.id,points)
+        :await createFarm({name:name.trim()||t('My farm'),coordinates:points,latitude:lat,longitude:lng,existingPlannerSessionId:near?existingPlannerSessionId:null});
+      setEditingId(farm.id);setSaved(farm);
+      setNotice(t('{{name}} is saved, about {{area}} acres. You can move the corners at any time.',{name:farm.name,area:acresText(farm.areaHectares)}));
+      await onChanged();
+    }catch(e){setError(e instanceof Error?e.message:String(e));}
+    finally{setBusy(false);}
   }
-
-  function inspectFarmPins(f:MappedFarm){
-    setEditingFarmId(f.id);
-    setName(f.name);
-    setError('');
-    setJustSavedFarm(null);
-    if(f.coordinates&&f.coordinates.length>=3){
-      setPoints(f.coordinates);
-      if(map.current&&(window as any).L){
-        const bounds=f.coordinates.map(p=>[p[1],p[0]]);
-        map.current.fitBounds(bounds,{padding:[40,40]});
-      }
-      setNotice(`${f.name} is on the map. Drag any corner pin to adjust the boundary.`);
-    }else{
-      setPoints([]);
-      if(map.current){
-        map.current.setView([f.latitude,f.longitude],17);
-      }
-      setNotice(`Centered on ${f.name}. Tap 3 or more corners on the satellite map to draw its boundary.`);
-    }
-    dom.current?.scrollIntoView({behavior:'smooth',block:'center'});
-  }
-
-  function startNewBoundary(){
-    setPoints([]);
-    setEditingFarmId(null);
-    setJustSavedFarm(null);
-    setName('My farm');
-    setNotice('Ready to mark a new boundary. Tap 3 or more corners on the map.');
-  }
-
-  async function remove(id:string){
-    if(!window.confirm('Delete this farm from this browser session?'))return;
-    setError('');
-    try{
-      await api('/api/mapped-farms/'+query(id),{method:'DELETE',headers:auth()});
-      if(editingFarmId===id){
-        setEditingFarmId(null);
-        setPoints([]);
-      }
-      await loadFarms();
-    }catch(e){
-      setError((e as Error).message);
-    }
-  }
-
-  const selectFarm=(f:MappedFarm)=>{
-    onUseLocation({latitude:f.latitude,longitude:f.longitude,label:f.name,source:'mapped farm location'},f);
-    setNotice(`Opening ${f.name}. Its crops, soil profile and rotation plan are active.`);
-  };
 
   return (
     <div className="farm-map-page screen-main">
       <div className="page-title">
-        <span className="eyebrow">YOUR LAND ON THE MAP</span>
         <h1>{t('mapTitle')}</h1>
         <p>{t('mapHelp')}</p>
       </div>
 
-      {!location ? (
-        <div className="home-card">
-          <h2>First, find your farm's area</h2>
-          <p>Search for your town or use your phone location. Then come back here to mark the field.</p>
-          <Button onClick={onLocation}><MapPin size={17}/> {t('chooseLocation')}</Button>
+      <section className="home-card farm-map-container">
+        <h2><MapPin size={22} aria-hidden="true"/> {editing?.name||location?.label||t('New field')}</h2>
+        <p className="map-note"><Info size={17} aria-hidden="true"/> {t('Tap each corner of your field. Or move the map until the cross is on a corner, then press Add a corner at the cross.')}</p>
+        <div className="farm-map-wrap">
+          <div ref={dom} className="farm-map-canvas" role="application" aria-label={t('Map of your field. Move it with the arrow keys and zoom with plus and minus.')}/>
+          <span className="map-cross" aria-hidden="true"/>
         </div>
-      ) : (
-        <section className="home-card farm-map-container">
-          <div className="section-head-simple">
-            <h2><MapPin size={22}/> {location.label||'Selected area'}</h2>
-            <button onClick={onLocation} className="quiet-action">{t('changeLocation')}</button>
-          </div>
+        {tilesFailed&&<Status type="warn">{t('Map pictures could not load. You can still type the corners below.')}</Status>}
 
-          <div className="farm-map-wrap">
-            <div
-              ref={dom}
-              className="farm-map-canvas"
-              role="application"
-              aria-label="Interactive farm boundary map. Click to add farm corners. You can drag markers to correct their positions."
-            />
-            {mapError && (
-              <div className="map-error">
-                Map unavailable: {mapError}. You can still choose your town using Location.
-              </div>
-            )}
-          </div>
+        <div className="map-tools">
+          <button type="button" className="map-add" onClick={()=>addCorner(map.current!.getCenter())} disabled={points.length>=MAX_CORNERS}><Plus size={17} aria-hidden="true"/><span>{t('Add a corner at the cross')}</span></button>
+          <button type="button" aria-pressed={satellite} onClick={()=>setSatellite(x=>!x)}><Layers size={17} aria-hidden="true"/><span>{t('satelliteMap')}</span></button>
+          <button type="button" disabled={!points.length} onClick={()=>setPoints(v=>v.slice(0,-1))}><Undo2 size={17} aria-hidden="true"/><span>{t('undoPoint')}</span></button>
+          <button type="button" disabled={!points.length} onClick={()=>setPoints([])}><Trash2 size={17} aria-hidden="true"/><span>{t('clearPoints')}</span></button>
+          <button type="button" onClick={startNew}><Plus size={17} aria-hidden="true"/><span>{t('New field')}</span></button>
+        </div>
 
-          <div className="map-tools">
-            <button
-              type="button"
-              aria-pressed={viewSatellite}
-              onClick={()=>setViewSatellite(x=>!x)}
-              disabled={!mapReady}
-            >
-              <Layers size={17}/>
-              <span>{viewSatellite?t('streetMap'):t('satelliteMap')}</span>
-            </button>
-            <button
-              type="button"
-              disabled={!points.length}
-              onClick={()=>setPoints(v=>v.slice(0,-1))}
-            >
-              <Undo2 size={17}/>
-              <span>{t('undoPoint')}</span>
-            </button>
-            <button
-              type="button"
-              disabled={!points.length}
-              onClick={()=>setPoints([])}
-            >
-              <Trash2 size={17}/>
-              <span>{t('clearPoints')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={startNewBoundary}
-              title="Start a fresh boundary drawing"
-            >
-              <Plus size={17}/>
-              <span>New Field</span>
-            </button>
-          </div>
+        <details className="farmer-optional map-corners">
+          <summary>{t('Corners as a list ({{count}})',{count:points.length})}</summary>
+          <ol>
+            {points.map((p,i)=>(
+              <li key={i}>
+                <span>{i+1}. {p[1]}, {p[0]}</span>
+                <button type="button" onClick={()=>moveCorner(i,map.current!.getCenter())} aria-label={t('Move corner {{n}} to the cross',{n:i+1})}>{t('Move to the cross')}</button>
+                <button type="button" onClick={()=>setPoints(v=>v.filter((_,j)=>j!==i))} aria-label={t('Remove corner {{n}}',{n:i+1})}>{t('Remove')}</button>
+              </li>
+            ))}
+          </ol>
+          <form className="map-typed" onSubmit={e=>{e.preventDefault();addTyped();}}>
+            <label><span>{t('latitude')}</span><input inputMode="text" value={typed.lat} onChange={e=>setTyped({...typed,lat:e.target.value})} placeholder="6.72"/></label>
+            <label><span>{t('longitude')}</span><input inputMode="text" value={typed.lng} onChange={e=>setTyped({...typed,lng:e.target.value})} placeholder="-1.62"/></label>
+            <Button type="submit" kind="outline">{t('Add this corner')}</Button>
+          </form>
+        </details>
 
-          {switching && <p className="map-switch-status" role="status">{t('mapLoading')}</p>}
-          {imageryError && <Status type="warn">{imageryError}</Status>}
-
-          <p className="map-note">
-            <Info size={17}/> Satellite pictures help you locate field corners. You can drag any marker to adjust its position.
-          </p>
-
-          <div className="farm-drawing">
-            <strong>
-              <Check size={16}/> {points.length} boundary points marked {points.length>=3?'· ready to save':'· tap at least 3 corners'}
-            </strong>
-
+        <div className="farm-drawing">
+          <strong role="status">
+            {points.length>=3?t('{{count}} corners marked. Ready to save.',{count:points.length}):t('{{count}} corners marked. You need at least 3.',{count:points.length})}
+          </strong>
+          {!editing&&(
             <label className="farm-name-label">
               <span>{t('farmName')}</span>
-              <input
-                maxLength={60}
-                value={name}
-                onChange={e=>setName(e.target.value)}
-                placeholder="e.g. Ejisu Maize Field"
-              />
+              <input maxLength={60} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Ejisu Maize Field"/>
             </label>
-
-            <div className="farm-drawing-actions">
-              <Button
-                disabled={busy||points.length<3}
-                onClick={()=>void save()}
-              >
-                <Save size={17}/> {editingFarmId ? 'Save boundary changes' : t('saveFarm')}
-              </Button>
-
-              {(justSavedFarm || (editingFarmId && farms.find(f=>f.id===editingFarmId))) && (
-                <button
-                  type="button"
-                  className="continue-flow-btn"
-                  onClick={()=>{
-                    const target = justSavedFarm || farms.find(f=>f.id===editingFarmId);
-                    if(target && onContinueToProfile) onContinueToProfile(target);
-                    else onLocation();
-                  }}
-                >
-                  <span>Continue to Farm Questionnaire</span>
-                  <ArrowRight size={18}/>
-                </button>
-              )}
-            </div>
+          )}
+          <div className="farm-drawing-actions">
+            <Button disabled={busy||points.length<3} onClick={save}><Save size={17} aria-hidden="true"/> {t(editing?'Save the new edge':'saveFarm')}</Button>
+            {editing&&<Button kind="outline" onClick={()=>onContinue(editing)}>{t(editing.profileStatus==='ready'?'openFarm':'Continue with this farm')} <ArrowRight size={18} aria-hidden="true"/></Button>}
           </div>
+        </div>
+        {notice&&<Status type="info">{notice}</Status>}
+        {error&&<Status type="error">{error}</Status>}
+      </section>
 
-          {notice && <Status type="info">{notice}</Status>}
-          {error && <Status type="error">{error}</Status>}
-        </section>
-      )}
-
-      {/* Saved Farms Section */}
       <section className="home-card">
         <div className="section-head-simple">
-          <h2><LocateFixed size={22}/> {t('mySavedFarms')}</h2>
-          <button className="quiet-action" onClick={onAddFarm}>Add a farm</button>
-          <span className="data-pill">{farms.length}</span>
+          <h2><LocateFixed size={22} aria-hidden="true"/> {t('mySavedFarms')}</h2>
+          <button type="button" className="quiet-action" onClick={onAddFarm}>{t('addNewFarm')}</button>
         </div>
-
-        {farms.length===0 ? (
-          <p>{t('noFarms')}</p>
-        ) : (
-          <div className="saved-farm-list">
-            {farms.map(f=>{
-              const distance=location&&activeFarmId!==f.id?distanceKm(location,f):null;
-              const isSelected = activeFarmId === f.id;
-              return (
-                <article key={f.id} className={isSelected?'selected-farm-card':''}>
-                  <div className="saved-farm-info">
-                    <div className="saved-farm-title-row">
-                      <strong>{f.name}</strong>
-                      {isSelected && <span className="saved-farm-badge">Active</span>}
-                    </div>
-                    <small>
-                      {f.hasBoundary?`About ${acresText(f.areaHectares)} acres, boundary drawn`:'Pinned location · boundary not drawn'}
-                      {' · '}
-                      {f.profileStatus==='ready'?t('planSaved'):f.profileStatus==='draft'?t('inProgress'):t('planNotStarted')}
-                      {f.lastCropName?` · Last crop: ${f.lastCropName}`:''}
-                      {distance!==null?` · ${distance>=25?`About ${Math.round(distance)} km away`:'Same local area'}`:''}
-                    </small>
-                  </div>
-
-                  <div className="saved-farm-actions">
-                    <button
-                      type="button"
-                      onClick={()=>inspectFarmPins(f)}
-                      title="View or drag pins on satellite map"
-                    >
-                      <MapPin size={15}/>
-                      <span>{f.hasBoundary ? 'View/Edit Pins' : 'Draw Pins'}</span>
-                    </button>
-
-                    {f.profileStatus !== 'ready' ? (
-                      <button
-                        type="button"
-                        className="primary-farm-btn"
-                        onClick={()=>onContinueToProfile ? onContinueToProfile(f) : selectFarm(f)}
-                      >
-                        <span>Setup Farm</span>
-                        <ArrowRight size={15}/>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={isSelected ? '' : 'primary-farm-btn'}
-                        onClick={()=>selectFarm(f)}
-                      >
-                        <span>{isSelected ? 'Active Farm' : t('openFarm')}</span>
-                        <ArrowRight size={15}/>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={()=>onViewFarm(f)}
-                    >
-                      Details
-                    </button>
-
-                    <button
-                      type="button"
-                      className="delete-farm"
-                      onClick={()=>void remove(f.id)}
-                      aria-label={`Delete ${f.name}`}
-                    >
-                      <Trash2 size={16}/>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-        <p className="fine-print">
-          Each farm keeps its own crop profile and latest plan. This browser session is saved locally.
-        </p>
+        {!farms.length&&<p>{t('noFarms')}</p>}
+        <ul className="saved-farm-list">
+          {farms.map(f=>{
+            const open=activeFarmId===f.id,km=location&&!open?distanceKm(location,f):null;
+            return (
+              <li key={f.id} className={open?'selected-farm-card':''}>
+                <div className="saved-farm-info">
+                  <div className="saved-farm-title-row"><strong>{f.name}</strong>{open&&<span className="saved-farm-badge">{t('activeBadge')}</span>}</div>
+                  <small>
+                    {f.hasBoundary?t('acresWithBoundary',{area:acresText(f.areaHectares)}):t('locationPinSaved')}
+                    {' · '}{t(f.profileStatus==='ready'?'planSaved':f.profileStatus==='draft'?'inProgress':'planNotStarted')}
+                    {f.lastCropName?` · ${t('Last crop')}: ${f.lastCropName}`:''}
+                    {km!==null&&km>=25?` · ${t('About {{km}} km away',{km:Math.round(km)})}`:''}
+                  </small>
+                </div>
+                <div className="saved-farm-actions">
+                  <button type="button" onClick={()=>edit(f)}><MapPin size={15} aria-hidden="true"/><span>{t(f.hasBoundary?'Change its edge':'Draw its edge')}</span></button>
+                  {!open&&<button type="button" className="primary-farm-btn" onClick={()=>onOpenFarm(f)}><span>{t('openFarm')}</span><ArrowRight size={15} aria-hidden="true"/></button>}
+                  <button type="button" onClick={()=>onViewFarm(f)}>{t('details')}</button>
+                  <button type="button" className="delete-farm" onClick={()=>deletion.ask(f)} aria-haspopup="dialog" aria-label={`${t('delete')} ${f.name}`}><Trash2 size={16}/></button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
+      {deletion.dialog}
     </div>
   );
 }

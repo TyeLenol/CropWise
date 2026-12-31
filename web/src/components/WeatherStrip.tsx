@@ -4,6 +4,10 @@
  * Two measures, two rows, never two y-scales on one plot.
  */
 
+import {dayRainWord} from '../farmerWords';
+import {useT} from '../i18n';
+import {useWidth} from './useWidth';
+
 export type StripDay = {
   date: string;
   highC?: number | null;
@@ -21,8 +25,6 @@ const BAR = 22;
 
 const ok = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
-import {useWidth} from './useWidth';
-import {dayRainWord} from '../farmerWords';
 
 export function WeatherStrip({
   days,
@@ -40,6 +42,7 @@ export function WeatherStrip({
   /** Words for the day's rain in the day buttons' accessible names. */
   rainLabel?: (mm: number) => string;
 }) {
+  const t = useT();
   const list = days.slice(0, 7);
   const [ref, W] = useWidth<HTMLDivElement>(644);
   const COL = W / Math.max(1, list.length);
@@ -68,11 +71,11 @@ export function WeatherStrip({
     <div className="wx-strip" ref={ref}>
       <div className="wx-strip-head">
         <ul className="season-ribbon-key" aria-hidden="true">
-          <li><i className="k-line" style={{width: 14, height: 0, borderTop: '2px solid var(--heat)'}} />Daytime high</li>
-          <li><i className="k-bar" />Rain (taller bar, more rain)</li>
-          <li>Rain chance below each day</li>
+          <li><i className="k-line" style={{width: 14, height: 0, borderTop: '2px solid var(--heat)'}} />{t('Daytime high')}</li>
+          <li><i className="k-bar" />{t('Rain (taller bar, more rain)')}</li>
+          <li>{t('Rain chance below each day')}</li>
         </ul>
-        {updated && <span>Updated {updated}</span>}
+        {updated && <span>{t('Updated {{time}}', {time: updated})}</span>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {list.map((d, i) => (
@@ -102,20 +105,21 @@ export function WeatherStrip({
           );
         })}
       </svg>
-      <div className="wx-days" role="tablist" aria-label="7 day forecast" style={{gridTemplateColumns: `repeat(${list.length}, 1fr)`}}>
+      <div className="wx-days" role="group" aria-label={t('sevenDayOutlook')} style={{gridTemplateColumns: `repeat(${list.length}, 1fr)`}}>
         {list.map((d, i) => {
           const name = dayName(d.date, i);
+          const chance = ok(d.rainProbability) ? `${Math.round(d.rainProbability)}%` : '–';
+          // Starts with the words on the button, so people who speak to their phone can say them.
           const label = [
-            name,
-            ok(d.highC) ? `high ${Math.round(d.highC)}°C` : null,
-            ok(d.lowC) ? `low ${Math.round(d.lowC)}°C` : null,
+            `${name} ${chance} ${t('rainChance')}`,
+            ok(d.highC) ? `${t('High')} ${Math.round(d.highC)}°C` : null,
+            ok(d.lowC) ? `${t('Low')} ${Math.round(d.lowC)}°C` : null,
             ok(d.rainMm) ? rainLabel(d.rainMm) : null,
-            ok(d.rainProbability) ? `${Math.round(d.rainProbability)}% chance of rain` : null,
           ].filter(Boolean).join(', ');
           return (
-            <button key={d.date} type="button" role="tab" aria-selected={i === selected} aria-label={label} className={i === selected ? 'active' : ''} onClick={() => onSelect(i)}>
+            <button key={d.date} type="button" aria-pressed={i === selected} aria-label={label} className={i === selected ? 'active' : ''} onClick={() => onSelect(i)}>
               <span className="wx-day-name">{name}</span>
-              <small>{ok(d.rainProbability) ? `${Math.round(d.rainProbability)}%` : '–'}</small>
+              {' '}<small>{chance}</small>
             </button>
           );
         })}

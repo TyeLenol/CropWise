@@ -4,17 +4,14 @@ No rotation plan or synthetic climate/crop data are produced here. A session ID
 is a bearer identifier in this account-free local prototype.
 """
 import copy
+import hashlib
 import json
 import math
-import re
-import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path
 from uuid import UUID
 
-from backend import crops, config
+from backend import crops, config, storage
 
-ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = config.get_data_dir() / 'farm_profiles.sqlite3'
 CROP_BY_ID = {c['id']: c for c in crops.CATALOG['crops']}
 
@@ -50,16 +47,35 @@ def valid_session_id(value):
         return False
 
 
-def db():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, timeout=10)
-    con.execute('''CREATE TABLE IF NOT EXISTS farm_profiles (
+SCHEMA = ('''CREATE TABLE IF NOT EXISTS farm_profiles (
         session_id TEXT PRIMARY KEY,
         context_json TEXT NOT NULL,
         profile_json TEXT,
         completed INTEGER NOT NULL DEFAULT 0,
-        updated_at TEXT NOT NULL)''')
-    return con
+        updated_at TEXT NOT NULL)''',
+    '''CREATE TABLE IF NOT EXISTS rotation_plans (
+        session_id TEXT PRIMARY KEY, profile_updated_at TEXT NOT NULL,
+        report_json TEXT NOT NULL, updated_at TEXT NOT NULL)''')
+
+
+def db():
+    # Profiles and plans share one store, so a farm can be deleted in one transaction.
+    return storage.connect(DB_PATH, SCHEMA)
+
+
+def profile_key(context, profile):
+    """Fingerprint of the farm answers a plan was made from.
+
+    A plan belongs to a farm only while this key matches. Unlike a timestamp, it
+    survives a restore from the browser and an edit that is undone again.
+    """
+    if not profile:
+        return None
+    basis = {'location': context.get('location'), 'profile': profile,
+             'seasons': [[s.get('id'), s.get('start_month'), s.get('end_month')]
+                         for s in context.get('seasons', []) if isinstance(s, dict)]}
+    raw = json.dumps(basis, sort_keys=True, separators=(',', ':')).encode()
+    return hashlib.sha256(raw).hexdigest()[:24]
 
 
 def get(session_id):
@@ -68,16 +84,26 @@ def get(session_id):
     with db() as con:
         row = con.execute('SELECT context_json, profile_json, completed, updated_at FROM farm_profiles WHERE session_id=?', (session_id,)).fetchone()
     if not row:
-        raise FarmProfileError('No saved farm session found. Please select your crops again in Stage 3.')
-    return {'sessionId': session_id, 'context': json.loads(row[0]), 'farmProfile': json.loads(row[1]) if row[1] else None,
-            'completed': bool(row[2]), 'updatedAt': row[3]}
+        raise FarmProfileError('No saved farm session found. Please choose your crops again.')
+    context, profile = json.loads(row[0]), json.loads(row[1]) if row[1] else None
+    return {'sessionId': session_id, 'context': context, 'farmProfile': profile,
+            'completed': bool(row[2]), 'updatedAt': row[3], 'profileKey': profile_key(context, profile)}
+
+
+def delete(session_id):
+    """Remove a farm's answers and its plan together."""
+    if not valid_session_id(session_id):
+        raise FarmProfileError('Invalid session ID.')
+    with db() as con:
+        con.execute('DELETE FROM rotation_plans WHERE session_id=?', (session_id,))
+        con.execute('DELETE FROM farm_profiles WHERE session_id=?', (session_id,))
 
 
 def create_context(session_id, location, selected_ids, seasons, climate_period, source):
     if not valid_session_id(session_id):
         raise FarmProfileError('Invalid session ID.')
     if not isinstance(selected_ids, list) or len(set(selected_ids)) < 2:
-        raise FarmProfileError('Choose at least two different crops in Stage 3 before continuing.')
+        raise FarmProfileError('Choose at least two different crops before you continue.')
     if any(not isinstance(c, str) or c not in CROP_BY_ID for c in selected_ids):
         raise FarmProfileError('Crop selection contains a crop not found in the existing catalog.')
     if not isinstance(seasons, list) or not seasons:
@@ -98,7 +124,7 @@ def create_context(session_id, location, selected_ids, seasons, climate_period, 
         if row:
             previous = json.loads(row[0])
             if previous['location'] != context['location'] or previous['seasons'] != context['seasons']:
-                raise FarmProfileError('Your farm location or detected seasons changed. Start a new Farm Profile from Stage 3.')
+                raise FarmProfileError('Your farm location or detected seasons changed. Choose your crops again to update your farm details.')
             con.execute('UPDATE farm_profiles SET updated_at=? WHERE session_id=?', (now, session_id))
         else:
             con.execute('INSERT INTO farm_profiles(session_id,context_json,profile_json,completed,updated_at) VALUES (?,?,?,?,?)',
@@ -307,34 +333,78 @@ def save(session_id, profile, finalize=False, context=None):
     return get(session_id)
 
 
-def rehydrate(session_id, context, profile=None, completed=False):
-    """Reconstitutes a farm session in database from client-stored context and profile.
-    Ensures zero session loss on serverless cold starts or server restarts.
+def clean_context(context):
+    """Accept a farm context from the browser only when every part checks out."""
+    problem = FarmProfileError('This saved farm could not be restored because some of its details are not valid.')
+    if not isinstance(context, dict):
+        raise problem
+    location, chosen, seasons = context.get('location'), context.get('selectedCrops'), context.get('seasons')
+    if not isinstance(location, dict) or not isinstance(chosen, list) or not isinstance(seasons, list):
+        raise problem
+    lat, lon = location.get('latitude'), location.get('longitude')
+    for value, limit in ((lat, 90), (lon, 180)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > limit:
+            raise problem
+    if not 2 <= len(chosen) <= len(CROP_BY_ID) or any(not isinstance(c, str) or c not in CROP_BY_ID for c in chosen):
+        raise problem
+    if not 1 <= len(seasons) <= 12:
+        raise problem
+    cleaned = []
+    for s in seasons:
+        if not isinstance(s, dict):
+            raise problem
+        numbers = [s.get(k) for k in ('id', 'start_month', 'end_month', 'length_days')]
+        texts = [s.get(k) for k in ('label', 'start_name', 'end_name')]
+        months = s.get('months')
+        if any(type(n) is not int or not 0 <= n <= 366 for n in numbers) or any(not isinstance(x, str) or len(x) > 60 for x in texts):
+            raise problem
+        if not all(1 <= n <= 12 for n in numbers[1:3]) or not isinstance(months, list) or len(months) > 12 or any(type(m) is not int or not 1 <= m <= 12 for m in months):
+            raise problem
+        cleaned.append({k: s[k] for k in ('id', 'label', 'start_month', 'end_month', 'start_name', 'end_name', 'months', 'length_days')})
+    return {'location': {'latitude': lat, 'longitude': lon}, 'selectedCrops': sorted(set(chosen)), 'seasons': cleaned,
+            'climatePeriod': str(context.get('climatePeriod') or '')[:60],
+            'climateSource': str(context.get('climateSource') or '')[:60]}
+
+
+def _moment(value):
+    try:
+        moment = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except (AttributeError, ValueError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def rehydrate(session_id, context, profile=None, completed=False, updated_at=None):
+    """Put a farm back from the browser's copy after the server lost its own.
+
+    The server's record wins unless the browser's copy is newer. Invalid answers
+    are refused, never stored as they came.
     """
     if not valid_session_id(session_id):
         raise FarmProfileError('Invalid session ID.')
-    if not isinstance(context, dict) or 'location' not in context or 'selectedCrops' not in context:
-        raise FarmProfileError('Invalid farm context.')
-    parsed_profile = None
-    if profile:
-        try:
-            parsed_profile = validate(profile, context, final=bool(completed))
-        except Exception:
-            try:
-                parsed_profile = validate(profile, context, final=False)
-            except Exception:
-                parsed_profile = profile
+    context = clean_context(context)
+    parsed = validate(profile, context, final=bool(completed)) if profile else None
+    if completed and not parsed:
+        raise FarmProfileError('A finished farm needs its answers.')
+    try:
+        existing = get(session_id)
+    except FarmProfileError:
+        existing = None
+    sent = _moment(updated_at)
+    if existing and sent and sent <= _moment(existing['updatedAt']):
+        return existing
+    if existing and parsed is None:
+        parsed, completed = existing['farmProfile'], existing['completed']
     now = datetime.now(timezone.utc).isoformat()
+    if sent and sent <= _moment(now):
+        now = updated_at  # keeps plans saved by earlier versions matched to these answers
     with db() as con:
         con.execute(
             '''INSERT INTO farm_profiles(session_id, context_json, profile_json, completed, updated_at)
                VALUES (?, ?, ?, ?, ?)
                ON CONFLICT(session_id) DO UPDATE SET
-               context_json=excluded.context_json,
-               profile_json=COALESCE(excluded.profile_json, farm_profiles.profile_json),
-               completed=MAX(farm_profiles.completed, excluded.completed),
-               updated_at=excluded.updated_at''',
-            (session_id, json.dumps(context), json.dumps(parsed_profile) if parsed_profile else None, int(completed), now)
+               context_json=excluded.context_json, profile_json=excluded.profile_json,
+               completed=excluded.completed, updated_at=excluded.updated_at''',
+            (session_id, json.dumps(context), json.dumps(parsed) if parsed else None, int(bool(completed)), now)
         )
     return get(session_id)
-

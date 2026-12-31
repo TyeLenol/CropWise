@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ.setdefault('Agronex_DATA_DIR', tempfile.mkdtemp())  # keep the user's cache untouched
+os.environ.setdefault('AGRONEX_DATA_DIR', tempfile.mkdtemp())  # keep the user's cache untouched
 
 from backend import climate  # noqa: E402
 

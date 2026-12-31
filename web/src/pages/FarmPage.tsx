@@ -1,7 +1,8 @@
-import {useT} from '../i18n';
-import {ArrowLeft,ArrowRight,Check,CloudRain,Leaf,MapPin,Sprout,Sun,Target} from 'lucide-react';
+import {useCropName,useT} from '../i18n';
+import {ArrowLeft,ArrowRight,Check,CloudRain,Leaf,Sprout,Sun,Target} from 'lucide-react';
 import type {ReactNode} from 'react';
 import type {CatalogCrop,FarmProfile,SavedProfile,CropRef} from '../types';
+import {StepLabel} from '../components/SetupHeader';
 import {Button,Field,Status} from '../components/UI';
 
 const HARVESTS: [string, string][] = [
@@ -11,6 +12,12 @@ const HARVESTS: [string, string][] = [
   ['over_a_year_ago', 'Over a year ago']
 ];
 
+/** The next twelve months in order, so the nearest harvest comes first. */
+const HARVEST_MONTHS: [number, string][] = Array.from({ length: 12 }, (_, i) => {
+  const d = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+  return [d.getMonth() + 1, d.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' })];
+});
+
 type Props = {
   saved: SavedProfile;
   profile: FarmProfile;
@@ -19,7 +26,8 @@ type Props = {
   screen: number;
   setScreen: (n: number) => void;
   saveState: string;
-  onFinalize: () => Promise<void>;
+  busy: boolean;
+  onFinalize: (answers?: FarmProfile) => Promise<void>;
   onBack: () => void;
   onSaveNow: () => Promise<void>;
   error: string;
@@ -33,12 +41,14 @@ export function FarmPage({
   screen,
   setScreen,
   saveState,
+  busy,
   onFinalize,
   onBack,
   onSaveNow,
   error
 }: Props) {
   const t = useT();
+  const cn = useCropName();
   const current = Math.max(0, Math.min(1, screen));
   const update = (patch: Partial<FarmProfile>) => onChange({ ...profile, ...patch });
   const crop = (id: string): CropRef => ({ crop: id, isOther: !catalog.some(c => c.id === id) });
@@ -54,7 +64,7 @@ export function FarmPage({
     !!profile.lastCropState &&
     !!profile.currentState &&
     !(profile.lastCropState === 'crop' && !profile.history[0]?.crop) &&
-    !(profile.currentState === 'growing' && !profile.currentCrop?.crop);
+    !(profile.currentState === 'growing' && !(profile.currentCrop?.crop && profile.currentCrop.expectedHarvestMonth));
 
   const prioritiesReady = !!profile.goal && !!profile.fallowPreference;
 
@@ -62,7 +72,7 @@ export function FarmPage({
     if (current === 0) {
       if (fieldReady) {
         setScreen(1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       }
       return;
     }
@@ -78,26 +88,26 @@ export function FarmPage({
       if (Object.keys(patch).length > 0) {
         onChange({ ...profile, ...patch });
       }
-      await onFinalize();
+      await onFinalize({ ...profile, ...patch });
     }
   }
 
   return (
     <section className="plan-flow">
       <header className="plan-flow-header">
-        <button onClick={() => (current === 0 ? onBack() : setScreen(0))} aria-label="Back">
+        <button onClick={() => (current === 0 ? onBack() : setScreen(0))} aria-label={t('back')}>
           <ArrowLeft size={20} />
         </button>
         <div>
-          <span>FARM DETAILS</span>
-          <strong>Step {current + 1} of 2</strong>
+          <StepLabel step={4} />
+          <strong>{t('profileTitle')}</strong>
         </div>
         <button onClick={() => void onSaveNow()} className="plan-save">
-          {t('saveDraft') || 'Save'}
+          {t('saveDraft')}
         </button>
       </header>
 
-      <div className="plan-progress" role="group" aria-label={`Step ${current + 1} of 2`}>
+      <div className="plan-progress" role="group" aria-label={t('profileTitle')}>
         {steps.map((step, index) => (
           <button
             key={step.label}
@@ -107,7 +117,7 @@ export function FarmPage({
             className={index < current ? 'done' : ''}
           >
             <i>{index < current ? <Check size={14} /> : index + 1}</i>
-            <span>{step.label}</span>
+            <span>{t(step.label)}</span>
           </button>
         ))}
       </div>
@@ -115,33 +125,32 @@ export function FarmPage({
       <div className="plan-question">
         <div className="plan-question-art">
           <Icon size={28} />
-          <span>{data.label.toUpperCase()}</span>
+          <span>{t(data.label)}</span>
         </div>
-        <span className="eco-overline">A PLAN THAT FITS YOUR FIELD</span>
-        <h1>{data.title}</h1>
-        <p>{data.copy}</p>
+        <h1>{t(data.title)}</h1>
+        <p>{t(data.copy)}</p>
 
         {current === 0 && (
           <div className="plan-options">
             <div className="question-group">
-              <h2>Was a crop grown here recently?</h2>
+              <h2>{t('Was a crop grown here recently?')}</h2>
               <Choice
                 selected={profile.lastCropState === 'crop'}
                 icon={<Leaf size={22} />}
-                title="Yes, a crop was here"
-                copy="Tell us the latest crop grown on this land."
+                title={t('Yes, a crop was here')}
+                copy={t('Tell us the latest crop grown on this land.')}
                 onClick={() => update({ lastCropState: 'crop' })}
               />
               <Choice
                 selected={profile.lastCropState === 'none'}
                 icon={<Sun size={22} />}
-                title="No, this is a new or resting field"
-                copy="Start with a clean field history."
+                title={t('No, this is a new or resting field')}
+                copy={t('Nothing was planted here in the last year or more.')}
                 onClick={() => update({ lastCropState: 'none', history: [] })}
               />
               {profile.lastCropState === 'crop' && (
                 <div className="plan-detail grid-two">
-                  <Field label="Most recent crop">
+                  <Field label={t('Most recent crop')}>
                     <select
                       value={profile.history[0]?.crop || ''}
                       onChange={e =>
@@ -152,15 +161,15 @@ export function FarmPage({
                         })
                       }
                     >
-                      <option value="">Choose a crop</option>
+                      <option value="">{t('Choose a crop')}</option>
                       {catalog.map(item => (
                         <option key={item.id} value={item.id}>
-                          {item.name}
+                          {cn(item.id, item.name)}
                         </option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="When was it harvested?">
+                  <Field label={t('When was it harvested?')}>
                     <select
                       value={profile.history[0]?.harvested || 'last_season'}
                       onChange={e =>
@@ -171,7 +180,7 @@ export function FarmPage({
                     >
                       {HARVESTS.map(([val, label]) => (
                         <option key={val} value={val}>
-                          {label}
+                          {t(label)}
                         </option>
                       ))}
                     </select>
@@ -181,24 +190,24 @@ export function FarmPage({
             </div>
 
             <div className="question-group">
-              <h2>Is anything growing there now?</h2>
+              <h2>{t('Is anything growing there now?')}</h2>
               <Choice
                 selected={profile.currentState === 'growing'}
                 icon={<Sprout size={22} />}
-                title="Yes, a crop is growing"
-                copy="We will plan around it so you can harvest first."
+                title={t('Yes, a crop is growing')}
+                copy={t('We will plan around it so you can harvest first.')}
                 onClick={() => update({ currentState: 'growing' })}
               />
               <Choice
                 selected={profile.currentState === 'empty'}
                 icon={<Sun size={22} />}
-                title="No, the field is ready"
-                copy="Nothing is growing right now."
+                title={t('No, the field is ready')}
+                copy={t('Nothing is growing right now.')}
                 onClick={() => update({ currentState: 'empty', currentCrop: null })}
               />
               {profile.currentState === 'growing' && (
-                <div className="plan-detail">
-                  <Field label="Crop growing now">
+                <div className="plan-detail grid-two">
+                  <Field label={t('Crop growing now')}>
                     <select
                       value={profile.currentCrop?.crop || ''}
                       onChange={e =>
@@ -206,16 +215,35 @@ export function FarmPage({
                           currentCrop: e.target.value
                             ? {
                                 ...crop(e.target.value),
-                                expectedHarvestMonth: profile.currentCrop?.expectedHarvestMonth || new Date().getMonth() + 1
+                                expectedHarvestMonth: profile.currentCrop?.expectedHarvestMonth
                               }
                             : null
                         })
                       }
                     >
-                      <option value="">Choose a crop</option>
+                      <option value="">{t('Choose a crop')}</option>
                       {catalog.map(item => (
                         <option key={item.id} value={item.id}>
-                          {item.name}
+                          {cn(item.id, item.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={t('When will you harvest it?')}>
+                    <select
+                      disabled={!profile.currentCrop?.crop}
+                      value={profile.currentCrop?.expectedHarvestMonth || ''}
+                      onChange={e =>
+                        profile.currentCrop &&
+                        update({
+                          currentCrop: { ...profile.currentCrop, expectedHarvestMonth: Number(e.target.value) || undefined }
+                        })
+                      }
+                    >
+                      <option value="">{t('Choose a month')}</option>
+                      {HARVEST_MONTHS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>
@@ -229,66 +257,66 @@ export function FarmPage({
         {current === 1 && (
           <div className="plan-options">
             <div className="question-group">
-              <h2>What is most important this season?</h2>
+              <h2>{t('What is most important this season?')}</h2>
               <Choice
                 selected={profile.goal === 'income'}
                 icon={<Target size={22} />}
-                title="Earn more income"
-                copy="Prioritise high-value market crop options."
+                title={t('Earn more income')}
+                copy={t('Put crops that sell well first.')}
                 onClick={() => update({ goal: 'income' })}
               />
               <Choice
                 selected={profile.goal === 'household'}
                 icon={<Leaf size={22} />}
-                title="Feed my household"
-                copy="Prioritise nutritious food security for home."
+                title={t('Feed my household')}
+                copy={t('Put food crops for home first.')}
                 onClick={() => update({ goal: 'household' })}
               />
               <Choice
                 selected={profile.goal === 'soil'}
                 icon={<Sprout size={22} />}
-                title="Build healthier soil"
-                copy="Prioritise soil nitrogen recovery and vitality."
+                title={t('Build healthier soil')}
+                copy={t('Put crops that feed the soil first.')}
                 onClick={() => update({ goal: 'soil' })}
               />
               <Choice
                 selected={profile.goal === 'balanced'}
                 icon={<Sun size={22} />}
-                title="Balance my priorities"
-                copy="Find a practical middle ground for income and soil."
+                title={t('Balance my priorities')}
+                copy={t('A bit of income, food and soil care.')}
                 onClick={() => update({ goal: 'balanced' })}
               />
             </div>
 
             <div className="question-group">
-              <h2>Can the land rest between crops?</h2>
+              <h2>{t('Can the land rest between crops?')}</h2>
               <Choice
                 selected={profile.fallowPreference === 'short_cover_crop'}
                 icon={<Sprout size={22} />}
-                title="Use a short cover crop"
-                copy="Keep the soil protected and fed between main seasons."
+                title={t('Use a short cover crop')}
+                copy={t('Keep the soil protected and fed between main seasons.')}
                 onClick={() => update({ fallowPreference: 'short_cover_crop' })}
               />
               <Choice
                 selected={profile.fallowPreference === 'full_season'}
                 icon={<Sun size={22} />}
-                title="Rest for a full season"
-                copy="Leave the land to recover fully before next planting."
+                title={t('Rest for a full season')}
+                copy={t('Leave the land to recover fully before next planting.')}
                 onClick={() => update({ fallowPreference: 'full_season' })}
               />
               <Choice
                 selected={profile.fallowPreference === 'no_fallow'}
                 icon={<CloudRain size={22} />}
-                title="Keep farming"
-                copy="Plant continuously each available rainy season."
+                title={t('Keep farming')}
+                copy={t('Plant in every rainy season.')}
                 onClick={() => update({ fallowPreference: 'no_fallow' })}
               />
             </div>
 
             <details className="farmer-optional">
-              <summary>Improve this plan (optional)</summary>
+              <summary>{t('Improve this plan (optional)')}</summary>
               <div className="grid-two" style={{ marginTop: '12px' }}>
-                <Field label="Soil type">
+                <Field label={t('Soil type')}>
                   <select
                     value={profile.soil.type || ''}
                     onChange={e =>
@@ -300,13 +328,13 @@ export function FarmPage({
                       })
                     }
                   >
-                    <option value="">Not sure (standard loam)</option>
-                    <option value="sandy">Sandy</option>
-                    <option value="loam">Loamy</option>
-                    <option value="clay">Clay</option>
+                    <option value="">{t('Not sure')}</option>
+                    <option value="sandy">{t('Sandy')}</option>
+                    <option value="loam">{t('Loamy')}</option>
+                    <option value="clay">{t('Clay')}</option>
                   </select>
                 </Field>
-                <Field label="Water access">
+                <Field label={t('Water access')}>
                   <select
                     value={profile.water || ''}
                     onChange={e =>
@@ -316,10 +344,10 @@ export function FarmPage({
                       })
                     }
                   >
-                    <option value="">Not sure</option>
-                    <option value="rain_only">Rain-fed only</option>
-                    <option value="some_irrigation">Some irrigation</option>
-                    <option value="full_irrigation">Regular irrigation</option>
+                    <option value="">{t('Not sure')}</option>
+                    <option value="rain_only">{t('Rain-fed only')}</option>
+                    <option value="some_irrigation">{t('Some irrigation')}</option>
+                    <option value="full_irrigation">{t('Regular irrigation')}</option>
                   </select>
                 </Field>
               </div>
@@ -332,15 +360,15 @@ export function FarmPage({
 
       <div className="form-actions" style={{ marginTop: '24px' }}>
         <Button kind="outline" onClick={() => (current === 0 ? onBack() : setScreen(0))}>
-          <ArrowLeft size={18} /> {t('back') || 'Back'}
+          <ArrowLeft size={18} /> {t('back')}
         </Button>
-        <Button disabled={current === 0 ? !fieldReady : !prioritiesReady} onClick={next}>
-          {current === 1 ? 'Create my plan' : 'Continue'} <ArrowRight size={18} />
+        <Button disabled={busy || (current === 0 ? !fieldReady : !prioritiesReady)} onClick={next}>
+          {t(busy ? 'Making your plan…' : current === 1 ? 'Create my plan' : 'continue')} <ArrowRight size={18} />
         </Button>
       </div>
 
-      <p className="plan-autosave">
-        <MapPin size={15} /> {saveState}. Your plan stays private to this device.
+      <p className="plan-autosave" role="status">
+        <Check size={15} aria-hidden="true" /> {t(saveState)}.
       </p>
     </section>
   );

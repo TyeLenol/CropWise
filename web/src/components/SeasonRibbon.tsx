@@ -1,6 +1,6 @@
 import {useMemo, useState} from 'react';
 import type {Climate} from '../types';
-import {intlLocale, useLanguage} from '../i18n';
+import {intlLocale, useLanguage, useT} from '../i18n';
 import {useWidth} from './useWidth';
 import {monthRainWord} from '../farmerWords';
 
@@ -36,7 +36,8 @@ type Props = {
   className?: string;
 };
 
-export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm year', className = ''}: Props) {
+export function SeasonRibbon({climate, bandLabels, compact, title, className = ''}: Props) {
+  const t = useT();
   const language = useLanguage();
   const locale = intlLocale(language);
   const [hover, setHover] = useState<number | null>(null);
@@ -83,11 +84,11 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
   // Plain-language summary for screen readers and the caption.
   const seasonText = seasons.length
     ? seasons.map(s => `${s.label}: ${s.start_name} to ${s.end_name}`).join('; ')
-    : 'No clear rainy season was found in the climate record.';
+    : t('rainPeriodUnknown');
   const nowText =
     todaySeason >= 0
-      ? `Today falls in ${seasons[todaySeason].label}.`
-      : 'Today falls outside the rainy seasons.';
+      ? t('Today falls in {{season}}.', {season: seasons[todaySeason].label})
+      : t('Today falls outside the rainy seasons.');
 
   const h = hover !== null ? months[hover] : null;
   const savedCopy = climate.warnings?.find(w => w.includes('saved copy'))?.match(/downloaded ([\d-, ]+)/)?.[1];
@@ -95,11 +96,11 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
   return (
     <figure className={`season-ribbon ${compact ? 'is-compact' : ''} ${className}`}>
       <figcaption className="season-ribbon-head">
-        <strong>{title}</strong>
+        <strong>{title || t('Your farm year')}</strong>
         <span>{nowText}</span>
       </figcaption>
       <div className="season-ribbon-plot" ref={plotRef} onPointerLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rain through the year. ${seasonText}. ${nowText}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t('Rain through the year.')} ${seasonText}. ${nowText}`}>
           {/* Season bands: one wash per run of consecutive months (a season can wrap past December). */}
           {bandRuns.map(r => {
             const x = PAD_L + r.from * COL + 2;
@@ -191,22 +192,22 @@ export function SeasonRibbon({climate, bandLabels, compact, title = 'Your farm y
             role="status"
           >
             <strong>{h.long}</strong>
-            <span>{monthRainWord(h.rain)}</span>
+            <span>{t(monthRainWord(h.rain))}</span>
             {seasonOf(h.n) >= 0 && <span>{seasons[seasonOf(h.n)].label}</span>}
-            {lull.has(h.n) && <span>Usually less rain than the months around it</span>}
+            {lull.has(h.n) && <span>{t('Usually less rain than the months around it')}</span>}
           </div>
         )}
       </div>
       <ul className="season-ribbon-key" aria-hidden="true">
-        <li><i className="k-bar" />Rain (taller bar, more rain)</li>
-        {seasons.length > 0 && <li><i className="k-band" />Rainy season</li>}
-        {seasons.length > 0 && <li><i className="k-plant" />Planting starts</li>}
-        {lull.size > 0 && <li><i className="k-lull" />Rain usually dips</li>}
-        <li><i className="k-today" />Today</li>
+        <li><i className="k-bar" />{t('Rain (taller bar, more rain)')}</li>
+        {seasons.length > 0 && <li><i className="k-band" />{t('Rainy season')}</li>}
+        {seasons.length > 0 && <li><i className="k-plant" />{t('Planting starts')}</li>}
+        {lull.size > 0 && <li><i className="k-lull" />{t('Rain usually dips')}</li>}
+        <li><i className="k-today" />{t('Today')}</li>
       </ul>
       <p className="data-source">
-        From NASA rain records for this area, {climate.period}
-        {savedCopy ? ` (copy saved on ${savedCopy})` : ''}
+        {t('From NASA rain records for this area, {{period}}', {period: climate.period})}
+        {savedCopy ? ` (${t('copy saved on {{date}}', {date: savedCopy})})` : ''}
       </p>
     </figure>
   );

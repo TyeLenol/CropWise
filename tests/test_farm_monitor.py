@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import app
-from backend import farm_monitor, services, farm_profile, rotation
+from backend import farm_monitor, services, farm_profile, plan_store
 import json
 import sqlite3
 
@@ -37,7 +37,7 @@ def test_save_retrieve_delete_farm(tmp_path,monkeypatch):
     assert farm['areaHectares'] > 0
     assert len(client.get('/api/mapped-farms',headers=h).json()['farms'])==1
     assert len(client.get('/api/mapped-farms',headers=session()).json()['farms'])==0
-    assert client.delete('/api/mapped-farms/'+farm['id'],headers=session()).status_code==422
+    assert client.delete('/api/mapped-farms/'+farm['id'],headers=session()).status_code==404
     assert client.delete('/api/mapped-farms/'+farm['id'],headers=h).status_code==200
     assert client.get('/api/mapped-farms',headers=h).json()['farms']==[]
 
@@ -80,7 +80,7 @@ def test_weather_provider_failure_shows_error(monkeypatch):
     monkeypatch.setattr(services,'read_cache',lambda k:None)
     response=client.get('/api/weather?lat=6.6&lon=-1.6')
     assert response.status_code==503
-    assert 'forecast unavailable' in response.json()['detail'].lower()
+    assert 'not available right now' in response.json()['detail'].lower()
 
 
 def test_weather_rejects_invalid_lat():
@@ -149,7 +149,7 @@ def test_planner_relink_requires_owner_and_matching_location(tmp_path,monkeypatc
     farm_profile.create_context(new_id,{'latitude':6.651,'longitude':-1.599},['maize','cowpea'],sample_seasons(),'TEST','fixture')
     path=f'/api/mapped-farms/{a["id"]}/planner'
     body={'plannerSessionId':new_id}
-    assert client.patch(path,headers=other,json=body).status_code==422
+    assert client.patch(path,headers=other,json=body).status_code==404
     assert client.patch(f'/api/mapped-farms/{b["id"]}/planner',headers=user,json=body).status_code==422
     ok=client.patch(path,headers=user,json=body)
     assert ok.status_code==200,ok.text
@@ -171,18 +171,18 @@ def test_farm_plans_are_isolated_and_unchanged_save_preserves_them(tmp_path,monk
            'mustGrow':crops_selected,'fallowPreference':'short_cover_crop','horizonYears':3,'water':None}
         saved=farm_profile.save(farm['plannerSessionId'],p,True)
         assert saved['completed']
-        rotation.store_plan(saved,{'sessionId':farm['plannerSessionId'],'options':[{'id':farm['name']}]})
+        plan_store.store_plan(saved,{'sessionId':farm['plannerSessionId'],'options':[{'id':farm['name']}]})
     saved_a=farm_profile.get(a['plannerSessionId']);saved_b=farm_profile.get(b['plannerSessionId'])
-    assert rotation.get_plan(saved_a)['options'][0]['id']=='Maize plot'
-    assert rotation.get_plan(saved_b)['options'][0]['id']=='Legume plot'
+    assert plan_store.get_plan(saved_a)['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(saved_b)['options'][0]['id']=='Legume plot'
     again=farm_profile.save(a['plannerSessionId'],saved_a['farmProfile'],True)
     assert again['updatedAt']==saved_a['updatedAt']
-    assert rotation.get_plan(again)['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(again)['options'][0]['id']=='Maize plot'
     # Changing B's choices invalidates only B's plan; A stays accessible.
     changed=dict(saved_b['farmProfile'],goal='income')
     fresh_b=farm_profile.save(b['plannerSessionId'],changed,True)
-    assert rotation.get_plan(fresh_b) is None
-    assert rotation.get_plan(farm_profile.get(a['plannerSessionId']))['options'][0]['id']=='Maize plot'
+    assert plan_store.get_plan(fresh_b) is None
+    assert plan_store.get_plan(farm_profile.get(a['plannerSessionId']))['options'][0]['id']=='Maize plot'
 
 
 def test_new_map_can_link_existing_unmapped_profile(tmp_path,monkeypatch):
@@ -229,4 +229,4 @@ def test_farm_summary_is_owner_scoped_and_uses_point_location(tmp_path,monkeypat
     summary=response.json()
     assert summary['farm']['latitude']==6.7
     assert summary['profile']['selectedCrops']==['cowpea','maize']
-    assert client.get(f'/api/mapped-farms/{farm["id"]}/summary',headers=header()).status_code==422
+    assert client.get(f'/api/mapped-farms/{farm["id"]}/summary',headers=header()).status_code==404

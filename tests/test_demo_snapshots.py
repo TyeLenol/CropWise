@@ -37,3 +37,17 @@ def test_no_snapshot_means_no_data(monkeypatch, tmp_path):
     except services.ProviderUnavailable:
         return
     raise AssertionError('expected ProviderUnavailable when there is no live data and no saved copy')
+
+
+def test_a_demo_town_does_not_wait_for_nasa_twice(monkeypatch, tmp_path):
+    calls = []
+
+    async def hangs(url, params, headers=None, timeout=9, attempts=2):
+        calls.append(timeout * attempts)
+        raise climate.services.ProviderUnavailable('no answer')
+    monkeypatch.setattr(climate.services, 'request_json', hangs)
+    monkeypatch.setattr(climate.services, 'read_cache', lambda key: None)
+    monkeypatch.setattr(climate, '_nasa_failed_at', float('-inf'))
+    for lat, lon in ((9.4, -0.84), (6.6, 0.47)):
+        assert asyncio.run(climate.climate_report(lat, lon))['seasons']['seasons']
+    assert len(calls) <= 2 and max(calls) <= 6

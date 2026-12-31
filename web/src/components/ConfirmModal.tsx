@@ -1,120 +1,59 @@
-import { useEffect, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Button } from './UI';
+import type {ReactNode} from 'react';
+import {AlertTriangle} from 'lucide-react';
+import {useT} from '../i18n';
+import {Button,Status} from './UI';
+import {Dialog} from './Dialog';
 
-type Props = {
-  open: boolean;
-  title: string;
-  message: ReactNode;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  loading?: boolean;
-  onConfirm: () => void | Promise<void>;
-  onCancel: () => void;
-  danger?: boolean;
-};
-
-export function ConfirmModal({
-  open,
-  title,
-  message,
-  confirmLabel = 'Delete',
-  cancelLabel = 'Cancel',
-  loading = false,
-  onConfirm,
-  onCancel,
-  danger = true
-}: Props) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) {
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, loading, onCancel]);
-
-  if (!open) return null;
-
+export function ConfirmModal({title,message,confirmLabel,loading=false,error,onConfirm,onCancel}:{
+  title:string;message:ReactNode;confirmLabel:string;loading?:boolean;error?:string;
+  onConfirm:()=>void|Promise<void>;onCancel:()=>void;
+}){
+  const t=useT();
   return (
-    <div
-      className="cw-modal-scrim"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(16, 36, 25, 0.65)',
-        backdropFilter: 'blur(4px)',
-        WebkitBackdropFilter: 'blur(4px)',
-        display: 'grid',
-        placeItems: 'center',
-        zIndex: 1000,
-        padding: 16
-      }}
-      onClick={() => !loading && onCancel()}
-    >
-      <div
-        className="cw-modal-dialog"
-        style={{
-          width: 'min(100%, 420px)',
-          backgroundColor: '#fff',
-          borderRadius: 20,
-          padding: '24px',
-          boxShadow: '0 20px 45px rgba(0, 0, 0, 0.22)',
-          border: '1px solid var(--line)',
-          display: 'grid',
-          gap: 16
-        }}
-        onClick={e => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
-              backgroundColor: danger ? '#fee2e2' : 'var(--lime-soft)',
-              color: danger ? '#dc2626' : 'var(--forest)',
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0
-            }}
-          >
-            <AlertTriangle size={22} />
-          </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--ink)' }}>{title}</h3>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
-              {danger ? 'This action cannot be undone.' : 'Please confirm.'}
-            </span>
-          </div>
+    <Dialog className="confirm-scrim" labelledBy="confirm-title" onClose={onCancel} busy={loading}>
+      <div className="confirm-box">
+        <div className="confirm-head">
+          <span aria-hidden="true"><AlertTriangle size={22}/></span>
+          <h2 id="confirm-title">{title}</h2>
         </div>
-
-        <div style={{ color: 'var(--ink)', fontSize: '0.94rem', lineHeight: 1.5 }}>
-          {message}
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
-          <Button
-            kind="outline"
-            onClick={onCancel}
-            disabled={loading}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            kind={danger ? 'danger' : 'primary'}
-            onClick={onConfirm}
-            disabled={loading}
-          >
-            {loading ? 'Deleting…' : confirmLabel}
-          </Button>
+        <div className="confirm-text">{message}</div>
+        {error&&<Status type="error">{error}</Status>}
+        <div className="confirm-actions">
+          {/* First in the box, so focus starts on the safe choice. */}
+          <Button kind="outline" onClick={onCancel} disabled={loading}>{t('cancel')}</Button>
+          <Button kind="danger" onClick={onConfirm} disabled={loading}>{loading?t('Deleting…'):confirmLabel}</Button>
         </div>
       </div>
-    </div>
+    </Dialog>
+  );
+}
+
+/** Asks before a farm is deleted. The same words wherever a farm can be deleted. */
+export function DeleteFarmDialog({name,busy,error,onConfirm,onCancel}:{name:string;busy:boolean;error:string;onConfirm:()=>void|Promise<void>;onCancel:()=>void}){
+  const t=useT();
+  return (
+    <ConfirmModal
+      title={t('Delete {{name}}?',{name})}
+      message={t('Its boundary, your answers and its planting plans will be removed from this device and from our server. This cannot be undone.')}
+      confirmLabel={t('deleteFarm')}
+      loading={busy}
+      error={error}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+export function ResetDialog({busy,error,onConfirm,onCancel}:{busy:boolean;error:string;onConfirm:()=>void|Promise<void>;onCancel:()=>void}){
+  const t=useT();
+  return (
+    <ConfirmModal
+      title={t('Delete all my farm data?')}
+      message={t('Every farm, answer and plan you saved will be removed from this device and from our server, and Agronex will start again. This cannot be undone.')}
+      confirmLabel={t('Delete all my data')}
+      loading={busy}
+      error={error}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }

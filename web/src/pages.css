@@ -1,0 +1,442 @@
+/*
+  Dialogs, the farm map, the crop picker and small shared pieces.
+  Same `screens` layer as the other files, so high contrast and larger text still win.
+*/
+@layer screens {
+  /* ---------- Dialogs: one native <dialog>, dressed by the box inside it ---------- */
+  .cw-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    color: var(--ink);
+    background: rgb(14 27 18 / 0.66);
+    overflow: auto;
+  }
+  .cw-dialog[open] {
+    display: grid;
+    place-items: center;
+  }
+  .cw-dialog:not([open]) {
+    display: none;
+  }
+  .cw-dialog::backdrop {
+    background: transparent;
+  }
+  .cw-dialog.settings-scrim {
+    place-items: end center;
+    padding: 10px;
+  }
+  @media (min-width: 48rem) {
+    .cw-dialog.settings-scrim {
+      place-items: center;
+    }
+  }
+  .confirm-box {
+    width: min(100%, 28rem);
+    padding: 22px;
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.4);
+  }
+  .confirm-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .confirm-head span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .confirm-head h2 {
+    font-size: var(--fs-h2);
+    overflow-wrap: anywhere;
+  }
+  .confirm-text {
+    margin-top: 12px;
+    line-height: 1.55;
+  }
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  /* ---------- Small shared pieces ---------- */
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+  h2:has(> svg) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h2 > svg {
+    flex: none;
+  }
+  .timeline-card select {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    background: var(--paper);
+  }
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .farm-detail-hero .cw-btn.on-photo {
+    background: rgb(255 255 255 / 0.14);
+    border-color: rgb(255 255 255 / 0.5);
+    color: #fff;
+  }
+  .speech-note {
+    margin: 0;
+    font-size: var(--fs-meta);
+  }
+  .speech-note:empty,
+  .language-preview-status:empty {
+    display: none;
+  }
+  .app-header .speech-note {
+    padding: 0 var(--page) 8px;
+    text-align: right;
+    color: var(--ink-soft);
+  }
+  .quick-listen,
+  .advisory-listen-btn,
+  .weather-refresh-btn,
+  .crop-cat-tab,
+  .chip,
+  .eco-location,
+  .quiet-action,
+  .text-link,
+  .page-back,
+  .detail-back,
+  .ob-back,
+  .settings-close,
+  .farm-switcher-close,
+  .plan-save,
+  .plan-flow-header > button:first-child,
+  .saved-farm-actions button,
+  .header-language,
+  .header-language select,
+  .status-retry,
+  .page-head-action,
+  .brand,
+  .stage-nav button {
+    min-height: 44px;
+  }
+  .weather-refresh-btn,
+  .settings-close,
+  .farm-switcher-close,
+  .plan-flow-header > button:first-child,
+  .saved-farm-actions .delete-farm {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .quiet-action,
+  .text-link,
+  .page-back,
+  .detail-back {
+    display: inline-flex;
+    align-items: center;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 14px;
+  }
+  .crop-cat-tab {
+    padding-inline: 14px;
+  }
+  .step-label {
+    font-weight: 700;
+  }
+  .plan-progress button {
+    min-height: 48px;
+  }
+  .photo-credits summary,
+  .why-crop summary,
+  .how-details > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .language-options {
+    list-style: none;
+    padding: 0;
+  }
+  .farmer-language-gate,
+  .onboarding-shell {
+    background: rgb(248 250 245 / 0.95);
+    box-shadow: none;
+  }
+  .language-preview {
+    display: grid;
+    place-items: center;
+  }
+  .ob-actions {
+    margin-top: clamp(28px, 6vh, 52px);
+    padding-top: 12px;
+  }
+  .ob-access .ob-toggles {
+    margin-top: 20px;
+  }
+  .ob-toggles button {
+    min-height: 56px;
+  }
+
+  /* ---------- Settings ---------- */
+  .settings-page-container {
+    display: grid;
+    gap: 16px;
+    max-width: 48rem;
+  }
+  .settings-page-container .home-card {
+    margin: 0;
+  }
+  .settings-language {
+    width: 100%;
+  }
+  .settings-language select {
+    width: 100%;
+    font-size: 1rem;
+  }
+  .settings-note {
+    margin: 8px 0 0;
+    font-size: var(--fs-meta);
+    color: var(--ink-soft);
+  }
+  .settings-privacy {
+    margin-bottom: 10px;
+    color: var(--ink-soft);
+  }
+  .settings-reset {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  /* ---------- Home ---------- */
+  .sky-sun {
+    color: #b86e00;
+  }
+  .sky-cloud,
+  .sky-none {
+    color: #546e7a;
+  }
+  .sky-rain {
+    color: #1565c0;
+  }
+  .sky-storm {
+    color: #a14200;
+  }
+  .eco-hero-credit {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--fs-meta);
+  }
+  .eco-hero-credit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Crop picker ---------- */
+  .crop-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .crop-tile.is-long:not(.chosen) {
+    cursor: default;
+    background: var(--mist);
+  }
+  .crop-tile .suitability {
+    width: auto;
+    border-radius: 10px;
+  }
+  .crop-tap-state {
+    min-width: 56px;
+  }
+
+  /* ---------- Farm list, switcher and details ---------- */
+  .farm-cards-stack,
+  .farm-list-group,
+  .saved-farm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .farm-delete-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .farm-delete-btn:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .farm-cards-stack .farm-add-tile {
+    width: 100%;
+    height: 100%;
+  }
+  .farm-item-card {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    text-align: left;
+  }
+  .farm-item-left {
+    display: grid;
+  }
+  .detail-list {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0 0;
+  }
+  .detail-list div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .detail-list dt {
+    font-weight: 700;
+  }
+  .detail-list dt::after {
+    content: ":";
+  }
+  .detail-list dd {
+    margin: 0;
+  }
+  .delete-farm-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .delete-farm-card h2 {
+    color: var(--danger);
+  }
+
+  /* ---------- Farm map ---------- */
+  .farm-map-wrap {
+    position: relative;
+    isolation: isolate;
+    margin-top: 12px;
+  }
+  .farm-map-canvas {
+    background: var(--canvas);
+  }
+  .map-cross {
+    position: absolute;
+    z-index: 500;
+    left: 50%;
+    top: 50%;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--ink), var(--ink)) center / 3px 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center / 100% 3px no-repeat;
+    filter: drop-shadow(0 0 2px var(--paper)) drop-shadow(0 0 2px var(--paper));
+  }
+  .corner-pin {
+    display: grid;
+    place-items: center;
+    border: 3px solid var(--paper);
+    border-radius: 50%;
+    background: var(--forest);
+    color: #fff;
+    font: 700 0.9rem var(--mono);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  }
+  .map-tools .map-add {
+    flex-basis: 100%;
+    background: var(--lime);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .map-tools button[aria-pressed="true"] {
+    background: var(--lime-soft);
+    border-color: var(--forest);
+  }
+  .map-corners ol {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .map-corners li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .map-corners li span {
+    flex: 1 1 12rem;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+  }
+  .map-corners li button {
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .map-corners.farmer-optional summary::after {
+    content: none;
+  }
+  .map-typed {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    align-items: end;
+    gap: 8px;
+  }
+  .map-typed label {
+    display: grid;
+    gap: 4px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .map-typed input {
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--control-line);
+    border-radius: 10px;
+    background: var(--paper);
+  }
+}

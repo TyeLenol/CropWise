@@ -28,6 +28,7 @@ The design principles below are informed by [Taste Skill](https://github.com/Leo
 - Warm off-white app canvas, white cards, forest-green text, one deep-green main button.
 - Use soft green for selected options and warm amber for real caution.
 - Headlines should be legible at 390px width, with consistent left/right edges and breathing room.
+- Colours are named in `web/src/styles.css`. Use those names, not new colour codes. High contrast lives in `web/src/contrast.css`, which loads last, so nothing needs `!important`.
 - Use Tailwind utility classes for new components. Avoid inventing one-off design tokens and gradients.
 - Focus rings, reduced-motion support, keyboard navigation and contrast should stay intact.
 - Motion is optional and restrained. No pulsing overlays or moving decorations on informational screens.
@@ -36,6 +37,6 @@ The design principles below are informed by [Taste Skill](https://github.com/Leo
 
 Preserve all five stages, mapped-farm state, per-farm plan isolation, existing API integration and scientific caveats. Do not edit agricultural formulas while polishing UI. Do not add online translation dependencies or paid keys. Never include real `.env` in a commit.
 
-Before releasing: `./Agronex.sh test`, `./Agronex.sh build`. Verify the farmer flow and satellite toggle in a real browser at 390px and desktop widths.
+Before releasing: `./cropwise.sh test`, `./cropwise.sh test-app`. Verify the farmer flow and satellite toggle in a real browser at 390px and desktop widths.
 
 For agent-assisted work, run `bash tools/install_taste_skill.sh` to install the official Taste Skill after reviewing its upstream source. This is **optional**. Agronex requires neither the skill nor its design checks at runtime.

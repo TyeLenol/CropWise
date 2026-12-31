@@ -12,8 +12,7 @@ def test_home_and_health():
     home = client.get("/")
     assert home.status_code == 200
     assert "Where is your farm?" in home.text
-    assert client.get("/api/health").json() == {"status": "ok", "stage": 3}
-    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/api/health").json() == {"status": "ok", "storage": "permanent"}
 
 
 @pytest.mark.parametrize("q", ["a", " ", "  "])

@@ -1,14 +1,16 @@
 import {cropName,intlLocale,useLanguage,useT} from '../i18n';
 import {useDataSaver} from '../dataSaver';
-import {useEffect, useRef, useState} from 'react';
-import {ArrowRight,CalendarDays,Cloud,CloudRain,CloudSun,MapPin,Mic,RefreshCw,Store,ChevronRight,ChevronDown,Sun,CloudLightning,Sprout,Umbrella} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {ArrowRight,CalendarDays,ChevronDown,ChevronRight,CloudRain,CloudSun,MapPin,RefreshCw,Sprout,Store,Umbrella,Volume2,VolumeX} from 'lucide-react';
 import {api,query} from '../api';
+import {chosenOption} from '../plan';
 import type {Location,Climate,RotationReport,FarmProfile,CatalogCrop} from '../types';
-import type {LanguageChoice} from '../components/LanguageGate';
 import {SeasonRibbon} from '../components/SeasonRibbon';
 import {WeatherStrip} from '../components/WeatherStrip';
 import {HowItWorks} from '../components/HowItWorks';
-import {plainWindow} from '../farmerWords';
+import {dayRainWord,plainWindow,waterWord} from '../farmerWords';
+import {usePageSummary,useSpeech} from '../speech';
+import {sky} from '../weather';
 
 export type Weather = {
   updatedAt: string | null;
@@ -56,39 +58,22 @@ const getGreeting = (t: (key: string) => string) => {
   return hour < 12 ? t('greetingMorning') : hour < 18 ? t('greetingAfternoon') : t('greetingEvening');
 };
 
-function weatherCondition(code: number | null | undefined, t: (key: string) => string): string {
-  if (code == null) return t('clearSky');
-  if (code === 0) return t('clearSky');
-  if (code <= 3) return t('partlyCloudy');
-  if (code <= 48) return t('foggyHazy');
-  if (code <= 55) return t('lightDrizzle');
-  if (code <= 65) return t('rainShowers');
-  if (code <= 75) return t('heavyRain');
-  if (code >= 95) return t('thunderstorm');
-  return t('overcast');
-}
-
-function WeatherIcon({code, size = 24}: {code: number | null | undefined; size?: number}) {
-  const p = {size, strokeWidth: 1.8, 'aria-hidden': true as const};
-  if (code == null) return <Cloud {...p} />;
-  if (code < 3) return <Sun {...p} color="#e59819" />;
-  if (code < 50) return <CloudSun {...p} color="#78909c" />;
-  if (code < 70) return <CloudRain {...p} color="#1e88e5" />;
-  return <CloudLightning {...p} color="#f57c00" />;
+function WeatherIcon({code,size=24}:{code:number|null|undefined;size?:number}){
+  const {icon:Icon,tone}=sky(code);
+  return <Icon size={size} strokeWidth={1.8} aria-hidden="true" className={`sky-${tone}`}/>;
 }
 
 export function DashboardPage({
   location,
   climate,
   rotation,
+  answersChanged,
   profile,
-  catalog = [],
-  language = 'en',
+  catalog,
   activeFarmName,
   onSwitchFarm,
   onLocation,
   onMap,
-  onClimate,
   onCrops,
   onPlan,
   onMarkets
@@ -96,17 +81,16 @@ export function DashboardPage({
   location: Location | null;
   climate: Climate | null;
   rotation: RotationReport | null;
-  profile?: FarmProfile | null;
-  catalog?: CatalogCrop[];
-  language?: LanguageChoice | null;
-  activeFarmName?: string;
-  onSwitchFarm?: () => void;
+  answersChanged: boolean;
+  profile: FarmProfile | null;
+  catalog: CatalogCrop[];
+  activeFarmName: string;
+  onSwitchFarm: () => void;
   onLocation: () => void;
   onMap: () => void;
-  onClimate: () => void;
   onCrops: () => void;
   onPlan: () => void;
-  onMarkets?: () => void;
+  onMarkets: () => void;
 }) {
   const t = useT();
   const uiLanguage = useLanguage();
@@ -116,144 +100,37 @@ export function DashboardPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const {speaking, message: speechMessage, toggle} = useSpeech('field-note', uiLanguage);
 
   async function load() {
     if (!location) return;
     setBusy(true);
     setError('');
     try {
-      setWeather(
-        await api<Weather>(
-          `/api/weather?lat=${query(location.latitude)}&lon=${query(location.longitude)}`,
-          {},
-          25000
-        )
-      );
+      const r = await api<Weather>(`/api/weather?lat=${query(location.latitude)}&lon=${query(location.longitude)}`, {}, 25000);
+      if (place.current === spot) setWeather(r);
     } catch (e) {
-      setWeather(null);
-      setError((e as Error).message);
+      if (place.current === spot) {
+        setWeather(null);
+        setError((e as Error).message);
+      }
     } finally {
-      setBusy(false);
+      if (place.current === spot) setBusy(false);
     }
   }
-
+  // Answers about the farm that was open before are dropped.
+  const spot = `${location?.latitude},${location?.longitude}`;
+  const place = useRef(spot);
+  place.current = spot;
   useEffect(() => {
+    setWeather(null);
+    setSelectedDayIdx(0);
     void load();
-  }, [location?.latitude, location?.longitude]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load belongs to spot
+  }, [spot]);
 
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
-  async function speak() {
-    if (speaking) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-
-    const title = weather?.advisory?.title || t('todaysFieldNote');
-    const msg = weather?.advisory?.message || t('healthyHarvestDecisions');
-    let textToRead = `${title}. ${msg}`;
-
-    setSpeaking(true);
-
-    try {
-      const targetLang = language || 'en';
-      if (targetLang !== 'en') {
-        try {
-          const transRes = await fetch('/api/language/translate', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({text: textToRead.slice(0, 300), language: targetLang})
-          });
-          if (transRes.ok) {
-            const transData = await transRes.json();
-            if (transData.translation) textToRead = transData.translation;
-          }
-        } catch {
-          // Keep text
-        }
-      }
-
-      // Khaya TTS v2 synthesis
-      const res = await fetch('/api/language/speak', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          text: textToRead.slice(0, 800),
-          language: targetLang,
-          speaker_id: 'female'
-        })
-      });
-
-      if (!res.ok) {
-        // Fallback to static bundled Ghanaian audio if on static host
-        const staticFb = await fetch(`/audio/${targetLang}-greeting.mp3`);
-        if (staticFb.ok) {
-          const blob = await staticFb.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audioRef.current = audio;
-          audio.onended = () => { setSpeaking(false); URL.revokeObjectURL(url); };
-          audio.onerror = () => { setSpeaking(false); URL.revokeObjectURL(url); };
-          await audio.play();
-          return;
-        }
-        throw new Error('Khaya speech unavailable');
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioRef.current = audio;
-
-      audio.onended = () => {
-        setSpeaking(false);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setSpeaking(false);
-        URL.revokeObjectURL(url);
-      };
-
-      await audio.play();
-    } catch {
-      // Fallback to browser speechSynthesis only if English or device has Akan/Ewe voice installed
-      if ('speechSynthesis' in window) {
-        const voices = window.speechSynthesis.getVoices();
-        const hasAfricanVoice = language !== 'en' && voices.some(v => v.lang.toLowerCase().startsWith(language === 'tw' ? 'ak' : 'ee'));
-        if (language === 'en' || hasAfricanVoice) {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(textToRead);
-          utterance.lang = language === 'tw' ? 'ak' : language === 'ee' ? 'ee' : 'en-GB';
-          utterance.rate = 0.82;
-          utterance.onend = () => setSpeaking(false);
-          utterance.onerror = () => setSpeaking(false);
-          window.speechSynthesis.speak(utterance);
-        } else {
-          setSpeaking(false);
-        }
-      } else {
-        setSpeaking(false);
-      }
-    }
-  }
-
-  const plan = rotation?.options?.[0];
+  const plan = chosenOption(rotation);
   const days = weather?.days || [];
   const activeDay = days[selectedDayIdx] || days[0];
   const updatedLabel = weather?.updatedAt
@@ -296,18 +173,18 @@ export function DashboardPage({
     ? t('rainsStart', {month: monthName(upcoming.start_month)})
     : '';
 
-  // Forecast rain for one day, in words.
-  const rainWordT = (mm: number | null | undefined) =>
-    typeof mm !== 'number' || !Number.isFinite(mm) ? '—'
-    : mm < 1 ? t('rainNone') : mm < 5 ? t('rainLight') : mm < 20 ? t('rainModerate') : t('rainHeavy');
+  const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || t('My farm');
 
-  const farmDisplayName = activeFarmName || location?.label?.split(',')[0] || 'My Farm';
+  const noteTitle = weather?.advisory.title || t(error ? 'We could not check the weather' : 'Checking the weather for your farm');
+  const noteText = weather?.advisory.message || (error ? t('Your plan and your farm details are still here. Try the weather again when you have a connection.') : t('This takes a few seconds.'));
+  const fieldNote = `${noteTitle}. ${noteText}`;
+  usePageSummary([farmDisplayName, fieldNote, nextPlanting && `${t('nextPlanting')}: ${nextPlanting}`].filter(Boolean).join('. '));
 
   return (
     <>
       {location?.source === 'demo' && (
       <p className="demo-banner" role="note">
-        <strong>Demo farm.</strong> The seasons and weather are real data for {location.label?.replace(' (demo)', '')}. The farm, crops and plan are an example, not a real farmer's.
+        <strong>{t('Demo farm.')}</strong> {t("The seasons and weather are real data for {{place}}. The farm, crops and plan are an example, not a real farmer's.", {place: location.label?.replace(' (demo)', '') || ''})}
       </p>
     )}
     <div className="eco-home">
@@ -321,22 +198,18 @@ export function DashboardPage({
             alt="Young maize on a farm in Northern Ghana, with shea trees behind"
           />
         )}
-        {!dataSaver && (
-          <a className="eco-hero-credit" href="https://commons.wikimedia.org/wiki/File:Maize_Farm_in_Northern_Ghana.jpg" target="_blank" rel="noreferrer">
-            Photo: Ibn Shiraz, CC BY-SA 4.0
-          </a>
-        )}
         <div className="eco-hero-shade" />
         <div className="eco-hero-content">
           <button
             type="button"
             className="eco-location"
-            onClick={onSwitchFarm || onLocation}
-            title="Switch active farm"
+            onClick={onSwitchFarm}
+            aria-haspopup="dialog"
           >
             <MapPin size={15} />
             <span>{farmDisplayName}</span>
-            <ChevronDown size={15} />
+            <ChevronDown size={15} aria-hidden="true" />
+            <span className="sr-only">{t('switchFarm')}</span>
           </button>
           <div>
             <h1>
@@ -358,10 +231,10 @@ export function DashboardPage({
             <MapPin />
           </div>
           <div>
-            <h2>Start with your field</h2>
-            <p>Choose a town or use your phone location. We will use it to find your local growing conditions.</p>
+            <h2>{t('Start with your field')}</h2>
+            <p>{t('Choose a town or use your phone location. We will use it to find your local growing conditions.')}</p>
             <button className="eco-primary" onClick={onLocation}>
-              Choose my location <ArrowRight />
+              {t('Choose my location')} <ArrowRight />
             </button>
           </div>
         </section>
@@ -411,11 +284,7 @@ export function DashboardPage({
                 <div>
                   <small>{t('waterAccess')}</small>
                   <strong>
-                    {profile?.water === 'full_irrigation'
-                      ? t('irrigated')
-                      : profile?.water === 'some_irrigation'
-                      ? t('partialIrrigation')
-                      : t('rainFed')}
+                    {t(waterWord(profile?.water))}
                   </strong>
                 </div>
               </div>
@@ -428,19 +297,15 @@ export function DashboardPage({
               <span className="eco-live">
                 <i /> {t('todaysFieldNote')}
               </span>
-              <button
-                type="button"
-                aria-label="Listen to today’s field note"
-                onClick={speak}
-                className="advisory-listen-btn"
-              >
-                <Mic size={16} />
+              <button type="button" onClick={() => void toggle(fieldNote)} className="advisory-listen-btn">
+                {speaking ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
                 <span>{speaking ? t('stop') : t('listen')}</span>
               </button>
             </div>
             <div className="eco-advisory-body">
-              <h2>{weather?.advisory.title || 'Preparing your local guidance'}</h2>
-              <p>{weather?.advisory.message || 'We are checking the weather around your farm.'}</p>
+              <h2>{noteTitle}</h2>
+              <p>{noteText}</p>
+              <p className="speech-note" role="status">{speechMessage}</p>
             </div>
           </section>
 
@@ -451,13 +316,13 @@ export function DashboardPage({
                 <span className="eco-overline">{t('fieldWeatherForecast')}</span>
                 <div className="weather-location-pill">
                   <MapPin size={14} />
-                  <span>{location?.label || 'Your farm area'}</span>
+                  <span>{location.label || t('farmArea')}</span>
                 </div>
               </div>
               <button
                 type="button"
                 className="weather-refresh-btn"
-                aria-label="Refresh weather"
+                aria-label={t('refreshForecast')}
                 disabled={busy}
                 onClick={() => void load()}
               >
@@ -473,7 +338,7 @@ export function DashboardPage({
                 </span>
                 <div className="weather-temp-row">
                   <WeatherIcon
-                    code={activeDay?.weatherCode ?? weather?.current.weatherCode}
+                    code={activeDay ? activeDay.weatherCode : weather?.current.weatherCode}
                     size={42}
                   />
                   <strong className="weather-temp-num">
@@ -482,7 +347,7 @@ export function DashboardPage({
                       : number(weather?.current.temperatureC, '°C')}
                   </strong>
                   <span className="weather-condition-desc">
-                    {weatherCondition(activeDay?.weatherCode ?? weather?.current.weatherCode, t)}
+                    {t(sky(activeDay ? activeDay.weatherCode : weather?.current.weatherCode).label)}
                   </span>
                 </div>
               </div>
@@ -500,7 +365,7 @@ export function DashboardPage({
                   <Umbrella size={17} className="metric-icon-blue" />
                   <div>
                     <small>{t('rainVolume')}</small>
-                    <strong>{rainWordT(activeDay?.rainMm)}</strong>
+                    <strong>{t(dayRainWord(activeDay?.rainMm))}</strong>
                   </div>
                 </div>
               </div>
@@ -515,24 +380,24 @@ export function DashboardPage({
                   onSelect={setSelectedDayIdx}
                   dayName={(date, i) => formatDayName(date, i, locale, t('today'))}
                   updated={updatedLabel}
-                  rainLabel={mm => `${rainWordT(mm)} (${t('rainAmount',{amount:number(mm)})})`}
+                  rainLabel={mm => t(dayRainWord(mm))}
                 />
               </div>
             )}
 
-            {error && <p className="eco-error">Weather update unavailable. {error}</p>}
+            {error && <p className="eco-error" role="alert">{error}</p>}
           </section>
 
           {/* Plan preview: the farm's own sequence, not a stock photo. */}
           <section className="home-card eco-plan-preview" aria-labelledby="home-plan-title">
             <div className="plan-preview-head">
-              <h2 id="home-plan-title">{plan ? plan.name : 'Create your next crop plan'}</h2>
-              <button type="button" className="text-link" onClick={plan ? onPlan : onCrops}>
-                {plan ? 'Open my plan' : 'Choose crops'} <ArrowRight size={16} />
+              <h2 id="home-plan-title">{plan ? plan.name : t(answersChanged ? 'Your farm answers changed' : 'Make your planting plan')}</h2>
+              <button type="button" className="text-link" onClick={plan || answersChanged ? onPlan : onCrops}>
+                {t(plan ? 'Open my plan' : answersChanged ? 'Update my plan' : 'Choose crops')} <ArrowRight size={16} />
               </button>
             </div>
             {climate && climate.seasons.seasons.length > 0 && (
-              <SeasonRibbon climate={climate} compact bandLabels={firstYearCrops} title="Your farm year" />
+              <SeasonRibbon climate={climate} compact bandLabels={firstYearCrops} title={t('Your farm year')} />
             )}
             {plan ? (
               <>
@@ -546,11 +411,11 @@ export function DashboardPage({
                   ))}
                 </ol>
                 {plan.seasons.length > 4 && (
-                  <p className="plan-preview-more">+{plan.seasons.length - 4} more growing periods in the plan</p>
+                  <p className="plan-preview-more">{t('{{count}} more growing seasons in the plan', {count: plan.seasons.length - 4})}</p>
                 )}
               </>
             ) : (
-              <p className="plan-preview-more">Choose crops and we will build a seasonal plan around your farm.</p>
+              <p className="plan-preview-more">{t(answersChanged ? 'Finish your farm details and we will make a plan from your new answers.' : 'Choose crops and we will plan each rainy season for your farm.')}</p>
             )}
           </section>
 
@@ -559,34 +424,41 @@ export function DashboardPage({
             <button onClick={onMap}>
               <MapPin size={22} />
               <span>
-                <strong>My fields</strong>
-                <small>Map and save your land</small>
+                <strong>{t('My fields')}</strong>
+                <small>{t('Map and save your land')}</small>
               </span>
               <ChevronRight size={18} />
             </button>
             <button onClick={onPlan}>
               <CalendarDays size={22} />
               <span>
-                <strong>Planting plan</strong>
-                <small>{plan ? 'See your rotation' : 'Build it step by step'}</small>
+                <strong>{t('Planting plan')}</strong>
+                <small>{t(plan ? 'See what to plant and when' : 'Build it step by step')}</small>
               </span>
               <ChevronRight size={18} />
             </button>
-            <button onClick={onMarkets || onCrops}>
+            <button onClick={onMarkets}>
               <Store size={22} />
               <span>
-                <strong>Market prices</strong>
-                <small>Check prices across Ghana markets</small>
+                <strong>{t('Market prices')}</strong>
+                <small>{t('Check prices across Ghana markets')}</small>
               </span>
               <ChevronRight size={18} />
             </button>
           </section>
 
           <details className="home-card how-details">
-            <summary>How Agronex works and where the numbers come from</summary>
+            <summary>{t('How Agronex works and where the numbers come from')}</summary>
             <HowItWorks />
           </details>
         </>
+      )}
+      {!dataSaver && (
+        <p className="eco-hero-credit">
+          <a href="https://commons.wikimedia.org/wiki/File:Maize_Farm_in_Northern_Ghana.jpg" target="_blank" rel="noreferrer">
+            {t('Photo at the top')}: Ibn Shiraz, CC BY-SA 4.0
+          </a>
+        </p>
       )}
     </div>
     </>

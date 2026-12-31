@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/farm-from-above.jpg" alt="Illustration: satellite-style farmland with a five-pin field boundary" width="100%">
+  <img src="web/public/landing/farmland.webp" alt="Illustration: satellite-style farmland with a five-pin field boundary" width="100%">
 </p>
 
 <h1 align="center">Agronex</h1>
@@ -34,7 +34,7 @@ Only about 3% of Ghana's cultivated land is irrigated ([World Bank, via B&FT Onl
 
 ## The idea
 
-Agronex is a morning check for your farm. A farmer opens it on a phone and sees what the weather is likely to do, what the satellites say about soil and rain, what to plant next, and what the market recorded. They can then see whether the plan could pay. It speaks their language, it reads aloud, and it needs no sign-up.
+Agronex is a morning check for your farm. A farmer opens it on a phone and sees what the weather is likely to do, what the satellites say about soil and rain, what to plant next, and what the market recorded. They can then see whether the plan could pay. It reads aloud, it is partly translated into Twi and Ewe, and it needs no sign-up.
 
 It doesn't fight the climate. It reads it, then helps the farmer choose crops and rotations that fit.
 
@@ -54,12 +54,12 @@ It doesn't fight the climate. It reads it, then helps the farmer choose crops an
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/soil-moisture-cells.png" alt="Illustration of soil moisture cells from dry to wet with one cell outlined">
+      <img src="web/public/landing/soil-moisture.webp" alt="Illustration of soil moisture cells from dry to wet with one cell outlined">
       <br><b>How wet is the ground?</b><br>
       <sub>NASA SMAP soil moisture arrives in cells about 9 km wide. Your farm sits in one, and the app shows the date it was observed.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/rainfall-cells.png" alt="Illustration of rainfall cells with a band of heavier rain and one cell outlined">
+      <img src="web/public/landing/rain-cells.webp" alt="Illustration of rainfall cells with a band of heavier rain and one cell outlined">
       <br><b>Did it rain?</b><br>
       <sub>NASA GPM IMERG rainfall for the previous complete day, with a coverage check before any total is shown.</sub>
     </td>
@@ -108,8 +108,8 @@ Agronex is a student prototype built for NASA Space Apps. It supports a farmer's
 
 - Crop suitability scores use unvalidated prototype thresholds. They compare options and do not predict harvests.
 - Income figures use dated prices and numbers the farmer enters. They are scenarios, not forecasts.
-- Twi and Ewe are draft translations that native speakers have not reviewed. Missing phrases fall back to English, and safety-critical advice stays in English until reviewed.
-- SMAP and GPM need Google Earth Engine authentication. MoFA prices need a network refresh or a manual import.
+- Twi and Ewe are draft translations that native speakers have not reviewed. Most texts are not translated yet and show in English, and the app says so. Safety advice is written in English. When someone presses Listen in Twi or Ewe, a computer translates the text before reading it aloud. The list for reviewers is [docs/translation-review.csv](docs/translation-review.csv).
+- SMAP and GPM need Google Earth Engine authentication. Market prices are from April to October 2025. The Ministry's file states no unit, so reading them as GH₵ per kg is our own judgement, and the app says so.
 
 **Not yet claimed:** native-validated Twi and Ewe text and audio, push notifications, disease detection, verified Ghana crop yield ranges, price forecasting, crop-specific water-stress diagnosis, full perennial modelling, and a cloud-hosted multi-account service.
 
@@ -119,47 +119,59 @@ The location step offers three demo towns with saved NASA POWER data: Tamale (on
 
 ## Run it in five minutes
 
-You need Python 3 and Node.js, plus internet for `npm install` and live data.
+You need Python 3.11 or newer, Node.js 20.19 or newer, and an internet connection.
+
+**Linux and macOS**
+
+```bash
+git clone https://github.com/tyelenol/cropwise.git
+cd cropwise
+./cropwise.sh setup
+./cropwise.sh build
+./cropwise.sh backend
+```
+
+Open http://127.0.0.1:8000. The project page is at `/` and the app is at `/app`.
 
 **Windows**
 
 ```powershell
+git clone https://github.com/tyelenol/cropwise.git
+cd cropwise
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 cd web
-npm install
+npm ci
 npm run build
 cd ..
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. The batch files `BUILD_REACT.bat` and `START_Agronex.bat` run the same steps.
-
-**Linux and macOS**
-
-```bash
-./Agronex.sh test
-./Agronex.sh build
-./Agronex.sh backend
-```
+To change the app and see it at once, run `./cropwise.sh dev` and open http://localhost:5173/app. More help is in [docs/LINUX_SETUP.md](docs/LINUX_SETUP.md).
 
 **Tests**
 
 ```bash
-python -m pytest -q
-python tools/translation_audit.py
+./cropwise.sh test       # Python tests and code checks
+./cropwise.sh test-app   # builds the app and walks through it in a real browser
 ```
+
+GitHub runs the same checks on every pull request.
+
+**Settings**
+
+All settings are optional and listed in [.env.example](.env.example). A hosted copy should set `DATABASE_URL` to a PostgreSQL database. Without it, farms on Vercel are kept in temporary files and are lost when the server restarts, until the farmer's own phone sends them back. `GET /api/health` answers `"storage": "permanent"` once it is set up.
 
 <details>
 <summary><b>Turn on real NASA satellite data</b></summary>
 
-Authorize a Google Earth Engine project and set `Agronex_EE_PROJECT` in your terminal. See [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md). Never commit credentials. The `.gitignore` already excludes Earth Engine credential files, databases and virtual environments.
+Authorize a Google Earth Engine project and set `AGRONEX_EE_PROJECT` in your terminal. See [`docs/EARTH_ENGINE_SETUP.md`](docs/EARTH_ENGINE_SETUP.md). Never commit credentials. The `.gitignore` already excludes Earth Engine credential files, databases and virtual environments.
 </details>
 
 <details>
 <summary><b>Turn on Ghana market prices</b></summary>
 
-The dashboard can refresh the official MoFA CSV, limited to once a week. If MoFA blocks automated retrieval, download the CSV and run `tools/import_mofa_prices.py`. The importer rejects an unfamiliar format instead of guessing crops, markets, units or prices. See [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md).
+Crop prices from the Ministry's file ship with the app in [`data/prices`](data/prices/README.md). To add a newer file, run `python tools/import_mofa_prices.py path/to/prices.csv --bundle`. See [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md).
 </details>
 
 <details>
@@ -181,18 +193,18 @@ Check status at `GET /api/integration-status`.
 <details>
 <summary><b>Help translate</b></summary>
 
-Find the key in `web/src/locales/en.json`, add the same key to the Twi or Ewe file, keep placeholders such as `{{amount}}` and `{{count}}` unchanged, have a native speaker check it, then run `python tools/translation_audit.py`. The language packs are bundled, so switching language works without a connection once the app has loaded. See `web/src/locales/README.md`.
+Open [docs/translation-review.csv](docs/translation-review.csv) in a spreadsheet and fill in the "checked" columns, starting with the rows marked "yes" under "check first". `python tools/translation_review.py` rebuilds the list after the app changes and keeps what reviewers wrote. How texts reach the app is in [web/src/locales/README.md](web/src/locales/README.md).
 </details>
 
 <details>
 <summary><b>Privacy and saved data</b></summary>
 
-Farms and profiles are tied to an anonymous browser session and stored in local SQLite files under `data/`. This is a demo, not secure long-term storage, and the repository ships with no user data. To move old data, back up `data/farm_profiles.sqlite3` and `data/mapped_farms.sqlite3`, stop both servers, then copy them into the new `data/` folder.
+There are no accounts. Each browser gets a random visitor number, and its farms, answers and plans are saved on the device and on the server under that number. Anyone who has the number can read those farms, so treat this as a demo and not as secure storage. Deleting a farm, or pressing "Delete all my farm data" in Settings, removes it from both places.
 </details>
 
 ## Built with
 
-Python, FastAPI, SQLite and pytest on the backend. React, TypeScript, Vite, Tailwind CSS 4, Recharts and Leaflet on the frontend, as a Progressive Web App. Google Earth Engine for satellite processing, and Khaya AI for Twi and Ewe speech.
+Python, FastAPI, SQLite or PostgreSQL, and pytest on the server. React, TypeScript, Vite, Tailwind CSS 4 and Leaflet in the app, which can be installed and opens without a connection. Google Earth Engine for satellite processing, and Khaya AI for Twi and Ewe speech.
 
 ## What comes next
 

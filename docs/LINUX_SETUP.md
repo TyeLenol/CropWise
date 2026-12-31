@@ -4,31 +4,31 @@ Agronex uses **two processes in development**. The Python **FastAPI backend** li
 
 ## One-time install
 
-Install Python 3.10+ (3.11 recommended), `python3-venv`, Git, Node.js 20+ (22 recommended) and npm. Then:
+Install Python 3.11+ (3.12 recommended), `python3-venv`, Git, Node.js 20+ (22 recommended) and npm. Then:
 
 ```bash
-git clone https://github.com/TyeLenol/Agronex.git
-cd Agronex
-./Agronex.sh setup
+git clone https://github.com/tyelenol/cropwise.git
+cd cropwise
+./cropwise.sh setup
 ```
 
-This creates a private Python `.venv`, installs Python packages from `requirements.txt`, installs npm packages in `web/`, and copies `.env.example` to `.env` if it doesn't already exist. You **do not need Khaya/Earth Engine keys to install or start the app**.
+This creates a private Python `.venv`, installs Python packages from `requirements-dev.txt`, installs npm packages in `web/`, and copies `.env.example` to `.env` if it doesn't already exist. You **do not need Khaya/Earth Engine keys to install or start the app**.
 
 ## Start for development
 
 Terminal 1 (project root):
 
 ```bash
-./Agronex.sh backend
+./cropwise.sh backend
 ```
 
 Terminal 2 (project root):
 
 ```bash
-./Agronex.sh frontend
+./cropwise.sh frontend
 ```
 
-Open **http://localhost:5173**. The equivalent commands without helpers:
+Open **http://localhost:5173/app**. The equivalent commands without helpers:
 
 ```bash
 # Terminal 1, root directory
@@ -45,8 +45,8 @@ Verify API health at **http://127.0.0.1:8000/api/health**. If React loads withou
 ## Single-server production-style test
 
 ```bash
-./Agronex.sh build
-./Agronex.sh backend
+./cropwise.sh build
+./cropwise.sh backend
 ```
 
 Then open **http://127.0.0.1:8000**. FastAPI serves `web/dist` when the build succeeds. You don't need `npm run dev` in this mode.
@@ -56,28 +56,28 @@ Then open **http://127.0.0.1:8000**. FastAPI serves `web/dist` when the build su
 Only the backend reads `.env` in the project root. Edit it with `nano .env` when ready:
 
 ```dotenv
-Agronex_KHAYA_SUBSCRIPTION_KEY=YOUR_SECRET
-Agronex_KHAYA_MONTHLY_CALL_LIMIT=90
-Agronex_EE_PROJECT=YOUR_CLOUD_PROJECT
+AGRONEX_KHAYA_SUBSCRIPTION_KEY=YOUR_SECRET
+AGRONEX_KHAYA_MONTHLY_CALL_LIMIT=90
+AGRONEX_EE_PROJECT=YOUR_CLOUD_PROJECT
 # GOOGLE_APPLICATION_CREDENTIALS=/home/you/private/earth-engine.json
 ```
 
-`./Agronex.sh check` shows **whether** keys are set, not the values. `./Agronex.sh test-khaya` makes real API requests that count against your allowance. Earth Engine additionally requires authentication and the optional dependencies in `requirements-satellite.txt` (see [Earth Engine setup](EARTH_ENGINE_SETUP.md)). MoFA Ghana prices need a verified real CSV import or refresh (see [market setup](GHANA_MARKETS_SETUP.md)); NASA POWER and the present Open-Meteo service don't require your own key.
+`./cropwise.sh check` shows **whether** keys are set, not the values. `./cropwise.sh test-khaya` makes real API requests that count against your allowance. Earth Engine additionally requires authentication and the optional dependencies in `requirements-satellite.txt` (see [Earth Engine setup](EARTH_ENGINE_SETUP.md)). MoFA Ghana prices need a verified real CSV import or refresh (see [market setup](GHANA_MARKETS_SETUP.md)); NASA POWER and the present Open-Meteo service don't require your own key.
 
-Never commit `.env`, credential JSON, farm databases, `.venv` or `node_modules`. If `./Agronex.sh` gives permission denied, run `chmod +x Agronex.sh` or use `bash Agronex.sh setup`.
+Never commit `.env`, credential JSON, farm databases, `.venv` or `node_modules`. If `./cropwise.sh` gives permission denied, run `chmod +x cropwise.sh` or use `bash cropwise.sh setup`.
 
 ## Tests
 
 ```bash
-./Agronex.sh test
-cd web && npm run typecheck && npm run build
+./cropwise.sh test
+./cropwise.sh test-app
 ```
 
-A passing Python suite does **not** prove the React bundle or live external APIs work. Run the frontend build locally before deployment.
+`test` runs the Python tests and code checks. `test-app` builds the app and walks through it in a real browser. Neither one contacts NASA, Khaya or MoFA.
 
 ## Phone testing and limitations
 
-For a *trusted local Wi-Fi only*, to expose FastAPI beyond loopback use `Agronex_HOST=0.0.0.0 ./Agronex.sh backend`, and visit `http://YOUR-LAN-IP:5173` on the phone. This prototype lacks production authentication; do not put it on the public internet without security work.
+For a *trusted local Wi-Fi only*, to expose FastAPI beyond loopback use `AGRONEX_HOST=0.0.0.0 ./cropwise.sh backend`, and visit `http://YOUR-LAN-IP:5173` on the phone. This prototype lacks production authentication; do not put it on the public internet without security work.
 
 Key remaining work: independent Farm 1 / Farm 2 records and plans, agronomy/perennial validation, reviewed Twi/Ga/Ewe translations and TTS, real live NASA/MoFA tests, accessible device testing, deployment and user account/security design.
 
@@ -92,5 +92,5 @@ curl -s http://127.0.0.1:8000/api/language/status
 curl -s http://localhost:5173/api/language/status
 ```
 
-When using the private root `.env`, both should say `"configured": true`, `"backendEnvExists": true`, and `"keySource": "backend .env"`. The safe `backendEnvFile` field reveals only which path the backend inspected, never your key. If both report false, confirm the key is in the **project root** `.env` (not `web/.env` or `.env.example`). If the two status results differ, stop the old backend on port 8000 and restart **this repository** with `./Agronex.sh backend`. Do not share actual keys or paste `.env` in chat.
+When using the private root `.env`, both should say `"configured": true`, `"backendEnvExists": true`, and `"keySource": "backend .env"`. The safe `backendEnvFile` field reveals only which path the backend inspected, never your key. If both report false, confirm the key is in the **project root** `.env` (not `web/.env` or `.env.example`). If the two status results differ, stop the old backend on port 8000 and restart **this repository** with `./cropwise.sh backend`. Do not share actual keys or paste `.env` in chat.
 

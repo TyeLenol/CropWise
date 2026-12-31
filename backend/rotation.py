@@ -7,12 +7,8 @@ prototype screening tool, NOT a validated agronomic prescription.
 from __future__ import annotations
 
 import calendar
-import io
 import json
-import sqlite3
-from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
 from backend import crops, farm_profile
 
@@ -46,7 +42,7 @@ def ensure_complete(session_id, context=None, profile=None):
         else:
             raise
     if not saved['completed'] or not saved['farmProfile']:
-        raise RotationError('Finish and save your Farm Profile in Stage 4 first.')
+        raise RotationError('Finish and save your farm details first.')
     farm_profile.validate(saved['farmProfile'], saved['context'], final=True)
     return saved
 
@@ -54,7 +50,7 @@ def ensure_complete(session_id, context=None, profile=None):
 def _timeline(context, profile, as_of=None):
     seasons = sorted(context['seasons'], key=lambda s: s['start_month'])
     if not seasons:
-        raise RotationError('No growing seasons were detected in Stage 2.')
+        raise RotationError('We could not find a clear rainy season for this place, so no plan can be made.')
     start_id = profile['startSeasonId']
     ids = [s['id'] for s in seasons]
     if start_id not in ids:
@@ -316,11 +312,11 @@ def _seasonal_risk(slot, climate_report, profile):
 def _item(action, slot, by_season, profile, additions, climate_report):
     result = dict(slot)
     if action == REST:
-        result.update({'action': REST, 'crop': None, 'cropName': ('Full-season fallow' if profile['fallowPreference']=='full_season' else 'Soil rest / cover period'),
+        result.update({'action': REST, 'crop': None, 'cropName': ('Rest for the season' if profile['fallowPreference']=='full_season' else 'Soil rest or cover crop'),
                        'family': None, 'nitrogenRole': 'soil rest', 'rootDepth': None, 'score': None,
                        'soilHealthAddition': False, 'plantingWindow': None, 'harvestWindow': None,
                        'cycleDays': None, 'pests': [], 'spacing': 'Not specified',
-                       'why': 'Allows a soil recovery period between crops. Any cover-crop species must be chosen locally.',
+                       'why': 'Gives the land time to rest, hold water and recover. Ask locally which cover crop grows well.',
                        'riskNotes': _seasonal_risk(slot,climate_report,profile)})
         return result
     c = CATALOG[action]
@@ -345,17 +341,17 @@ def _item(action, slot, by_season, profile, additions, climate_report):
     else:
         expected = date(sow_year + (harvest_month < start_month), harvest_month, 1)
     if action in additions:
-        short_why = f"Added for soil recovery — {c['name']} replenishes nitrogen after previous crops."
+        short_why = f"Added to feed the soil. {c['name']} puts nitrogen back after other crops."
     elif c['nitrogen_role'] == 'fixer':
-        short_why = f"Restores soil fertility and fixes natural nitrogen for future planting."
+        short_why = "Puts nitrogen back into the soil for the next crop."
     elif c['family'] in ('Poaceae', 'Gramineae'):
-        short_why = f"Thrives in this rainy period and yields staple grain."
+        short_why = "Grows well in this rainy season and gives you grain."
     elif c['family'] == 'Solanaceae':
-        short_why = f"Suited to the warm temperatures in this season."
+        short_why = "Suits the warmth of this season."
     elif c['family'] in ('Euphorbiaceae', 'Convolvulaceae', 'Dioscoreaceae'):
-        short_why = f"Hardy root crop that provides dependable harvest and stores well."
+        short_why = "A hardy root crop that keeps well after harvest."
     else:
-        short_why = f"Well-suited to this rainy season and balances your crop rotation."
+        short_why = "Suits this rainy season and adds variety to your field."
 
     result.update({'action': action, 'crop': action, 'cropName': c['name'], 'family': c['family'],
                    'nitrogenRole': c['nitrogen_role'], 'rootDepth': c['root_depth'],
@@ -391,7 +387,7 @@ def _soil_index(items):
 
 def _warnings(profile, excluded_cycles, pool, climate_report):
     warnings = [
-        'Crop requirements and scores from Stage 3 are prototype assumptions, not locally validated agronomic prescriptions.',
+        'Our crop figures have not been checked by local experts yet. Treat this plan as a starting point.',
         'Legumes do not guarantee nitrogen fixation, reduced fertilizer needs or higher yields; soil and management conditions matter.',
         'NASA POWER monthly means are regional climate estimates, not measured farm soil, crop pathogens, or sowing-date forecasts.',
         'Confirm the season windows, varieties and disease control with a local extension officer.',
@@ -414,22 +410,24 @@ def _check_source(context, report):
     a = [(s['id'],s['start_month'],s['end_month'],s['length_days']) for s in context['seasons']]
     b = [(s['id'],s['start_month'],s['end_month'],s['length_days']) for s in report['seasons']['seasons']]
     if a != b:
-        raise RotationError('Detected seasons have changed since your Farm Profile was saved. Please review Stage 4 with the updated climate information.')
+        raise RotationError('The rainy seasons for this place have been updated since you saved your answers. Please check your farm details and save them again.')
 
 
 def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
     initial = _history_seed(profile)
     actions = []
+    # A crop the farmer ruled out stays out, even in this last-resort plan.
+    excluded = {e['crop'] for e in profile.get('exclude') or []}
     user_crops = [c for c in profile.get('mustGrow', []) if c in CATALOG and not _is_extended(CATALOG[c])]
     fixers = ['cowpea', 'groundnut', 'soybean', 'bambara-groundnut']
     roots = ['sweet-potato', 'okra', 'cassava', 'onion', 'amaranth-greens']
-    cereals = ['maize', 'sorghum', 'millet', 'rice']
+    cereals = ['maize', 'sorghum', 'rice']
 
     for i, slot in enumerate(slots):
         slot_scores = by_season.get(slot['seasonId'], {})
         candidates = []
         for c_id in user_crops + fixers + roots + cereals:
-            if c_id in CATALOG and _eligible(c_id, slot, by_season) and c_id not in candidates:
+            if c_id in CATALOG and c_id not in excluded and _eligible(c_id, slot, by_season) and c_id not in candidates:
                 candidates.append(c_id)
         candidates.sort(key=lambda c: slot_scores.get(c, {}).get('score', 0), reverse=True)
 
@@ -456,6 +454,8 @@ def _guaranteed_fallback_plan(profile, slots, by_season, climate_report):
 
         actions.append(chosen)
 
+    if all(a == REST for a in actions):
+        raise RotationError('No crop fits this field safely with the crops you ruled out. Allow one of them, or choose other crops.')
     items = [_item(a, s, by_season, profile, set(), climate_report) for a, s in zip(actions, slots)]
     return [{
         'id': 'alt_balanced_guaranteed',
@@ -588,11 +588,18 @@ def generate(saved, climate_report, suitability_report, as_of=None):
             options = _guaranteed_fallback_plan(profile, slots, by_season, climate_report)
             is_alternative = True
 
-    return {'sessionId': saved['sessionId'], 'profileUpdatedAt': saved['updatedAt'],
+    notice = None
+    if is_alternative:
+        notice = ('Your selected crops could not follow each other safely on this field. '
+                  'These other plans fit your answers and pair your crops with ones that protect the soil.')
+        if profile.get('fallowPreference') == 'no_fallow' and any(not s['crop'] for o in options for s in o['seasons']):
+            notice += ' You asked to keep farming every season, but some of these plans need a season of rest.'
+
+    return {'sessionId': saved['sessionId'], 'profileUpdatedAt': saved['updatedAt'], 'profileKey': saved.get('profileKey'),
             'climateSource': climate_report['primary_source'], 'climatePeriod': climate_report['period'],
             'years': profile['horizonYears'], 'seasonCount': len(slots), 'options': options,
             'isAlternative': is_alternative,
-            'alternativeNotice': ("Your selected crops could not be safely sequenced together without violating family-gap or soil-nutrient sequence rules. Agronex has generated these viable, certified alternative rotations for your farm so you can proceed without delay." if is_alternative else None),
+            'alternativeNotice': notice,
             'warnings': _warnings(profile, excluded_cycles, pool, climate_report) + schedule_notes + (['Suggested alternative plan: generated with complementary crops to ensure balanced soil nutrition and prevent disease buildup.'] if is_alternative else []),
             'rules': RULES, 'generatedAt': datetime.now(timezone.utc).isoformat()}
 
@@ -608,95 +615,3 @@ def validate_swap(saved, climate_report, suitability_report, actions, additions,
     if errors: return {'valid': False, 'errors': errors}
     items = [_item(a,s,by,saved['farmProfile'],set(additions),climate_report) for a,s in zip(actions,slots)]
     return {'valid': True, 'errors': [], 'seasons': items, 'soilHealth': _soil_index(items)}
-
-
-def _db():
-    conn = farm_profile.db()
-    conn.execute('''CREATE TABLE IF NOT EXISTS rotation_plans (
-        session_id TEXT PRIMARY KEY, profile_updated_at TEXT NOT NULL,
-        report_json TEXT NOT NULL, updated_at TEXT NOT NULL)''')
-    return conn
-
-
-def store_plan(saved, report):
-    with _db() as db:
-        db.execute('INSERT OR REPLACE INTO rotation_plans (session_id,profile_updated_at,report_json,updated_at) VALUES (?,?,?,?)',
-                   (saved['sessionId'], saved['updatedAt'], json.dumps(report), datetime.now(timezone.utc).isoformat()))
-    return report
-
-
-def rehydrate_plan(session_id, report):
-    if not isinstance(report, dict) or 'options' not in report:
-        raise RotationError('Invalid rotation report.')
-    now = datetime.now(timezone.utc).isoformat()
-    with _db() as db:
-        db.execute('''INSERT INTO rotation_plans (session_id, profile_updated_at, report_json, updated_at)
-                      VALUES (?, ?, ?, ?)
-                      ON CONFLICT(session_id) DO UPDATE SET
-                      report_json=excluded.report_json,
-                      updated_at=excluded.updated_at''',
-                   (session_id, report.get('generatedAt', now), json.dumps(report), now))
-    return report
-
-
-
-def get_plan(saved):
-    with _db() as db:
-        row = db.execute('SELECT profile_updated_at,report_json FROM rotation_plans WHERE session_id=?', (saved['sessionId'],)).fetchone()
-    if not row or row[0] != saved['updatedAt']:
-        return None
-    return json.loads(row[1])
-
-
-def update_option(saved, option_id, seasons):
-    report = get_plan(saved)
-    if not report:
-        raise RotationError('No current plan was saved. Generate a plan first.')
-    for option in report['options']:
-        if option['id'] == option_id:
-            option['seasons'] = seasons
-            option['soilHealth'] = _soil_index(seasons)
-            option['addedCrops'] = sorted({i['crop'] for i in seasons if i['soilHealthAddition']})
-            return store_plan(saved, report)
-    raise RotationError('Plan choice not found. Please generate a plan again.')
-
-
-def pdf_bytes(saved, option):
-    """Generate a report only from a previously validated, saved option."""
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
-    from reportlab.lib.enums import TA_LEFT
-    from xml.sax.saxutils import escape
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer,pagesize=A4,rightMargin=38,leftMargin=38,topMargin=40,bottomMargin=35,
-                            title='Agronex rotation plan')
-    styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(name='CWTitle',parent=styles['Title'],fontSize=20,textColor=colors.HexColor('#194a33'),spaceAfter=13,alignment=TA_LEFT))
-    styles.add(ParagraphStyle(name='CWText',parent=styles['BodyText'],fontSize=9,leading=14,spaceAfter=7))
-    styles.add(ParagraphStyle(name='CWNote',parent=styles['BodyText'],fontSize=8,leading=11,textColor=colors.HexColor('#555f59')))
-    story = [Paragraph('Agronex | Rotation plan',styles['CWTitle']),
-             Paragraph(escape(option['name']),styles['Heading2']),
-             Paragraph('Planning support only. No field soil or pathogen tests were performed. Verify every recommendation locally.',styles['CWNote']),Spacer(1,10)]
-    rows = [[Paragraph(x,styles['CWText']) for x in ['Year / season','Crop / action','Plant / harvest','Reason / risk']]]
-    for s in option['seasons']:
-        detail = s['why']
-        if s['riskNotes']:detail += ' Caution: ' + ' '.join(s['riskNotes'])
-        rows.append([Paragraph(escape(str(s['year'])+' '+s['season']),styles['CWNote']),
-                     Paragraph(escape(s['cropName']),styles['CWText']),
-                     Paragraph(escape((s['plantingWindow'] or 'Rest') + ' / ' + (s['harvestWindow'] or s['monthRange'])),styles['CWNote']),
-                     Paragraph(escape(detail[:550]),styles['CWNote'])])
-    table = Table(rows,colWidths=[76,90,114,235],repeatRows=1,hAlign='LEFT')
-    table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#d7eadb')),
-                               ('GRID',(0,0),(-1,-1),.3,colors.HexColor('#c9d7ce')),
-                               ('VALIGN',(0,0),(-1,-1),'TOP'),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
-    story.append(table)
-    story.append(Spacer(1,13))
-    story.append(Paragraph('Soil-health planning index: '+str(option['soilHealth']['index'])+'/100 — not a measured soil-quality score.',styles['CWText']))
-    for tip in ('Use local variety spacing guidance; this app does not prescribe spacing without a verified source.',
-                'NASA POWER climate values are monthly historical averages, not future forecasts or direct soil measurements.',
-                'Crop thresholds in this project have not yet been independently validated against authoritative crop requirements.'):
-        story.append(Paragraph(escape(tip),styles['CWNote']))
-    doc.build(story)
-    return buffer.getvalue()

@@ -5,6 +5,7 @@ import json
 import calendar
 import math
 import time
+import weakref
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -18,9 +19,10 @@ PARAMETERS = (
 )
 MONTHS = tuple(calendar.month_abbr[i].upper() for i in range(1, 13))
 CACHE_TTL = 30 * 24 * 3600
-# Keep only a single NASA request per location and dataset at a time (one worker).
-_climate_lock = asyncio.Lock()
-_last_nasa_call = 0.0
+# One NASA request per place and dataset at a time, so two farmers in one town share it
+# and a slow place holds up nobody else. A lock goes when its last user is done.
+_locks: "weakref.WeakValueDictionary[str, asyncio.Lock]" = weakref.WeakValueDictionary()
+_next_nasa_call = 0.0
 
 
 class ClimateDataError(Exception):
@@ -272,6 +274,7 @@ def detect_seasons(monthly):
 
 SNAPSHOT_PATH = Path(__file__).resolve().parents[1] / "data" / "demo" / "nasa_power_snapshots.json"
 _snapshots = None
+_nasa_failed_at = float("-inf")
 
 
 def power_snapshot(dataset, lat, lon):
@@ -294,16 +297,22 @@ def power_snapshot(dataset, lat, lon):
 
 
 async def cached_power_call(dataset, lat, lon, start_year, end_year):
-    global _last_nasa_call
+    global _next_nasa_call, _nasa_failed_at
     rounded_lat, rounded_lon = round(lat, 2), round(lon, 2)
     key = f"power:v2:{dataset}:{rounded_lat:.2f}:{rounded_lon:.2f}:{start_year}-{end_year}"
     cached = services.read_cache(key)
     if cached is not None:
         return cached, True
-    async with _climate_lock:
+    lock = _locks.setdefault(key, asyncio.Lock())
+    async with lock:
         cached = services.read_cache(key)
         if cached is not None:
             return cached, True
+        saved, info = power_snapshot(dataset, lat, lon)
+        from_snapshot = saved and (saved, f"snapshot:{info['fetched']}:{info['start_year']}:{info['end_year']}")
+        # NASA did not answer a moment ago, so do not make a demo wait for it again.
+        if from_snapshot and time.monotonic() - _nasa_failed_at < 60:
+            return from_snapshot
         url = NASA_BASE + ("/climatology/point" if dataset == "climatology" else "/monthly/point")
         params = {
             "community": "AG", "latitude": rounded_lat, "longitude": rounded_lon,
@@ -311,19 +320,20 @@ async def cached_power_call(dataset, lat, lon, start_year, end_year):
         }
         if dataset == "monthly":
             params.update({"start": str(start_year), "end": str(end_year)})
-        # Throttle uncached NASA requests in the single local server process.
-        pause = max(0.0, 1.1 - (time.monotonic() - _last_nasa_call))
-        if pause:
-            await asyncio.sleep(pause)
-        _last_nasa_call = time.monotonic()
-        # Slower NASA endpoints need more than geocoding's timeout.
+        # Requests start a moment apart to be polite to NASA, but do not wait for each other's answers.
+        now = time.monotonic()
+        start = max(now, _next_nasa_call)
+        _next_nasa_call = start + 0.5
+        await asyncio.sleep(start - now)
         try:
-            response = await services.request_json(url, params, timeout=40)
+            # A place with a saved copy gives up sooner than one that has nothing else to show.
+            patience = {'timeout': 6, 'attempts': 1} if from_snapshot else {'timeout': 20}
+            response = await services.request_json(url, params, **patience)
         except services.ProviderUnavailable:
-            saved, info = power_snapshot(dataset, lat, lon)
-            if saved is None:
+            if not from_snapshot:
                 raise
-            return saved, f"snapshot:{info['fetched']}:{info['start_year']}:{info['end_year']}"
+            _nasa_failed_at = time.monotonic()
+            return from_snapshot
         # Do not cache invalid payloads.
         data_and_units(response)
         services.write_cache(key, response, CACHE_TTL)
@@ -339,9 +349,13 @@ async def climate_report(lat, lon, today=None):
     climatology = None
     monthly = None
     sources_cached = {}
-    for dataset in ("monthly", "climatology"):
+    datasets = ("monthly", "climatology")
+    answers = await asyncio.gather(*(cached_power_call(d, lat, lon, start_year, end_year) for d in datasets), return_exceptions=True)
+    for dataset, answer in zip(datasets, answers):
         try:
-            response, cached = await cached_power_call(dataset, lat, lon, start_year, end_year)
+            if isinstance(answer, BaseException):
+                raise answer
+            response, cached = answer
             if dataset == "monthly":
                 monthly = response
             else:

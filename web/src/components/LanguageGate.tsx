@@ -1,31 +1,44 @@
-import {useEffect,useRef,useState} from 'react';
-import {Globe2,Volume2,Leaf,LoaderCircle} from 'lucide-react';
-import {text} from '../i18n';
-export type LanguageChoice='en'|'tw'|'ee';
-export const LANGUAGES:{id:LanguageChoice;name:string;description:string}[]=[
- {id:'en',name:'English',description:'English'},
- {id:'tw',name:'Asante Twi',description:'Twi / Akan'},
- {id:'ee',name:'Ewe',description:'Eʋegbe'},
+import {Globe2,Leaf,Volume2,VolumeX} from 'lucide-react';
+import {text,type Language} from '../i18n';
+import {useSpeech} from '../speech';
+import {PrivacyNote} from './PrivacyNote';
+
+export const LANGUAGES:{id:Language;name:string;description:string;greeting:string}[]=[
+  {id:'en',name:'English',description:'Every page',greeting:'Welcome to Agronex.'},
+  {id:'tw',name:'Asante Twi',description:'Partly translated',greeting:'Akwaaba.'},
+  {id:'ee',name:'Eʋegbe (Ewe)',description:'Partly translated',greeting:'Woezɔ.'},
 ];
-// Common interface terms use the same local phrase pack as all farmer screens.
-export function copy(key:string,language:LanguageChoice='en'):string{return text(key,language);}
-export const PREVIEW_TEXT:Record<LanguageChoice,string>={en:'Welcome to Agronex.',tw:'Akwaaba.',ee:'Woezɔ.'};
-export function LanguageGate({onPick}:{onPick:(l:LanguageChoice)=>void}){
- const [preview,setPreview]=useState(''),[active,setActive]=useState<LanguageChoice|null>(null);
- const audioRef=useRef<HTMLAudioElement|null>(null),urlRef=useRef<string|null>(null);
- useEffect(()=>()=>{audioRef.current?.pause();if(urlRef.current)URL.revokeObjectURL(urlRef.current);},[]);
- async function playLanguage(language:LanguageChoice){
-  if(active)return;setActive(language);setPreview('Preparing greeting…');
-  try{
-   const res=await fetch('/api/language/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:PREVIEW_TEXT[language],language,speaker_id:'male_low'})});
-   if(!res.ok){const error=await res.json().catch(()=>({}));throw new Error(error.detail||'Audio service unavailable');}
-   const url=URL.createObjectURL(await res.blob());urlRef.current=url;
-   const audio=new Audio(url);audio.playbackRate=0.82;audioRef.current=audio;
-   setPreview(`Playing ${LANGUAGES.find(x=>x.id===language)?.name} greeting.`);
-   await new Promise<void>((resolve,reject)=>{audio.onended=()=>resolve();audio.onerror=()=>reject(new Error('Audio could not play'));void audio.play().catch(reject);});
-   setPreview('Choose a language to continue.');
-  }catch(err){setPreview(`Greeting audio unavailable: ${err instanceof Error?err.message:'Try again later.'}`);}
-  finally{setActive(null);audioRef.current?.pause();audioRef.current=null;if(urlRef.current){URL.revokeObjectURL(urlRef.current);urlRef.current=null;}}
- }
- return <main className="language-gate"><section className="language-shell farmer-language-gate" style={{backgroundColor:'rgba(248, 250, 245, 0.7)',boxShadow:'none',backdropFilter:'blur(4px)'}}><div className="language-leaves"><Leaf size={50}/></div><span className="eyebrow">AGRONEX · MADE FOR GHANAIAN FARMERS</span><h1>Welcome · Akwaaba · Woezɔ</h1><p>Pick your language. Tap <Volume2 size={17} style={{display:'inline'}}/> to hear a greeting.</p><div className="language-options">{LANGUAGES.map(lang=><div className="language-option-row" key={lang.id} style={lang.id==='en'?{borderColor:'var(--line)'}:undefined}><button className="language-main-choice" onClick={()=>{audioRef.current?.pause();onPick(lang.id);}}><Globe2 size={24}/><span><strong>{lang.name}</strong><small>{lang.description}</small></span></button><button className="language-preview" type="button" disabled={active!==null} onClick={()=>void playLanguage(lang.id)} aria-label={`Hear ${lang.name} greeting`}>{active===lang.id?<LoaderCircle size={25} className="spin"/>:<Volume2 size={25} style={{marginLeft:15,marginRight:15}}/>}</button></div>)}</div>{preview&&<div className="language-preview-status" role="status">{preview}</div>}<small className="language-legal">Your language choice stays on this device. Change it at any time.</small></section></main>;
+/** Options for a language menu. Says plainly which languages are not finished. */
+export const LanguageOptions=()=><>{LANGUAGES.map(l=><option key={l.id} value={l.id}>{l.id==='en'?l.name:`${l.name}, partly translated`}</option>)}</>;
+
+function LanguageRow({lang,onPick}:{lang:typeof LANGUAGES[number];onPick:(l:Language)=>void}){
+  // The greeting is already in its own language, so it is read as it is written.
+  const {speaking,message,toggle}=useSpeech(`greeting-${lang.id}`,lang.id);
+  return (
+    <li>
+      <div className="language-option-row">
+        <button type="button" className="language-main-choice" onClick={()=>onPick(lang.id)}>
+          <Globe2 size={24} aria-hidden="true"/><span><strong>{lang.name}</strong><small>{lang.description}</small></span>
+        </button>
+        <button type="button" className="language-preview" onClick={()=>void toggle(lang.greeting,true)} aria-label={`Hear ${lang.name} greeting`} aria-pressed={speaking}>
+          {speaking?<VolumeX size={25}/>:<Volume2 size={25}/>}
+        </button>
+      </div>
+      <p className="language-preview-status" role="status">{message}</p>
+    </li>
+  );
+}
+
+export function LanguageGate({onPick}:{onPick:(l:Language)=>void}){
+  return (
+    <main className="language-gate">
+      <section className="language-shell farmer-language-gate">
+        <div className="language-leaves"><Leaf size={50} aria-hidden="true"/></div>
+        <h1>Welcome · Akwaaba · Woezɔ</h1>
+        <p>{text('Pick your language. Press the speaker to hear a greeting.')}</p>
+        <ul className="language-options">{LANGUAGES.map(l=><LanguageRow key={l.id} lang={l} onPick={onPick}/>)}</ul>
+        <PrivacyNote className="language-legal"/>
+      </section>
+    </main>
+  );
 }

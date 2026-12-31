@@ -10,9 +10,8 @@ from datetime import datetime, timezone, timedelta
 from math import isfinite
 import os
 import threading
-from pathlib import Path
 
-from backend import services
+from backend import config, services
 
 SMAP_COLLECTION='NASA/SMAP/SPL3SMP_E/006'
 GPM_COLLECTION='NASA/GPM_L3/IMERG_V07'
@@ -30,9 +29,9 @@ def _ee():
         import ee
     except ImportError as exc:
         raise RuntimeError('Install optional Earth Engine package: python -m pip install -r requirements-satellite.txt') from exc
-    project=os.environ.get('Agronex_EE_PROJECT')
+    project=config.earth_engine_project()
     if not project:
-        raise RuntimeError('Earth Engine is not configured. Set Agronex_EE_PROJECT after authorizing Earth Engine.')
+        raise RuntimeError('Earth Engine is not configured. Set AGRONEX_EE_PROJECT after authorizing Earth Engine.')
     key=os.environ.get('GOOGLE_APPLICATION_CREDENTIALS')
     global _ee_project_initialized
     with _ee_init_lock:
@@ -110,7 +109,7 @@ async def get_satellite(lat,lon):
     key=f'satellite-v1:{lat:.2f}:{lon:.2f}'
     cached=services.read_cache(key)
     if cached: return cached
-    if not os.environ.get('Agronex_EE_PROJECT'):
+    if not config.earth_engine_project():
         return {'soilMoisture':{'status':'needs_setup','message':'NASA SMAP needs a registered Earth Engine project and server credentials.'},
                 'recentRain':{'status':'needs_setup','message':'NASA GPM satellite estimates need the same Earth Engine access.'},
                 'setupUrl':'https://developers.google.com/earth-engine/guides/auth',

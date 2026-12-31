@@ -6,7 +6,6 @@ always requested via backend.climate; never use fake weather in production.
 import calendar
 import json
 import math
-from pathlib import Path
 
 from backend.config import ROOT
 CATALOG = json.loads((ROOT / "data" / "crops.json").read_text(encoding="utf-8"))
@@ -17,6 +16,12 @@ SOILS = {"unknown", "sandy", "loam", "clay"}
 # Long-lived crops cannot be evaluated with only one season's precipitation.
 # These categories are decision-support *scope* gates, not new crop thresholds.
 PERENNIAL_CROPS = {'cocoa', 'coffee-arabica', 'banana', 'plantain', 'pineapple', 'sugarcane'}
+# Many crops tie on score. Between crops with the same fit label, the ones widely grown and
+# sold in Ghana come first. This is an order for reading, not a claim that they fit better.
+COMMON_IN_GHANA = ('maize', 'rice', 'cowpea', 'groundnut', 'sorghum', 'soybean', 'pearl-millet', 'tomato',
+                   'chilli-pepper', 'okra', 'onion', 'garden-egg', 'sweet-potato', 'bambara-groundnut',
+                   'cabbage', 'watermelon', 'cassava', 'yam', 'plantain', 'cocoyam', 'cocoa')
+FIT_ORDER = ('Excellent', 'Good', 'Marginal', 'Poor')
 REFERENCE_GUIDANCE = {
  'cocoa': ('The International Cocoa Organization describes approximately 1,500–2,000 mm of well-distributed annual rain as generally preferred for cocoa, with dry spells shorter than three months. This is NOT a plot-level suitability finding.',
            'https://www.icco.org/growing-cocoa/'),
@@ -29,22 +34,29 @@ REFERENCE_GUIDANCE = {
 
 
 def validate_catalog():
-    assert len(CATALOG["crops"]) >= 50
+    """Stop at start if the crop list is damaged, rather than give wrong advice."""
+    def check(ok):
+        if not ok:
+            raise ValueError(f"data/crops.json or data/scoring.json is not valid (crop: {crop_id})")
+
+    crop_id = "none"
+    check(len(CATALOG["crops"]) >= 50)
     ids = set()
     for crop in CATALOG["crops"]:
-        assert crop["id"] not in ids
+        crop_id = crop["id"]
+        check(crop["id"] not in ids)
         ids.add(crop["id"])
-        assert crop["category"] in CATEGORIES
-        assert crop["cycle_days"] >= 25
-        assert crop["family"] and crop["common_pests_diseases"]
-        assert crop["root_depth"] in {"shallow", "medium", "deep"}
-        assert crop["nitrogen_role"] in {"fixer", "heavy feeder", "light feeder"}
-        assert crop["drought_tolerance"] in {"high", "medium", "low"}
-        assert set(crop["preferred_soils"]) <= SOILS - {"unknown"}
+        check(crop["category"] in CATEGORIES)
+        check(crop["cycle_days"] >= 25)
+        check(crop["family"] and crop["common_pests_diseases"])
+        check(crop["root_depth"] in {"shallow", "medium", "deep"})
+        check(crop["nitrogen_role"] in {"fixer", "heavy feeder", "light feeder"})
+        check(crop["drought_tolerance"] in {"high", "medium", "low"})
+        check(set(crop["preferred_soils"]) <= SOILS - {"unknown"})
         for k in ("temperature_c", "rainfall_cycle_mm"):
             x = crop[k]
-            assert x["absolute_min"] < x["optimal_min"] <= x["optimal_max"] < x["absolute_max"]
-    assert abs(sum(CONFIG["weights"].values()) - 1) < 0.001
+            check(x["absolute_min"] < x["optimal_min"] <= x["optimal_max"] < x["absolute_max"])
+    check(abs(sum(CONFIG["weights"].values()) - 1) < 0.001)
 
 
 validate_catalog()
@@ -240,6 +252,13 @@ def crop_season_score(crop, season, monthly, soil="unknown", irrigation=False):
     }
 
 
+def reading_order(crop):
+    """Best fit first, then common Ghanaian crops, then score. Unranked long-cycle crops go last."""
+    unranked = crop["score"] is None
+    common = COMMON_IN_GHANA.index(crop["id"]) if crop["id"] in COMMON_IN_GHANA else len(COMMON_IN_GHANA)
+    return (unranked, 0 if unranked else FIT_ORDER.index(crop["suitability"]), common, -(crop["score"] or 0), crop["name"])
+
+
 def build_report(climate_report, soil, irrigation):
     if soil not in SOILS:
         raise ValueError("Soil type must be unknown, sandy, loam, or clay.")
@@ -252,8 +271,7 @@ def build_report(climate_report, soil, irrigation):
     for season in detected:
         options = [crop_season_score(c, season, climate_report["monthly"], soil, irrigation)
                    for c in CATALOG["crops"]]
-        # Put unranked long-cycle candidates last, without inventing a zero score.
-        options.sort(key=lambda c: (c["score"] is None, -(c["score"] or 0), c["name"]))
+        options.sort(key=reading_order)
         result.append({"id": season["id"], "label": season["label"],
                        "months": season["months"], "length_days": season["length_days"],
                        "start_name": season["start_name"], "end_name": season["end_name"],

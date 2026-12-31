@@ -1,8 +1,8 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {ArrowLeft,Volume2,Search,Info} from 'lucide-react';
 import {api} from '../api';
-import {useT} from '../i18n';
-import type {Location,RotationReport} from '../types';
+import {useLanguage,useT} from '../i18n';
+import {useSpeech} from '../speech';
 import {Status} from '../components/UI';
 
 export type PriceRecord = {
@@ -27,127 +27,79 @@ type MarketsResponse = {
   lastImportedAt: string | null;
 };
 
-// Reference prices from the published MoFA SRID sheet of 4 Nov 2025, shown only
-// when the live import has nothing. Their age is computed, never hard-coded.
-const daysSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(`${iso}T12:00`).getTime()) / 86400000));
-const BENCHMARK_PRICES: PriceRecord[] = [
-  { source: 'MoFA SRID Benchmark', crop: 'Maize', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 4.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
-  { source: 'MoFA SRID Benchmark', crop: 'Cowpea', market: 'Techiman', observedAt: '2025-11-04', price: 12.75, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
-  { source: 'MoFA SRID Benchmark', crop: 'Groundnut', market: 'Tamale Central', observedAt: '2025-11-04', price: 14.0, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
-  { source: 'MoFA SRID Benchmark', crop: 'Sorghum', market: 'Bolgatanga', observedAt: '2025-11-04', price: 6.5, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
-  { source: 'MoFA SRID Benchmark', crop: 'Cassava', market: 'Kejetia (Kumasi)', observedAt: '2025-11-04', price: 3.8, unit: 'kg', priceType: 'retail', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') },
-  { source: 'MoFA SRID Benchmark', crop: 'Soybean', market: 'Tamale Central', observedAt: '2025-11-04', price: 8.5, unit: 'kg', priceType: 'wholesale', currency: 'GHS', stale: true, daysOld: daysSince('2025-11-04') }
-];
+const LIMIT = 60;
+/** Prices are only comparable per kilogram. Bags and bunches are never converted by guesswork. */
+const perKg = (unit: string) => /^(kg|ghs\/kg|perkg|1kg|kilogram)$/.test(unit.toLowerCase().replace(/\s+/g, ''));
+const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'});
 
-const CROP_BENCHMARKS: Record<string, { price: number; yieldKg: number; costPerAcre: number }> = {
-  Maize: { price: 4.5, yieldKg: 900, costPerAcre: 1100 },
-  Cowpea: { price: 12.75, yieldKg: 450, costPerAcre: 1250 },
-  Groundnut: { price: 14.0, yieldKg: 500, costPerAcre: 1400 },
-  Cassava: { price: 3.8, yieldKg: 3500, costPerAcre: 2100 },
-  Soybean: { price: 8.5, yieldKg: 650, costPerAcre: 1300 },
-  Sorghum: { price: 6.5, yieldKg: 750, costPerAcre: 950 },
-  Tomato: { price: 18.0, yieldKg: 1800, costPerAcre: 3500 },
-  Okra: { price: 15.0, yieldKg: 800, costPerAcre: 1600 }
-};
-
-export function MarketPage({
-  onBack,
-  onGoPlan,
-  rotation,
-  location
-}: {
-  onBack: () => void;
-  onGoPlan: () => void;
-  rotation: RotationReport | null;
-  location: Location | null;
-}) {
+export function MarketPage({onBack}: {onBack: () => void}) {
   const t = useT();
+  const {speaking, message, toggle} = useSpeech('market', useLanguage());
   const [markets, setMarkets] = useState<PriceRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [searchCrop, setSearchCrop] = useState('');
   const [searchMarket, setSearchMarket] = useState('');
-  const [speaking, setSpeaking] = useState(false);
 
-  // Profit estimate inputs
-  const [selectedCrop, setSelectedCrop] = useState('Maize');
-  const [areaAcres, setAreaAcres] = useState<number>(2);
-  const [customPrice, setCustomPrice] = useState<number>(4.5);
-  const [customYield, setCustomYield] = useState<number>(900);
-  const [customCost, setCustomCost] = useState<number>(1100);
+  // Profit estimate: every figure comes from the farmer or from a recorded price they pick.
+  const [selected, setSelected] = useState<PriceRecord | null>(null);
+  const [acres, setAcres] = useState('');
+  const [harvest, setHarvest] = useState('');
+  const [costs, setCosts] = useState('');
+  const [price, setPrice] = useState('');
 
-  async function loadPrices() {
+  const latestAsk = useRef(0);
+  const crop = searchCrop.trim(), market = searchMarket.trim(), searching = Boolean(crop || market);
+
+  const loadPrices = useCallback(async () => {
+    const ask = ++latestAsk.current;
     setBusy(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (searchCrop.trim()) params.set('crop', searchCrop.trim());
-      if (searchMarket.trim()) params.set('market', searchMarket.trim());
-      params.set('limit', '60');
+      const params = new URLSearchParams({limit: String(LIMIT)});
+      if (crop) params.set('crop', crop);
+      if (market) params.set('market', market);
       const res = await api<MarketsResponse>(`/api/markets?${params.toString()}`);
-      if (res.records && res.records.length > 0) {
-        setMarkets(res.records);
-        setNotice(res.notice || '');
-      } else {
-        const filtered = BENCHMARK_PRICES.filter(p => {
-          const matchCrop = !searchCrop || p.crop.toLowerCase().includes(searchCrop.toLowerCase());
-          const matchMarket = !searchMarket || p.market.toLowerCase().includes(searchMarket.toLowerCase());
-          return matchCrop && matchMarket;
-        });
-        setMarkets(filtered);
-      }
+      if (ask !== latestAsk.current) return;
+      setMarkets(res.records || []);
+      setNotice(res.records?.length ? res.notice : '');
     } catch {
-      setMarkets(BENCHMARK_PRICES);
+      if (ask !== latestAsk.current) return;
+      setMarkets([]);
+      setError('We could not load market prices. Check your connection and try again.');
     } finally {
-      setBusy(false);
+      if (ask === latestAsk.current) setBusy(false);
     }
-  }
+  }, [crop, market]);
 
+  // Wait for a pause in typing, so each letter is not a request.
   useEffect(() => {
-    void loadPrices();
-  }, []);
+    const timer = setTimeout(() => void loadPrices(), searching ? 350 : 0);
+    return () => clearTimeout(timer);
+  }, [loadPrices, searching]);
 
-  function handleSelectCrop(crop: string) {
-    setSelectedCrop(crop);
-    const bench = CROP_BENCHMARKS[crop] || { price: 5.0, yieldKg: 800, costPerAcre: 1000 };
-    setCustomPrice(bench.price);
-    setCustomYield(bench.yieldKg);
-    setCustomCost(bench.costPerAcre);
+  function pick(item: PriceRecord) {
+    setSelected(item);
+    if (perKg(item.unit)) setPrice(String(item.price));
   }
 
-  function speakPrices() {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    const text = markets
-      .slice(0, 4)
-      .map(p => `${p.crop} in ${p.market} is ${p.price.toFixed(2)} Ghana Cedis per ${p.unit}`)
-      .join('. ');
-    const u = new SpeechSynthesisUtterance(`Ghana crop market prices today: ${text}.`);
-    u.lang = 'en-GB';
-    u.rate = 0.85;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(u);
-  }
+  const spoken = () => `These are past prices, last recorded on ${latestLabel}: ` + markets
+    .slice(0, 4)
+    .map(p => `${p.crop} in ${p.market} is ${p.price.toFixed(2)} Ghana cedis per ${p.unit}`)
+    .join('. ');
 
-  // Calculate live values
-  const totalRevenue = areaAcres * customYield * customPrice;
-  const totalCost = areaAcres * customCost;
+  const [land, yieldKg, costPerAcre, pricePerKg] = [acres, harvest, costs, price].map(v => (v.trim() === '' ? NaN : Number(v)));
+  const ready = land > 0 && yieldKg > 0 && costPerAcre >= 0 && pricePerKg > 0;
+  const totalRevenue = land * yieldKg * pricePerKg;
+  const totalCost = land * costPerAcre;
   const netMargin = totalRevenue - totalCost;
-  const marginPerAcre = areaAcres > 0 ? netMargin / areaAcres : 0;
 
   const cedi = (n: number, digits = 0) =>
     `GH₵ ${n.toLocaleString('en-GH', {minimumFractionDigits: digits, maximumFractionDigits: digits})}`;
-  const shown = useMemo(() => markets.filter(p => {
-    const matchCrop = !searchCrop || p.crop.toLowerCase().includes(searchCrop.trim().toLowerCase());
-    const matchMarket = !searchMarket || p.market.toLowerCase().includes(searchMarket.trim().toLowerCase());
-    return matchCrop && matchMarket;
-  }), [markets, searchCrop, searchMarket]);
-  const usingReference = markets.length > 0 && markets.every(p => p.source === 'MoFA SRID Benchmark');
   const latest = markets.reduce((d, p) => (p.observedAt > d ? p.observedAt : d), '');
-  const latestLabel = latest ? new Date(`${latest}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+  const latestLabel = latest ? longDate(latest) : '';
+  const oldMonths = markets.length ? Math.floor(Math.min(...markets.map(p => p.daysOld)) / 30.4) : 0;
 
   return (
     <div className="market-income-page">
@@ -159,21 +111,24 @@ export function MarketPage({
           <div>
             <h1>{t('marketPrices')}</h1>
             <p className="page-head-sub">
-              Ministry of Food and Agriculture (SRID) market survey{latestLabel ? `, recorded ${latestLabel}` : ''}.
+              {latestLabel
+                ? t('Ministry of Food and Agriculture (SRID) market survey, last recorded {{date}}.', {date: latestLabel})
+                : t('Prices recorded at markets in Ghana, and a calculator for your own figures.')}
             </p>
           </div>
-          <button type="button" className={`page-head-action ${speaking ? 'speaking' : ''}`} onClick={speakPrices}>
+          {markets.length > 0 && <button type="button" className={`page-head-action ${speaking ? 'speaking' : ''}`} onClick={() => void toggle(spoken())}>
             <Volume2 size={16} aria-hidden="true" />
-            <span>{speaking ? 'Reading…' : 'Read prices aloud'}</span>
-          </button>
+            <span>{t(speaking ? 'stop' : 'Read prices aloud')}</span>
+          </button>}
         </div>
+        <p className="speech-note" role="status">{message}</p>
       </header>
 
       <div className="market-layout">
         <section className="home-card market-prices-section" aria-labelledby="commodity-prices-title">
           <div className="market-section-head">
             <h2 id="commodity-prices-title">{t('marketPricesTitle')}</h2>
-            <div className="market-filter-bar">
+            {(markets.length > 0 || searching) && <div className="market-filter-bar">
               <label className="filter-input-wrap">
                 <Search size={16} className="search-icon" aria-hidden="true" />
                 <input
@@ -181,8 +136,7 @@ export function MarketPage({
                   value={searchCrop}
                   onChange={e => setSearchCrop(e.target.value)}
                   placeholder="Crop"
-                  className="market-filter-input"
-                  aria-label="Filter prices by crop name"
+                  aria-label={t('Filter prices by crop name')}
                 />
               </label>
               <label className="filter-input-wrap">
@@ -191,37 +145,40 @@ export function MarketPage({
                   value={searchMarket}
                   onChange={e => setSearchMarket(e.target.value)}
                   placeholder="Market"
-                  className="market-filter-input"
-                  aria-label="Filter prices by market"
+                  aria-label={t('Filter prices by market')}
                 />
               </label>
-            </div>
+            </div>}
           </div>
 
-          {usingReference && (
-            <p className="market-source-note">
-              Live prices could not be loaded, so these are the last published MoFA SRID figures
-              {latestLabel ? ` (${latestLabel}, ${daysSince(latest)} days ago)` : ''}. Check with local buyers before selling.
-            </p>
+          {oldMonths >= 2 && <Status type="warn">{t('The newest price here is {{months}} months old. Prices have changed since then.', {months: oldMonths})}</Status>}
+          {notice && <p className="market-source-note">{t(notice)}</p>}
+          {error && <Status type="error" onRetry={() => void loadPrices()}>{t(error)}</Status>}
+          {!busy && !error && !searching && !markets.length && (
+            <div className="market-empty">
+              <strong>{t('No recorded prices to show yet')}</strong>
+              <p>
+                {t('We only show prices we can trace to an official record, and none could be loaded right now. Ask two or three buyers near you, then use their price in the profit estimate.')}
+              </p>
+              <a href="https://srid.mofa.gov.gh/node/18" target="_blank" rel="noreferrer">{t("See the Ministry's price page")}</a>
+            </div>
           )}
-          {notice && !usingReference && <p className="market-source-note">{notice}</p>}
-          {error && <Status type="error">{error}</Status>}
 
-          <div className="price-table-wrap">
+          {(busy || searching || markets.length > 0) && <div className="price-table-wrap">
             <table className="price-table">
-              <caption className="sr-only">Crop prices by market. Choose a row to use its price in the profit estimate.</caption>
+              <caption className="sr-only">{t('Crop prices by market. Choose a row to use its price in the profit estimate.')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Crop</th>
-                  <th scope="col">Market</th>
-                  <th scope="col">Sale type</th>
-                  <th scope="col" className="num">Price</th>
-                  <th scope="col" className="num">Recorded</th>
+                  <th scope="col">{t('Crop')}</th>
+                  <th scope="col">{t('Market')}</th>
+                  <th scope="col">{t('Sale type')}</th>
+                  <th scope="col" className="num">{t('Price')}</th>
+                  <th scope="col" className="num">{t('Recorded')}</th>
                 </tr>
               </thead>
               <tbody>
-                {shown.map((item, idx) => {
-                  const active = selectedCrop === item.crop && customPrice === item.price;
+                {markets.map((item, idx) => {
+                  const active = selected === item;
                   return (
                     <tr key={`${item.crop}-${item.market}-${idx}`} className={active ? 'is-active' : ''}>
                       <th scope="row">
@@ -229,90 +186,83 @@ export function MarketPage({
                           type="button"
                           className="price-row-btn"
                           aria-pressed={active}
-                          onClick={() => {
-                            handleSelectCrop(item.crop);
-                            setCustomPrice(item.price);
-                          }}
+                          onClick={() => pick(item)}
                         >
                           {item.crop}
                         </button>
                       </th>
-                      <td>{item.market}</td>
+                      <td className="where">{item.market}</td>
                       <td className="cap">{item.priceType}</td>
-                      <td className="num">{cedi(item.price, 2)}<small> / {item.unit}</small></td>
-                      <td className="num muted">{new Date(`${item.observedAt}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'})}</td>
+                      <td className="num cost">{cedi(item.price, 2)}<small> / {item.unit}</small></td>
+                      <td className="num muted when">{longDate(item.observedAt)}</td>
                     </tr>
                   );
                 })}
-                {!shown.length && (
+                {!markets.length && (
                   <tr>
-                    <td colSpan={5} className="muted">{busy ? 'Loading prices…' : 'No prices match those filters.'}</td>
+                    <td colSpan={5} className="muted">{t(busy ? 'Loading prices…' : 'No prices match those filters.')}</td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </div>}
+          {markets.length >= LIMIT && <p className="market-source-note">{t('These are the newest {{count}} prices. Search for a crop or a market to see others.', {count: LIMIT})}</p>}
         </section>
 
         <section className="home-card margin-calculator-section" aria-labelledby="calc-title">
-          <h2 id="calc-title">Profit estimate</h2>
-          <p className="section-subtext">Pick a crop or a price row, then change the numbers to match your farm.</p>
-
-          <div className="calc-crop-pills" role="group" aria-label="Crop">
-            {Object.keys(CROP_BENCHMARKS).map(c => (
-              <button
-                key={c}
-                type="button"
-                className={`calc-crop-pill ${selectedCrop === c ? 'active' : ''}`}
-                aria-pressed={selectedCrop === c}
-                onClick={() => handleSelectCrop(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
+          <h2 id="calc-title">{t('Profit estimate')}</h2>
+          <p className="section-subtext">
+            {t('Enter your own figures.')} {markets.length > 0 && t('Choose a price row to use a recorded price per kg.')}
+          </p>
+          {selected && !perKg(selected.unit) && (
+            <p className="market-source-note">
+              {t('The {{crop}} price is per {{unit}}, so we cannot turn it into a price per kg. Enter a price per kg yourself.', {crop: selected.crop, unit: selected.unit})}
+            </p>
+          )}
 
           <div className="calc-fields">
             <label>
-              <span>Land (acres)</span>
-              <input type="number" min="0.1" step="0.5" value={areaAcres}
-                onChange={e => setAreaAcres(Math.max(0.1, Number(e.target.value) || 0))} />
+              <span>{t('Land (acres)')}</span>
+              <input type="number" inputMode="decimal" min="0" step="any" placeholder="e.g. 2" value={acres} onChange={e => setAcres(e.target.value)} />
             </label>
             <label>
-              <span>Harvest (kg per acre)</span>
-              <input type="number" min="0" step="50" value={customYield}
-                onChange={e => setCustomYield(Math.max(0, Number(e.target.value) || 0))} />
+              <span>{t('Harvest (kg per acre)')}</span>
+              <input type="number" inputMode="decimal" min="0" step="any" value={harvest} onChange={e => setHarvest(e.target.value)} />
             </label>
             <label>
-              <span>Costs (GH₵ per acre)</span>
-              <input type="number" min="0" step="50" value={customCost}
-                onChange={e => setCustomCost(Math.max(0, Number(e.target.value) || 0))} />
+              <span>{t('Costs (GH₵ per acre)')}</span>
+              <input type="number" inputMode="decimal" min="0" step="any" value={costs} onChange={e => setCosts(e.target.value)} />
             </label>
             <label>
-              <span>Price (GH₵ per kg)</span>
-              <input type="number" min="0" step="0.25" value={customPrice}
-                onChange={e => setCustomPrice(Math.max(0, Number(e.target.value) || 0))} />
+              <span>{t('Price (GH₵ per kg)')}</span>
+              <input type="number" inputMode="decimal" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} />
             </label>
           </div>
 
-          <dl className="calc-result">
-            <div className="calc-result-main">
-              <dt>Estimated profit</dt>
-              <dd className={netMargin < 0 ? 'neg' : ''}>{cedi(netMargin)}</dd>
-              <dd className="calc-result-sub">{cedi(marginPerAcre)} per acre</dd>
-            </div>
-            <div>
-              <dt>Sales</dt>
-              <dd>{cedi(totalRevenue)}</dd>
-            </div>
-            <div>
-              <dt>Costs</dt>
-              <dd>{cedi(totalCost)}</dd>
-            </div>
-          </dl>
+          <div aria-live="polite">
+            {ready ? (
+              <dl className="calc-result">
+                <div className="calc-result-main">
+                  <dt>{t('Estimated profit')}</dt>
+                  <dd className={netMargin < 0 ? 'neg' : ''}>{cedi(netMargin)}</dd>
+                  <dd className="calc-result-sub">{t('{{amount}} per acre', {amount: cedi(netMargin / land)})}</dd>
+                </div>
+                <div>
+                  <dt>{t('Sales')}</dt>
+                  <dd>{cedi(totalRevenue)}</dd>
+                </div>
+                <div>
+                  <dt>{t('Costs')}</dt>
+                  <dd>{cedi(totalCost)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="calc-waiting">{t('Fill in all four boxes to see your estimate.')}</p>
+            )}
+          </div>
           <p className="farmer-footnote">
             <Info size={15} aria-hidden="true" />
-            <span>Starting harvest and cost figures are rough examples, not measurements. {t('marketFootnote')}</span>
+            <span>{t('This uses only the figures you enter. Buyers at the farm may pay less than market prices.')}</span>
           </p>
         </section>
       </div>
