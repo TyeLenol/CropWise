@@ -1,8 +1,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,Volume2,Search,Info} from 'lucide-react';
 import {api} from '../api';
-import {useT} from '../i18n';
-import type {Location,RotationReport} from '../types';
+import {useLanguage,useT} from '../i18n';
+import {useSpeech} from '../speech';
 import {Status} from '../components/UI';
 
 export type PriceRecord = {
@@ -31,25 +31,15 @@ type MarketsResponse = {
 const perKg = (unit: string) => /^(kg|ghs\/kg|perkg|1kg|kilogram)$/.test(unit.toLowerCase().replace(/\s+/g, ''));
 const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'});
 
-export function MarketPage({
-  onBack,
-  onGoPlan,
-  rotation,
-  location
-}: {
-  onBack: () => void;
-  onGoPlan: () => void;
-  rotation: RotationReport | null;
-  location: Location | null;
-}) {
+export function MarketPage({onBack}: {onBack: () => void}) {
   const t = useT();
+  const {speaking, message, toggle} = useSpeech('market', useLanguage());
   const [markets, setMarkets] = useState<PriceRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [searchCrop, setSearchCrop] = useState('');
   const [searchMarket, setSearchMarket] = useState('');
-  const [speaking, setSpeaking] = useState(false);
 
   // Profit estimate: every figure comes from the farmer or from a recorded price they pick.
   const [selected, setSelected] = useState<PriceRecord | null>(null);
@@ -86,21 +76,10 @@ export function MarketPage({
     if (perKg(item.unit)) setPrice(String(item.price));
   }
 
-  function speakPrices() {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    const text = markets
-      .slice(0, 4)
-      .map(p => `${p.crop} in ${p.market} is ${p.price.toFixed(2)} Ghana Cedis per ${p.unit}`)
-      .join('. ');
-    const u = new SpeechSynthesisUtterance(`Market prices recorded on ${latestLabel}: ${text}.`);
-    u.lang = 'en-GB';
-    u.rate = 0.85;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(u);
-  }
+  const spoken = () => `Market prices recorded on ${latestLabel}: ` + shown
+    .slice(0, 4)
+    .map(p => `${p.crop} in ${p.market} is ${p.price.toFixed(2)} Ghana cedis per ${p.unit}`)
+    .join('. ');
 
   const [land, yieldKg, costPerAcre, pricePerKg] = [acres, harvest, costs, price].map(v => (v.trim() === '' ? NaN : Number(v)));
   const ready = land > 0 && yieldKg > 0 && costPerAcre >= 0 && pricePerKg > 0;
@@ -129,15 +108,16 @@ export function MarketPage({
             <h1>{t('marketPrices')}</h1>
             <p className="page-head-sub">
               {latestLabel
-                ? `Ministry of Food and Agriculture (SRID) market survey, recorded ${latestLabel}.`
-                : 'Prices recorded at markets in Ghana, and a calculator for your own figures.'}
+                ? t('Ministry of Food and Agriculture (SRID) market survey, recorded {{date}}.', {date: latestLabel})
+                : t('Prices recorded at markets in Ghana, and a calculator for your own figures.')}
             </p>
           </div>
-          {markets.length > 0 && <button type="button" className={`page-head-action ${speaking ? 'speaking' : ''}`} onClick={speakPrices}>
+          {markets.length > 0 && <button type="button" className={`page-head-action ${speaking ? 'speaking' : ''}`} onClick={() => void toggle(spoken())}>
             <Volume2 size={16} aria-hidden="true" />
-            <span>{speaking ? 'Reading…' : 'Read prices aloud'}</span>
+            <span>{t(speaking ? 'stop' : 'Read prices aloud')}</span>
           </button>}
         </div>
+        <p className="speech-note" role="status">{message}</p>
       </header>
 
       <div className="market-layout">
@@ -152,7 +132,7 @@ export function MarketPage({
                   value={searchCrop}
                   onChange={e => setSearchCrop(e.target.value)}
                   placeholder="Crop"
-                  aria-label="Filter prices by crop name"
+                  aria-label={t('Filter prices by crop name')}
                 />
               </label>
               <label className="filter-input-wrap">
@@ -161,35 +141,34 @@ export function MarketPage({
                   value={searchMarket}
                   onChange={e => setSearchMarket(e.target.value)}
                   placeholder="Market"
-                  aria-label="Filter prices by market"
+                  aria-label={t('Filter prices by market')}
                 />
               </label>
             </div>}
           </div>
 
           {notice && <p className="market-source-note">{notice}</p>}
-          {error && <Status type="error" onRetry={() => void loadPrices()}>{error}</Status>}
+          {error && <Status type="error" onRetry={() => void loadPrices()}>{t(error)}</Status>}
           {!busy && !error && !markets.length && (
             <div className="market-empty">
-              <strong>No recorded prices to show yet</strong>
+              <strong>{t('No recorded prices to show yet')}</strong>
               <p>
-                We only show prices we can trace to an official record, and none could be loaded right now.
-                Ask two or three buyers near you, then use their price in the profit estimate.
+                {t('We only show prices we can trace to an official record, and none could be loaded right now. Ask two or three buyers near you, then use their price in the profit estimate.')}
               </p>
-              <a href="https://srid.mofa.gov.gh/node/18" target="_blank" rel="noreferrer">See the Ministry's price page</a>
+              <a href="https://srid.mofa.gov.gh/node/18" target="_blank" rel="noreferrer">{t("See the Ministry's price page")}</a>
             </div>
           )}
 
           {(busy || markets.length > 0) && <div className="price-table-wrap">
             <table className="price-table">
-              <caption className="sr-only">Crop prices by market. Choose a row to use its price in the profit estimate.</caption>
+              <caption className="sr-only">{t('Crop prices by market. Choose a row to use its price in the profit estimate.')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Crop</th>
-                  <th scope="col">Market</th>
-                  <th scope="col">Sale type</th>
-                  <th scope="col" className="num">Price</th>
-                  <th scope="col" className="num">Recorded</th>
+                  <th scope="col">{t('Crop')}</th>
+                  <th scope="col">{t('Market')}</th>
+                  <th scope="col">{t('Sale type')}</th>
+                  <th scope="col" className="num">{t('Price')}</th>
+                  <th scope="col" className="num">{t('Recorded')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -216,7 +195,7 @@ export function MarketPage({
                 })}
                 {!shown.length && (
                   <tr>
-                    <td colSpan={5} className="muted">{busy ? 'Loading prices…' : 'No prices match those filters.'}</td>
+                    <td colSpan={5} className="muted">{t(busy ? 'Loading prices…' : 'No prices match those filters.')}</td>
                   </tr>
                 )}
               </tbody>
@@ -225,31 +204,31 @@ export function MarketPage({
         </section>
 
         <section className="home-card margin-calculator-section" aria-labelledby="calc-title">
-          <h2 id="calc-title">Profit estimate</h2>
+          <h2 id="calc-title">{t('Profit estimate')}</h2>
           <p className="section-subtext">
-            Enter your own figures. {markets.length > 0 && 'Choose a price row to use a recorded price per kg.'}
+            {t('Enter your own figures.')} {markets.length > 0 && t('Choose a price row to use a recorded price per kg.')}
           </p>
           {selected && !perKg(selected.unit) && (
             <p className="market-source-note">
-              The {selected.crop} price is per {selected.unit}, so we cannot turn it into a price per kg. Enter a price per kg yourself.
+              {t('The {{crop}} price is per {{unit}}, so we cannot turn it into a price per kg. Enter a price per kg yourself.', {crop: selected.crop, unit: selected.unit})}
             </p>
           )}
 
           <div className="calc-fields">
             <label>
-              <span>Land (acres)</span>
+              <span>{t('Land (acres)')}</span>
               <input type="number" inputMode="decimal" min="0" step="any" placeholder="e.g. 2" value={acres} onChange={e => setAcres(e.target.value)} />
             </label>
             <label>
-              <span>Harvest (kg per acre)</span>
+              <span>{t('Harvest (kg per acre)')}</span>
               <input type="number" inputMode="decimal" min="0" step="any" value={harvest} onChange={e => setHarvest(e.target.value)} />
             </label>
             <label>
-              <span>Costs (GH₵ per acre)</span>
+              <span>{t('Costs (GH₵ per acre)')}</span>
               <input type="number" inputMode="decimal" min="0" step="any" value={costs} onChange={e => setCosts(e.target.value)} />
             </label>
             <label>
-              <span>Price (GH₵ per kg)</span>
+              <span>{t('Price (GH₵ per kg)')}</span>
               <input type="number" inputMode="decimal" min="0" step="any" value={price} onChange={e => setPrice(e.target.value)} />
             </label>
           </div>
@@ -258,26 +237,26 @@ export function MarketPage({
             {ready ? (
               <dl className="calc-result">
                 <div className="calc-result-main">
-                  <dt>Estimated profit</dt>
+                  <dt>{t('Estimated profit')}</dt>
                   <dd className={netMargin < 0 ? 'neg' : ''}>{cedi(netMargin)}</dd>
-                  <dd className="calc-result-sub">{cedi(netMargin / land)} per acre</dd>
+                  <dd className="calc-result-sub">{t('{{amount}} per acre', {amount: cedi(netMargin / land)})}</dd>
                 </div>
                 <div>
-                  <dt>Sales</dt>
+                  <dt>{t('Sales')}</dt>
                   <dd>{cedi(totalRevenue)}</dd>
                 </div>
                 <div>
-                  <dt>Costs</dt>
+                  <dt>{t('Costs')}</dt>
                   <dd>{cedi(totalCost)}</dd>
                 </div>
               </dl>
             ) : (
-              <p className="calc-waiting">Fill in all four boxes to see your estimate.</p>
+              <p className="calc-waiting">{t('Fill in all four boxes to see your estimate.')}</p>
             )}
           </div>
           <p className="farmer-footnote">
             <Info size={15} aria-hidden="true" />
-            <span>This uses only the figures you enter. Buyers at the farm may pay less than market prices.</span>
+            <span>{t('This uses only the figures you enter. Buyers at the farm may pay less than market prices.')}</span>
           </p>
         </section>
       </div>

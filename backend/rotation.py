@@ -313,11 +313,11 @@ def _seasonal_risk(slot, climate_report, profile):
 def _item(action, slot, by_season, profile, additions, climate_report):
     result = dict(slot)
     if action == REST:
-        result.update({'action': REST, 'crop': None, 'cropName': ('Full-season fallow' if profile['fallowPreference']=='full_season' else 'Soil rest / cover period'),
+        result.update({'action': REST, 'crop': None, 'cropName': ('Rest for the season' if profile['fallowPreference']=='full_season' else 'Soil rest or cover crop'),
                        'family': None, 'nitrogenRole': 'soil rest', 'rootDepth': None, 'score': None,
                        'soilHealthAddition': False, 'plantingWindow': None, 'harvestWindow': None,
                        'cycleDays': None, 'pests': [], 'spacing': 'Not specified',
-                       'why': 'Allows a soil recovery period between crops. Any cover-crop species must be chosen locally.',
+                       'why': 'Gives the land time to rest, hold water and recover. Ask locally which cover crop grows well.',
                        'riskNotes': _seasonal_risk(slot,climate_report,profile)})
         return result
     c = CATALOG[action]
@@ -342,17 +342,17 @@ def _item(action, slot, by_season, profile, additions, climate_report):
     else:
         expected = date(sow_year + (harvest_month < start_month), harvest_month, 1)
     if action in additions:
-        short_why = f"Added for soil recovery — {c['name']} replenishes nitrogen after previous crops."
+        short_why = f"Added to feed the soil. {c['name']} puts nitrogen back after other crops."
     elif c['nitrogen_role'] == 'fixer':
-        short_why = "Restores soil fertility and fixes natural nitrogen for future planting."
+        short_why = "Puts nitrogen back into the soil for the next crop."
     elif c['family'] in ('Poaceae', 'Gramineae'):
-        short_why = "Thrives in this rainy period and yields staple grain."
+        short_why = "Grows well in this rainy season and gives you grain."
     elif c['family'] == 'Solanaceae':
-        short_why = "Suited to the warm temperatures in this season."
+        short_why = "Suits the warmth of this season."
     elif c['family'] in ('Euphorbiaceae', 'Convolvulaceae', 'Dioscoreaceae'):
-        short_why = "Hardy root crop that provides dependable harvest and stores well."
+        short_why = "A hardy root crop that keeps well after harvest."
     else:
-        short_why = "Well-suited to this rainy season and balances your crop rotation."
+        short_why = "Suits this rainy season and adds variety to your field."
 
     result.update({'action': action, 'crop': action, 'cropName': c['name'], 'family': c['family'],
                    'nitrogenRole': c['nitrogen_role'], 'rootDepth': c['root_depth'],

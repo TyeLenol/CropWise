@@ -1,11 +1,14 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App';
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 import './styles.css';
 import './charts.css';
 import './desktop.css';
 import './wide.css';
 import './polish.css';
+import './pages.css';
 import './dataSaver';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
 

@@ -18,7 +18,7 @@
     --fs-h2: 1.25rem;
     --fs-h1: 2rem;
     --fs-hero: 3.5rem;
-    --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+    --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
   }
 
   /* ---------- Type ---------- */
@@ -34,7 +34,7 @@
   .data-source, .season-ribbon-key, .wx-strip-head span { font-size: var(--fs-meta); }
 
   /* Figures that line up get the mono face. Standalone big numbers keep proportional figures. */
-  .price-table td, .sr-tick, .wx-val, .season-ribbon-table td, .calc-result dd { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .price-table td, .wx-val, .calc-result dd { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
   /* ---------- Colour roles ---------- */
   /* Lime on white text was decoration and failed contrast; ink it instead. */
@@ -110,11 +110,6 @@
   .demo-town-list button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .demo-banner { grid-column: 1 / -1; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #fff6dd; border: 1px solid #e8cf86; color: #5a4300; font-size: .92rem; }
   @media (min-width: 64rem) { .demo-banner { max-width: var(--dash); } }
-}
-
-@layer screens {
-  .eco-hero-credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / .45); color: #fff; font-size: .75rem; text-decoration: none; }
-  .eco-hero-credit:hover, .eco-hero-credit:focus-visible { text-decoration: underline; }
 }
 
 @layer screens {

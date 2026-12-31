@@ -29,7 +29,6 @@
   .sr-band-name { font-weight: 700; }
   .sr-band-extra { fill: var(--ink-soft); }
   .sr-grid { stroke: var(--grid); stroke-width: 1; }
-  .sr-tick { font-size: 11px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .sr-bar { fill: var(--rain); }
   .sr-bar.is-hover { fill: #245a96; }
   .sr-month { font-size: 12px; fill: var(--ink-soft); }
@@ -57,23 +56,15 @@
   .k-lull { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
   .k-today { width: 0; height: 12px; border-left: 1.5px dashed var(--ink); }
 
-  .season-ribbon-table summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--leaf); }
-  .season-ribbon-table table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .85rem; }
-  .season-ribbon-table th, .season-ribbon-table td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--grid); }
-  .season-ribbon-table td { font-variant-numeric: tabular-nums; }
-
   /* ---------- Weather strip (Home) ---------- */
   .wx-strip { display: grid; gap: 4px; margin-top: 6px; }
   .wx-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .wx-strip-head span { font-size: .78rem; color: var(--ink-soft); }
   .wx-strip svg { display: block; width: 100%; height: auto; font-family: inherit; overflow: visible; }
-  .wx-row-label { font-size: 11px; fill: var(--ink-soft); }
   .wx-bar { fill: var(--rain); }
   .wx-line { fill: none; stroke: var(--heat); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .wx-dot { fill: var(--heat); stroke: var(--paper); stroke-width: 2; }
   .wx-val { font-size: 11px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-  .wx-day { font-size: 12px; fill: var(--ink-soft); }
-  .wx-day.is-active { fill: var(--ink); font-weight: 700; }
   .wx-col { fill: transparent; cursor: pointer; }
   .wx-col.is-active { fill: var(--mist); }
   .wx-col:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2; }

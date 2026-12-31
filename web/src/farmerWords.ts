@@ -61,3 +61,7 @@ export function acresText(hectares: number | null | undefined): string {
   const acres = hectaresToAcres(hectares);
   return acres.toLocaleString('en-GH', {maximumFractionDigits: acres < 10 ? 1 : 0});
 }
+
+/** How the field gets water, as a phrase from the language files. Never guessed when the farmer has not said. */
+export const waterWord = (water: string | null | undefined): string =>
+  water === 'full_irrigation' ? 'irrigated' : water === 'some_irrigation' ? 'partialIrrigation' : water === 'rain_only' ? 'rainFed' : 'notSet';

@@ -1,5 +1,5 @@
 import {ApiError,api,post,query} from './api';
-import {getStorageItem,readSavedRotation,storeSavedProfile,storeSavedRotation} from './storage';
+import {getStorageItem,readSavedProfile,readSavedRotation,storeSavedProfile,storeSavedRotation} from './storage';
 import type {RotationOption,RotationReport,SavedProfile} from './types';
 
 /** The plan the farmer picked, or the first one while they are still comparing. */
@@ -19,6 +19,28 @@ export function restoreProfile(saved:SavedProfile):Promise<SavedProfile>{
     sessionId:saved.sessionId,context:saved.context,farmProfile:saved.farmProfile,
     completed:saved.completed,updatedAt:saved.updatedAt
   });
+}
+
+const time=(p:SavedProfile)=>Date.parse(p.updatedAt)||0;
+
+/** A farm's answers: the newer of the server's and this browser's copy. Null when neither has any. */
+export async function loadProfile(id:string):Promise<SavedProfile|null>{
+  const local=readSavedProfile(id);
+  try{
+    const remote=await api<SavedProfile>(`/api/farm-profile?session_id=${query(id)}`);
+    const newest=local&&time(local)>time(remote)?await restoreProfile(local).catch(()=>local):remote;
+    storeSavedProfile(id,newest);
+    return newest;
+  }catch(e){
+    if(!local){
+      if(e instanceof ApiError&&e.status===404)return null;
+      throw e;
+    }
+    if(!(e instanceof ApiError&&e.status===404))return local;
+    const back=await restoreProfile(local).catch(()=>local);
+    storeSavedProfile(id,back);
+    return back;
+  }
 }
 
 /** Earlier versions kept the choice in the browser only. Carry it over once. */
@@ -66,4 +88,12 @@ export async function withPlanOnServer<T>(saved:SavedProfile|null,report:Rotatio
     await putPlanBack(saved,report);
     return run();
   }
+}
+
+export async function makePlan(record:SavedProfile):Promise<RotationReport>{
+  const plan=await post<RotationReport>('/api/rotation/generate',{
+    sessionId:record.sessionId,context:record.context,farmProfile:record.farmProfile
+  },60000);
+  storeSavedRotation(record.sessionId,plan);
+  return plan;
 }

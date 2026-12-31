@@ -14,27 +14,18 @@
   .main-wrap:focus{outline:none}
 
   /* A10: nothing below 12px on any screen size (was 10-11.5px on phones). */
-  :is(.cw-bottom-nav button,.eyebrow,.eco-overline,.eco-live,.weather-week-label,
-      .weather-day-tile .day-rain-prob,.weather-day-tile .day-rain-mm,.legume-badge,
-      .suitability,.crop-tap-state small,.plan-flow-header span,.plan-progress button,
-      .plan-question-art span,.saved-farm-badge,.timeline-fit,.timeline-tags span,
-      .mini-stat span,.settings-title p,.settings-toggle b,.service-row>b,.service-row small,
-      .weather-metric-tile small){font-size:.75rem}
 
   /* Programmatic focus target for wizard steps; headings are not controls. */
   :is(h1,h2)[tabindex="-1"]:focus{outline:none}
 
   /* A13: the 7-day row wraps on narrow phones instead of scrolling sideways. */
-  .weather-week-carousel{grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
-  @media (min-width:36rem){.weather-week-carousel{grid-template-columns:repeat(7,minmax(0,1fr))}}
 
   /* Data saver: no decorative background photos (the gradients stay). */
   .cw-data-saver :is(.language-gate,.onboarding,.plan-question-art){background:var(--forest)}
   .cw-data-saver .ob-art:before{background:linear-gradient(100deg,#112918,#1f4a2c)}
-  .cw-data-saver .crop-filter-panel{background:#f4f8ef}
 
   /* Overlines sitting on the dark photo cards were dark green on dark green. */
-  .eco-hero .eco-overline,.eco-action-photo .eco-overline{color:var(--lime)}
+  .eco-hero .eco-overline{color:var(--lime)}
 
   /* 4.27:1 → 7:1 and a slightly larger size. */
   .legume-badge{color:#01497c;font-size:.75rem}
@@ -53,7 +44,6 @@
   .farm-tile-open{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .farm-tile-info{flex:1;min-width:0;display:grid;gap:2px}
   .farm-tile-coords{color:var(--ink-soft);font-size:.88rem}
-  .farm-tile-location{color:var(--ink-soft);font-size:.78rem}
 
   /* One detected season used to fill half the row and leave a gap. */
   @media (min-width:48rem){.season-grid{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}}
@@ -104,12 +94,9 @@
     .eco-home>.eco-quick-actions{grid-area:actions;grid-template-columns:1fr;align-content:stretch;gap:10px}
     .eco-home>.eco-quick-actions button{min-height:0;height:100%;padding:14px 16px}
     .eco-home>.weather-card{grid-area:weather;margin:0}
-    .eco-home>.eco-action-photo{grid-area:plan;min-height:0;padding:24px}
-    .eco-home>.eco-action-photo h2{font-size:clamp(1.6rem,2.2vw,2.1rem);max-width:18ch}
     .eco-home>.eco-empty{grid-column:1/-1;grid-row:2}
     .eco-home .summary-tiles-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .eco-home .summary-tile{padding:14px 16px}
-    .eco-home .weather-week-carousel{overflow:visible}
 
     /* Setup wizard: progress becomes a sticky side panel. */
     .main-wrap:has(>.wizard-card){

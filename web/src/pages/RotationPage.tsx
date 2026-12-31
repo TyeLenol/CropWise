@@ -6,7 +6,8 @@ import {CalendarDays,Download,Leaf,ChevronDown,CheckCircle2,ArrowLeft,Home} from
 import type {RotationReport,RotationOption,RotationItem,FarmProfile,SavedProfile,CatalogCrop,Climate} from '../types';
 import {aboutTime,plainWindow} from '../farmerWords';
 import {SeasonRibbon} from '../components/SeasonRibbon';
-import {Panel,Eyebrow,Button,Loading,Status} from '../components/UI';
+import {Panel,Button,Loading,Status} from '../components/UI';
+import {StepLabel} from '../components/SetupHeader';
 import {ApiError,post} from '../api';
 import {chosenOption,withPlanOnServer} from '../plan';
 import {storeSavedRotation} from '../storage';
@@ -19,50 +20,30 @@ const FIT_WORDS: Record<string, string> = {
 };
 
 /** Farmer-facing reasons, built from the screening record without showing scores or thresholds. */
-function whyLines(s: RotationItem, prev: RotationItem | null, cn: (id: string, name: string) => string): string[] {
+function whyLines(s: RotationItem, prev: RotationItem | null, cn: (id: string, name: string) => string, t: (k: string, v?: Record<string, string>) => string): string[] {
   const lines: string[] = [];
   const ev = s.evidence;
   if (!ev) return lines;
-  if (ev.suitability && FIT_WORDS[ev.suitability]) lines.push(FIT_WORDS[ev.suitability]);
+  if (ev.suitability && FIT_WORDS[ev.suitability]) lines.push(t(FIT_WORDS[ev.suitability]));
   const fit = ev.fit;
   if (fit) {
-    lines.push(
+    lines.push(t(
       fit.rain === 'within' ? 'It gets the right amount of rain in this season.'
       : fit.rain === 'below' ? 'Rain in this season can be on the low side for it.'
       : 'This season can be wetter than it likes, so a well-drained spot helps.'
-    );
+    ));
     if (fit.temperature !== 'within') {
-      lines.push(fit.temperature === 'below' ? 'It can be a little cool for it at this time of year.' : 'It can be a little hot for it at this time of year.');
+      lines.push(t(fit.temperature === 'below' ? 'It can be a little cool for it at this time of year.' : 'It can be a little hot for it at this time of year.'));
     }
-    lines.push(fit.fits_season ? 'It is ready to harvest before the rains end.' : 'It needs longer than this rainy season, so the end of its growth may be dry.');
-    if (fit.soil === 'mismatch') lines.push('Your soil type is not the one it likes best.');
+    lines.push(t(fit.fits_season ? 'It is ready to harvest before the rains end.' : 'It needs longer than this rainy season, so the end of its growth may be dry.'));
+    if (fit.soil === 'mismatch') lines.push(t('Your soil type is not the one it likes best.'));
   }
   if (prev && prev.family && s.family && prev.family !== s.family) {
-    const prevName = prev.crop ? cn(prev.crop, prev.cropName) : prev.cropName;
-    lines.push(`It is a different kind of crop from ${prevName}, so pests and diseases left in the soil have less to feed on.`);
+    const previous = prev.crop ? cn(prev.crop, prev.cropName) : prev.cropName;
+    lines.push(t('It is a different kind of crop from {{previous}}, so pests and diseases left in the soil have less to feed on.', { previous }));
   }
-  if (s.nitrogenRole === 'fixer') lines.push('It feeds the soil with nitrogen for the next crop.');
+  if (s.nitrogenRole === 'fixer') lines.push(t('It feeds the soil with nitrogen for the next crop.'));
   return lines;
-}
-
-function formatWhy(s: { why: string; action: string; nitrogenRole?: string | null; cropName: string }): string {
-  if (s.action === 'soil_rest') {
-    return 'Gives the land time to rest, hold moisture, and recover naturally.';
-  }
-  // If backend already generated a clean short explanation, use it
-  if (s.why && !s.why.includes('NASA-informed') && !s.why.includes('Poaceae;') && !s.why.includes('Family gaps')) {
-    return s.why;
-  }
-  if (s.nitrogenRole === 'fixer' || ['cowpea', 'groundnut', 'soybean'].includes(s.action)) {
-    return `${s.cropName} fixes nitrogen and restores natural fertility to your soil.`;
-  }
-  if (['maize', 'rice', 'sorghum', 'millet'].includes(s.action)) {
-    return `${s.cropName} thrives in this rainy period to produce staple food and grain.`;
-  }
-  if (['cassava', 'yam', 'sweet_potato'].includes(s.action)) {
-    return `${s.cropName} is a dependable root crop that stores well and feeds the household.`;
-  }
-  return `${s.cropName} matches the rainfall and temperature of this growing period.`;
 }
 
 export function RotationPage({
@@ -77,7 +58,7 @@ export function RotationPage({
   catalog,
   saved,
   onChoose,
-  climate = null
+  climate
 }: {
   report: RotationReport | null;
   profile: FarmProfile | null;
@@ -90,7 +71,7 @@ export function RotationPage({
   catalog: CatalogCrop[];
   saved: SavedProfile | null;
   onChoose: (optionId: string) => void;
-  climate?: Climate | null;
+  climate: Climate | null;
 }) {
   const [picked, setPicked] = useState('');
   const [comparing, setComparing] = useState(false);
@@ -180,16 +161,16 @@ export function RotationPage({
   return (
     <>
       <div className="page-title">
-        <Eyebrow>{isSavedPlan ? 'YOUR FARM PLAN' : 'STEP 05 · YOUR PLANTING PLAN'}</Eyebrow>
+        {!isSavedPlan && <StepLabel step={5} />}
         <h1>{isSavedPlan ? t('cropPlantingPlan') : t('planTitle')}</h1>
         <p>
           {isSavedPlan
-            ? 'Here is your seasonal planting sequence, tailored to your field and rainfall patterns.'
+            ? t('What to plant in each rainy season, made for this farm.')
             : t('planHelp')}
         </p>
       </div>
 
-      {loading && <Loading label="Putting your planting options together…" />}
+      {loading && <Loading label={t('Putting your planting options together. This can take up to a minute.')} />}
       {error && <Status type="error" onRetry={onGenerate}>{error}</Status>}
 
       {report && current && !loading && (
@@ -197,7 +178,7 @@ export function RotationPage({
           {/* Helpful alternative alert card when alternative plans are suggested */}
           {(report.isAlternative) && (
             <Status type="info">
-              <strong>Suggested alternative plans. </strong>
+              <strong>{t('We added some crops.')} </strong>
               {report.alternativeNotice ||
                 'Your crops could not rotate safely on their own because of crop family gaps and nitrogen balance, so these plans pair them with legumes that restore the soil.'}
             </Status>
@@ -210,7 +191,7 @@ export function RotationPage({
                 <h2>{t('compareDecide')}</h2>
                 <span className="data-pill">{t('yourChoice')}</span>
               </div>
-              <p>Pick the rotation strategy that fits your field goals best.</p>
+              <p>{t('Press a plan to see it below.')}</p>
               <div className="compare-options">
                 {report.options.map(o => (
                   <button
@@ -224,11 +205,11 @@ export function RotationPage({
                       <strong>{o.name}</strong>
                     </span>
                     <small>
-                      {o.seasons.slice(0, 4).map(x => x.crop ? cn(x.crop, x.cropName) : x.cropName).join(' → ')}
+                      {o.seasons.slice(0, 4).map(x => x.crop ? cn(x.crop, x.cropName) : x.cropName).join(', ')}
                       {o.seasons.length > 4 ? '…' : ''}
                     </small>
                     <span className="option-metrics">
-                      <span>{o.seasons.length} seasons</span>
+                      <span>{t('planPeriods', { count: o.seasons.length })}</span>
                       <span>{t('tapStrategy')}</span>
                     </span>
                   </button>
@@ -243,10 +224,9 @@ export function RotationPage({
               <Leaf size={30} />
             </div>
             <div>
-              <span className="eyebrow">PLANTING SCHEDULE</span>
               <h2>{current.name}</h2>
               <p>
-                {current.seasons.length} planting seasons over {new Set(current.seasons.map(x => x.year)).size} years
+                {t('{{count}} planting seasons over {{years}} years', { count: current.seasons.length, years: new Set(current.seasons.map(x => x.year)).size })}
               </p>
             </div>
           </div>
@@ -254,7 +234,7 @@ export function RotationPage({
           {/* Centered Download PDF button in place of prototype assumption text */}
           <div className="plan-tools">
             {isSavedPlan && report.options.length > 1 && (
-              <Button kind="outline" onClick={() => setComparing(true)}>Compare plans again</Button>
+              <Button kind="outline" onClick={() => setComparing(true)}>{t('Compare plans again')}</Button>
             )}
             <Button onClick={pdf} disabled={busy}>
               <Download size={18} /> {t('downloadPdf')}
@@ -275,7 +255,7 @@ export function RotationPage({
             {climate && climate.seasons.seasons.length > 0 && (
               <SeasonRibbon
                 climate={climate}
-                title="When each crop goes in"
+                title={t('When each crop goes in')}
                 bandLabels={Object.fromEntries(
                   current.seasons
                     .filter(x => x.year === current.seasons[0].year)
@@ -299,40 +279,40 @@ export function RotationPage({
                         </span>
                         <h3>{s.crop ? cn(s.crop, s.cropName) : s.cropName}</h3>
                         <p>
-                          {s.monthRange}{s.cycleDays ? ` · ready in ${aboutTime(s.cycleDays)}` : ''}
+                          {s.monthRange}{s.cycleDays ? ` · ${t('Ready in {{time}}', { time: aboutTime(s.cycleDays) })}` : ''}
                         </p>
                       </div>
                     </div>
-                    <p className="reason">{formatWhy(s)}</p>
+                    <p className="reason">{t(s.why)}</p>
                     <div className="timeline-tags">
-                      <span>Plant in {plainWindow(s.plantingWindow) || s.monthRange}</span>
-                      {s.harvestWindow && <span>Harvest around {plainWindow(s.harvestWindow)}</span>}
-                      {s.soilHealthAddition && <span>Added for soil recovery</span>}
+                      <span>{t('Plant in {{when}}', { when: plainWindow(s.plantingWindow) || s.monthRange })}</span>
+                      {s.harvestWindow && <span>{t('Harvest around {{when}}', { when: plainWindow(s.harvestWindow) })}</span>}
+                      {s.soilHealthAddition && <span>{t('Added for soil recovery')}</span>}
                     </div>
                     {s.evidence && s.crop && (
                       <details className="why-crop">
-                        <summary>Why {cn(s.crop, s.cropName)} here?</summary>
+                        <summary>{t('Why {{crop}} here?', { crop: cn(s.crop, s.cropName) })}</summary>
                         <ul>
-                          {whyLines(s, i > 0 ? current.seasons[i - 1] : null, cn).map((line, k) => <li key={k}>{line}</li>)}
+                          {whyLines(s, i > 0 ? current.seasons[i - 1] : null, cn, t).map((line, k) => <li key={k}>{line}</li>)}
                         </ul>
                         <p className="data-source">
-                          Based on NASA rain records for this area and the Agronex crop guide.
-                          {s.evidence.referenceUrl && <> <a href={s.evidence.referenceUrl} target="_blank" rel="noreferrer">More about growing {cn(s.crop, s.cropName)}</a>.</>}
+                          {t('From NASA rain records for this area and the Agronex crop guide.')}
+                          {s.evidence.referenceUrl && <> <a href={s.evidence.referenceUrl} target="_blank" rel="noreferrer">{t('More about growing {{crop}}', { crop: cn(s.crop, s.cropName) })}</a>.</>}
                         </p>
                       </details>
                     )}
                     <details className="expand-details compact">
                       <summary>
-                        <span>Tips and crop swap</span>
+                        <span>{t('Tips and crop swap')}</span>
                         <ChevronDown size={16} />
                       </summary>
                       <p className="muted">
-                        {s.spacing && `Spacing: ${s.spacing}. `}
-                        {s.pests?.length ? `Watch for: ${s.pests.join(', ')}. ` : ''}
+                        {s.spacing && `${t('Spacing')}: ${s.spacing}. `}
+                        {s.pests?.length ? `${t('Watch for')}: ${s.pests.join(', ')}. ` : ''}
                         {(s.riskNotes || []).join(' ')}
                       </p>
                       <label className="field-label" htmlFor={`swap-${i}`}>
-                        Change crop in this season
+                        {t('Change crop in this season')}
                       </label>
                       <select
                         id={`swap-${i}`}
@@ -351,11 +331,11 @@ export function RotationPage({
                           .filter(x => x !== s.action)
                           .map(id => (
                             <option key={id} value={id}>
-                              {id === 'soil_rest' ? 'Soil rest' : catalog.find(c => c.id === id)?.name || id}
+                              {id === 'soil_rest' ? t('Rest the land') : cn(id, catalog.find(c => c.id === id)?.name || id)}
                             </option>
                           ))}
                       </select>
-                      <small>Every change is checked against agronomic rotation rules.</small>
+                      <small>{t('We check every change against the crop rotation rules.')}</small>
                     </details>
                   </div>
                 </article>
@@ -371,7 +351,7 @@ export function RotationPage({
           </Panel>
 
           <details className="farmer-optional" onToggle={e => setMoreFinance(e.currentTarget.open)}>
-            <summary>Market prices and money estimates (optional)</summary>
+            <summary>{t('Market prices and money estimates (optional)')}</summary>
             {moreFinance && <RotationFinance report={report} saved={saved} sessionId={sessionId} />}
           </details>
 
@@ -383,7 +363,7 @@ export function RotationPage({
               </Button>
             ) : (
               <Button kind="outline" className="plan-back-btn" onClick={onBack}>
-                <ArrowLeft size={18} /> {t('back') || 'Back'}
+                <ArrowLeft size={18} /> {t('back')}
               </Button>
             )}
             {!isSavedPlan && (

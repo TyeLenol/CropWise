@@ -4,18 +4,18 @@ import type {FormEvent} from 'react';
 import {MapPin,LocateFixed,Search,Map,Satellite} from 'lucide-react';
 import {api,query} from '../api';
 import type {Location,Place} from '../types';
-import type {MappedFarm} from './FarmMapPage';
-import {Panel,Eyebrow,Button,Field,Status,NavButtons} from '../components/UI';
+import {Button,Field,NavButtons,Panel,Status} from '../components/UI';
 
-type Props = {
-  location: Location | null;
-  onSelect: (l: Location) => void;
-  onNext: () => void;
-  farmName?: string;
-  onFarmName?: (name: string) => void;
-  setupError?: string;
-  onGoToMap?: () => void;
-  onSelectMappedFarm?: (f: MappedFarm, l: Location) => void;
+type Props={
+  location:Location|null;
+  onSelect:(l:Location)=>void;
+  onNext:()=>void;
+  /** Left out when an existing farm's place is being changed. */
+  farmName?:string;
+  onFarmName:(name:string)=>void;
+  busy:boolean;
+  error:string;
+  onGoToMap:()=>void;
 };
 
 /** Towns with saved NASA POWER data (data/demo), chosen to show how the seasons differ. */
@@ -25,13 +25,14 @@ const DEMO_TOWNS = [
   {id: 'ho', town: 'Ho', label: 'Ho, Volta (demo)', latitude: 6.60, longitude: 0.47, note: 'Two seasons, short second one'},
 ];
 
-export function LocationPage({location, onSelect, onNext, farmName, onFarmName, setupError, onGoToMap}: Props) {
+export function LocationPage({location, onSelect, onNext, farmName, onFarmName, busy: saving, error: setupError, onGoToMap}: Props) {
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const t = useT();
   const gpsRequest = useRef(false);
+  const naming = farmName !== undefined;
 
   async function locate() {
     if (gpsRequest.current) return;
@@ -89,7 +90,6 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
   return (
     <>
       <div className="hero-intro">
-        <Eyebrow>YOUR LAND, YOUR FUTURE</Eyebrow>
         <h1>{t('whereFarm')}</h1>
         <p>{t('locDescription')}</p>
       </div>
@@ -98,51 +98,38 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
         <div className="section-header">
           <div className="section-icon"><MapPin size={26}/></div>
           <div>
-            <h2>Let's find your farm</h2>
-            <p>Pick how you'd like to set your farm location.</p>
+            <h2>{t("Let's find your farm")}</h2>
+            <p>{t('Choose one of these ways.')}</p>
           </div>
         </div>
 
-        {/* 2 Main Options */}
         <div className="location-actions-grid">
           <button type="button" className="action-tile" onClick={locate} disabled={busy}>
             <span className="round-icon"><LocateFixed size={22}/></span>
             <div>
-              <strong>Use Phone Location</strong>
-              <small>GPS pin from device</small>
+              <strong>{t('gps')}</strong>
+              <small>{t('When you are standing on your farm')}</small>
             </div>
           </button>
 
-          {onGoToMap ? (
-            <button type="button" className="action-tile action-tile--satellite" onClick={onGoToMap}>
-              <span className="round-icon round-icon--satellite"><Satellite size={22}/></span>
-              <div>
-                <strong>Draw on Satellite Map</strong>
-                <small>Measure field boundaries</small>
-              </div>
-            </button>
-          ) : (
-            <button type="button" className="action-tile" onClick={() => document.getElementById('townSearch')?.focus()}>
-              <span className="round-icon"><Search size={22}/></span>
-              <div>
-                <strong>Find My Town</strong>
-                <small>Search Ghana town names</small>
-              </div>
-            </button>
-          )}
+          <button type="button" className="action-tile action-tile--satellite" onClick={onGoToMap}>
+            <span className="round-icon round-icon--satellite"><Satellite size={22} aria-hidden="true"/></span>
+            <div>
+              <strong>{t('Draw it on the map')}</strong>
+              <small>{t('Mark the corners and get its size')}</small>
+            </div>
+          </button>
         </div>
 
-        {/* Compact Town Search Sub-Section */}
         <div className="town-search-card">
           <div className="town-search-header">
             <Search size={17} className="town-search-icon"/>
-            <h4>Find your town or village</h4>
+            <h3><label htmlFor="townSearch">{t('Find your town or village')}</label></h3>
           </div>
           <form className="search-row-clean" onSubmit={searchTown}>
             <input
               id="townSearch"
-              aria-label="Search town name"
-              placeholder="e.g. Ejisu, Techiman, Tamale, Somanya..."
+              placeholder="e.g. Ejisu, Techiman, Tamale, Somanya"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -151,7 +138,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
         </div>
 
         <div className="demo-towns">
-          <p><strong>Showing Agronex to someone?</strong> Try a demo town. The climate is real NASA POWER data; the farm is not a real farmer's.</p>
+          <p><strong>{t('Showing Agronex to someone?')}</strong> {t("Try a demo town. The climate is real NASA POWER data. The farm is not a real farmer's.")}</p>
           <div className="demo-town-list">
             {DEMO_TOWNS.map(d => (
               <button
@@ -160,20 +147,20 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
                 aria-pressed={location?.source === 'demo' && location.label === d.label}
                 onClick={() => {
                   onSelect({latitude: d.latitude, longitude: d.longitude, label: d.label, source: 'demo'});
-                  onFarmName?.(`Demo farm, ${d.town}`);
+                  if (naming) onFarmName(`Demo farm, ${d.town}`);
                   setResults([]);
                   setError('');
                 }}
               >
                 <strong>{d.town}</strong>
-                <small>{d.note}</small>
+                <small>{t(d.note)}</small>
               </button>
             ))}
           </div>
         </div>
 
         {results.length > 0 && (
-          <div className="search-results" aria-label="Matching places" style={{marginBottom: 14}}>
+          <div className="search-results" role="group" aria-label={t('Matching places')}>
             {results.map((p, i) => (
               <button
                 key={i}
@@ -192,7 +179,7 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
         )}
 
         {busy && <Status>{t('lookingUp')}</Status>}
-        {error && <Status type="warn">{error}</Status>}
+        {error && <Status type="warn">{t(error)}</Status>}
         {setupError && <Status type="error">{setupError}</Status>}
 
         {location && (
@@ -201,33 +188,25 @@ export function LocationPage({location, onSelect, onNext, farmName, onFarmName, 
               <span className="round-icon"><Map size={21}/></span>
               <div>
                 <small>{t('selectedLocation')}</small>
-                <strong>{location.label || "Your farm's location"}</strong>
-                {!location.label && <span>{location.source === 'GPS' ? 'Found with your phone' : 'Pinned on the map'}</span>}
+                <strong>{location.label || t("Your farm's place")}</strong>
+                {!location.label && <span>{t(location.source === 'GPS' ? 'Found with your phone' : 'Pinned on the map')}</span>}
               </div>
               <span className="selected-badge">✓ {t('ready')}</span>
             </div>
           </div>
         )}
 
-        {onFarmName && (
-          <div style={{marginTop: 14}}>
-            <Field label="What do you call this farm?">
-              <input
-                value={farmName || ''}
-                maxLength={60}
-                onChange={event => onFarmName(event.target.value)}
-                placeholder="e.g. Ejisu Maize Field, North Plot"
-                style={{ fontWeight: 400 }}
-              />
-            </Field>
-          </div>
+        {naming && (
+          <Field label={t('farmName')}>
+            <input value={farmName} maxLength={60} onChange={e => onFarmName(e.target.value)} placeholder="e.g. Ejisu Maize Field"/>
+          </Field>
         )}
       </Panel>
 
       <NavButtons
         next={onNext}
-        nextLabel={onFarmName ? 'Save farm & continue →' : t('chooseMyCrops')}
-        disabled={!location || (!!onFarmName && !farmName?.trim())}
+        nextLabel={t(saving ? 'Saving…' : naming ? 'Save farm and continue' : 'continue')}
+        disabled={saving || !location || (naming && !farmName.trim())}
       />
     </>
   );

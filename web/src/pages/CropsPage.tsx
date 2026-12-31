@@ -1,137 +1,79 @@
-import {useCropName,useT} from '../i18n';
-import {aboutTime} from '../farmerWords';
 import {useMemo,useState} from 'react';
-import {Search,Leaf,Check,ArrowRight,Info,SlidersHorizontal,ShoppingBasket,Sprout,Sparkles} from 'lucide-react';
-import type {CropReport,Crop} from '../types';
-import {Panel,Eyebrow,Button,Loading,Status,Field} from '../components/UI';
+import {ArrowRight,Check,Clock,Info,Leaf,Plus,ShoppingBasket,SlidersHorizontal,Sprout,X} from 'lucide-react';
 import {CropPhoto} from '../components/CropPhoto';
 import {PhotoCredits} from '../components/PhotoCredits';
+import {Button,Field,Loading,Panel,Status} from '../components/UI';
+import {aboutTime} from '../farmerWords';
+import {useCropName,useT} from '../i18n';
+import type {Crop,CropReport} from '../types';
 
-const LABELS:Record<string,string>={
+const FIT:Record<string,string>={
   Excellent:'Grows very well here',
   Good:'Grows well here',
   Marginal:'May struggle here',
-  Poor:'Not suited to this season'
+  Poor:'Not suited to this area'
 };
+const GROUPS=[
+  ['all','All crops'],
+  ['legumes','Legumes (restore soil)'],
+  ['cereals','Grains'],
+  ['roots and tubers','Roots and tubers'],
+  ['vegetables','Vegetables'],
+  ['cash and spices','Cash crops and spices'],
+] as const;
+const FIRST=12;
+const isLegume=(c:Crop)=>c.family==='Fabaceae';
+/** Cassava, yam, cocoa and others grow through more than one season, so they cannot be part of this plan. */
+const isLong=(c:Crop)=>c.score===null;
 
-// Use the botanical family first. The old substring check matched "pea" inside "pearl millet".
-const LEGUME_IDS=['cowpea','groundnut','soybean','peanut','bambara','pigeon-pea','pigeon_pea','common-bean','chickpea','lentil','mung-bean','field-pea','green-beans'];
-const isLegumeCrop=(c:Crop):boolean=>{
-  const family=`${c.family||''}`.toLowerCase();
-  const category=`${c.category||''}`.toLowerCase();
-  if(family)return family.includes('fabaceae')||family.includes('leguminosae');
-  if(category.includes('legume'))return true;
-  return LEGUME_IDS.includes(c.id);
-};
+/** One entry for each crop, from the season it fits best. The server's order is kept: best fit first, then crops common in Ghana. */
+function bestOfAll(report:CropReport):Crop[]{
+  const best=new Map<string,Crop>();
+  for(const season of report.seasons)for(const c of season.crops){
+    const old=best.get(c.id);
+    if(!old||(c.score??-1)>(old.score??-1))best.set(c.id,c);
+  }
+  const place=(c:Crop)=>Math.min(...report.seasons.map(s=>s.crops.findIndex(x=>x.id===c.id&&(x.score===null)===(c.score===null))).filter(i=>i>=0));
+  return [...best.values()].map(c=>[c,place(c)] as const).sort((a,b)=>Number(isLong(a[0]))-Number(isLong(b[0]))||a[1]-b[1]).map(x=>x[0]);
+}
 
-export function CropsPage({
-  report,
-  loading,
-  error,
-  selected,
-  onToggle,
-  onBack,
-  onNext,
-  onRetry,
-  soil,
-  setSoil,
-  irrigation,
-  setIrrigation,
-  onRecalculate
-}: {
-  report:CropReport|null;
-  loading:boolean;
-  error:string;
-  selected:string[];
-  onToggle:(id:string)=>void;
-  onBack:()=>void;
-  onNext:()=>void;
-  onRetry:()=>void;
-  soil:string;
-  setSoil:(v:string)=>void;
-  irrigation:boolean;
-  setIrrigation:(b:boolean)=>void;
-  onRecalculate:()=>void;
+export function CropsPage({report,loading,error,busy,selected,onToggle,onBack,onNext,soil,setSoil,irrigation,setIrrigation,onRecalculate}:{
+  report:CropReport|null;loading:boolean;error:string;busy:boolean;selected:string[];onToggle:(id:string)=>void;onBack:()=>void;onNext:()=>void;
+  soil:string;setSoil:(v:string)=>void;irrigation:boolean;setIrrigation:(b:boolean)=>void;onRecalculate:()=>void;
 }){
-  const [seasonId,setSeasonId]=useState('');
-  const [catFilter,setCatFilter]=useState<'all'|'legume'|'cereal'|'tuber'|'vegetable'>('all');
-  const [search,setSearch]=useState('');
   const t=useT();
   const cn=useCropName();
+  const [group,setGroup]=useState('all'),[search,setSearch]=useState(''),[showAll,setShowAll]=useState(false);
 
-  const season=report?.seasons.find(s=>String(s.id)===seasonId)||report?.seasons[0];
+  const crops=useMemo(()=>report?bestOfAll(report):[],[report]);
+  const wanted=search.trim().toLowerCase();
+  const matches=crops.filter(c=>
+    (group==='all'||c.category===group||(group==='legumes'&&isLegume(c)))&&
+    (!wanted||`${c.name} ${cn(c.id,c.name)} ${c.category}`.toLowerCase().includes(wanted)));
+  const shown=!showAll&&!wanted&&group==='all'?matches.slice(0,FIRST):matches;
 
-  // 1. Keep the 30 crops that best fit this season's rain and warmth
-  const top30Crops=useMemo(()=>{
-    if(!season?.crops)return [];
-    return [...season.crops]
-      .sort((a,b)=>(b.score??0)-(a.score??0))
-      .slice(0,30);
-  },[season]);
-
-  // 2. Filter top 30 crops by farmer-friendly category & search
-  const matches=useMemo(()=>{
-    return top30Crops.filter(c=>{
-      if(search && !`${c.name} ${cn(c.id,c.name)} ${c.family} ${c.category}`.toLowerCase().includes(search.toLowerCase())){
-        return false;
-      }
-      if(catFilter==='all')return true;
-      if(catFilter==='legume')return isLegumeCrop(c);
-      if(catFilter==='cereal'){
-        const s=`${c.name} ${c.category} ${c.id}`.toLowerCase();
-        return s.includes('cereal') || s.includes('grain') || ['maize','rice','sorghum','millet'].some(k=>s.includes(k));
-      }
-      if(catFilter==='tuber'){
-        const s=`${c.name} ${c.category} ${c.id}`.toLowerCase();
-        return s.includes('tuber') || s.includes('root') || ['cassava','yam','potato'].some(k=>s.includes(k));
-      }
-      if(catFilter==='vegetable'){
-        const s=`${c.name} ${c.category} ${c.id}`.toLowerCase();
-        return s.includes('vegetable') || ['tomato','okra','pepper','onion','cabbage','carrot'].some(k=>s.includes(k));
-      }
-      return true;
-    });
-  },[top30Crops,catFilter,search,cn]);
-
-  // The fit label only earns its place when it differs between crops.
-  const labelsVary=useMemo(()=>new Set(top30Crops.map(c=>c.suitability)).size>1,[top30Crops]);
-  const [showAll,setShowAll]=useState(false);
-  const capped=!showAll&&!search&&catFilter==='all'&&matches.length>12;
-  const visible=capped?matches.slice(0,12):matches;
-
-  // Check Legume Requirement for Crop Rotation
-  const hasLegume=useMemo(()=>{
-    if(!report?.seasons[0]?.crops)return false;
-    return selected.some(id=>{
-      const c=report.seasons[0].crops.find(item=>item.id===id);
-      return c ? isLegumeCrop(c) : ['cowpea','groundnut','soybean','peanut','bambara'].some(k=>id.includes(k));
-    });
-  },[selected,report]);
-
-  const canContinue=selected.length>=2 && hasLegume;
+  const chosen=selected.map(id=>crops.find(c=>c.id===id)).filter((c):c is Crop=>!!c);
+  const tooLong=chosen.filter(isLong);
+  const hasLegume=chosen.some(isLegume);
+  const ready=chosen.length>=2&&hasLegume&&!tooLong.length;
 
   return (
     <>
       <div className="page-title">
-        <Eyebrow>STEP 03 · CHOOSE CROPS</Eyebrow>
         <h1>{t('cropsTitle')}</h1>
-        <p>Select crops to rotate on your field. Top 30 recommended based on your local rainy seasons.</p>
+        <p>{t('Choose at least two crops, and make one of them a legume. You can change them later.')}</p>
       </div>
 
       <details className="farmer-optional">
-        <summary><SlidersHorizontal size={18}/> {t('improveMatches')}</summary>
+        <summary><SlidersHorizontal size={18} aria-hidden="true"/> {t('improveMatches')}</summary>
         <div className="farmer-conditional">
-          <h2>What do you know about your farm?</h2>
           <div className="grid-two">
             <Field label={t('soilType')}>
               <select value={soil} onChange={e=>setSoil(e.target.value)}>
-                <option value="unknown">{t('unknown')}</option>
-                <option value="sandy">{t('sandy')}</option>
-                <option value="loam">{t('loam')}</option>
-                <option value="clay">{t('clay')}</option>
+                {['unknown','sandy','loam','clay'].map(s=><option key={s} value={s}>{t(s)}</option>)}
               </select>
             </Field>
-            <Field label="Irrigation">
+            <Field label={t('waterAccess')}>
               <select value={irrigation?'yes':'no'} onChange={e=>setIrrigation(e.target.value==='yes')}>
                 <option value="no">{t('rainOnly')}</option>
                 <option value="yes">{t('irrigation')}</option>
@@ -142,163 +84,74 @@ export function CropsPage({
         </div>
       </details>
 
-      {loading && <Loading label="Finding crops suited for your rainfall and soil…"/>}
-      {error && <Status type="error" onRetry={onRetry}>{error}</Status>}
+      {loading&&<Loading label={t('Finding crops that suit your rain and soil')}/>}
+      {error&&<Status type="error" onRetry={report?undefined:onRecalculate}>{error}</Status>}
 
-      {report && !loading && (
+      {report&&!loading&&(
         <>
           <div className="crop-picker-layout">
-          <Panel className="crop-browser-panel">
-            <div className="section-header">
-              <div className="section-icon"><Leaf/></div>
-              <div>
+            <Panel className="crop-browser-panel">
+              <div className="section-header">
+                <div className="section-icon"><Leaf aria-hidden="true"/></div>
                 <h2>{t('exploreMatches')}</h2>
-                <p>Choose the crops you want in your rotation.</p>
               </div>
-            </div>
+              <div className="crop-category-tabs" role="group" aria-label={t('cropType')}>
+                {GROUPS.map(([id,label])=>(
+                  <button key={id} type="button" aria-pressed={group===id} className={`crop-cat-tab ${group===id?'active':''}`} onClick={()=>setGroup(id)}>{t(label)}</button>
+                ))}
+              </div>
+              <Field label={t('searchCrops')}>
+                <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="e.g. Maize, Cowpea, Cassava"/>
+              </Field>
+              <div className="result-caption" role="status">
+                <span>{t('Showing {{shown}} of {{all}} crops',{shown:shown.length,all:matches.length})}</span>
+                <span>{t('selectedCrops',{count:chosen.length})}</span>
+              </div>
 
-            {/* Farmer-Friendly Category Filter Tabs */}
-            <div className="crop-category-tabs" role="tablist" aria-label="Crop Categories">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catFilter==='all'}
-                className={`crop-cat-tab ${catFilter==='all'?'active':''}`}
-                onClick={()=>setCatFilter('all')}
-              >
-                All (Top 30)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catFilter==='legume'}
-                className={`crop-cat-tab ${catFilter==='legume'?'active':''}`}
-                onClick={()=>setCatFilter('legume')}
-              >
-                Legumes (restore soil)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catFilter==='cereal'}
-                className={`crop-cat-tab ${catFilter==='cereal'?'active':''}`}
-                onClick={()=>setCatFilter('cereal')}
-              >
-                Grains
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catFilter==='tuber'}
-                className={`crop-cat-tab ${catFilter==='tuber'?'active':''}`}
-                onClick={()=>setCatFilter('tuber')}
-              >
-                Roots and tubers
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catFilter==='vegetable'}
-                className={`crop-cat-tab ${catFilter==='vegetable'?'active':''}`}
-                onClick={()=>setCatFilter('vegetable')}
-              >
-                Vegetables
-              </button>
-            </div>
-
-            {/* Compact Search and Season Bar */}
-            <div className="search-row" style={{margin:'8px 0 12px'}}>
-              <input
-                value={search}
-                onChange={e=>setSearch(e.target.value)}
-                placeholder="Search crops (e.g. Maize, Cowpea, Cassava)..."
-                aria-label="Search crops"
-              />
-            </div>
-
-            <div className="result-caption">
-              <span>Showing {visible.length} of {matches.length} recommended crops</span>
-              <span>{t('selectedCrops',{count:selected.length})}</span>
-            </div>
-
-            {/* Constrained Scroll Container with Length Cap so user never scrolls endlessly */}
-            <div className="crop-grid-scroll" role="region" aria-label="Crop recommendations">
-              {matches.length ? (
-                visible.map(c=>(
-                  <CropTile
-                    key={c.id}
-                    crop={c}
-                    showLabel={labelsVary}
-                    chosen={selected.includes(c.id)}
-                    seasonLength={season?.length_days||0}
-                    onToggle={()=>onToggle(c.id)}
-                  />
-                ))
-              ) : (
-                <Status type="warn">No crops found matching this filter. Choose "All" to see every option.</Status>
+              {matches.length?(
+                <div className="crop-grid-scroll" role="region" aria-label={t('exploreMatches')} tabIndex={0}>
+                  {shown.map(c=><CropTile key={c.id} crop={c} chosen={selected.includes(c.id)} onToggle={()=>onToggle(c.id)}/>)}
+                </div>
+              ):(
+                <Status type="warn">{wanted?t('We have no crop called "{{name}}". Check the spelling, or try the English name.',{name:search.trim()}):t('No crops in this group.')}</Status>
               )}
-            </div>
-            {capped&&(
-              <button type="button" className="cw-btn cw-outline show-all-crops" onClick={()=>setShowAll(true)}>
-                Show all {matches.length} crops
-              </button>
-            )}
+              {shown.length<matches.length&&(
+                <Button kind="outline" className="show-all-crops" onClick={()=>setShowAll(true)}>{t('showAllCrops',{count:matches.length})}</Button>
+              )}
+              <p className="crop-method-note">
+                <Info size={16} aria-hidden="true"/> {t('We compare each crop with the rain and warmth your area usually gets. Crops that fit equally well are listed with common Ghanaian crops first. An agronomist has not checked these results yet.')}
+              </p>
+              <PhotoCredits/>
+            </Panel>
 
-            <p className="crop-method-note">
-              <Info size={16}/> We check each crop against the rain and warmth your area usually gets in this season.
-            </p>
-            <PhotoCredits/>
-          </Panel>
-
-          {/* Shortlist & Legume Requirement Guidance */}
-          <Panel className="shortlist-panel">
-            <div className="section-header">
-              <div className="section-icon"><ShoppingBasket/></div>
-              <div>
+            <Panel className="shortlist-panel">
+              <div className="section-header">
+                <div className="section-icon"><ShoppingBasket aria-hidden="true"/></div>
                 <h2>{t('cropChosen')}</h2>
-                <p>Crops selected for your rotation plan.</p>
               </div>
-            </div>
-
-            {selected.length ? (
-              <div className="chips">
-                {selected.map(id=>{
-                  const cropObj=report.seasons[0]?.crops.find(c=>c.id===id);
-                  const legume=cropObj ? isLegumeCrop(cropObj) : false;
-                  return (
-                    <button key={id} className={`chip ${legume?'legume-tag':''}`} onClick={()=>onToggle(id)}>
-                      {cropObj?cn(id,cropObj.name):id} {legume?'(Legume)':''} ×
+              {chosen.length?(
+                <div className="chips">
+                  {chosen.map(c=>(
+                    <button key={c.id} type="button" className={`chip ${isLegume(c)?'legume-tag':''}`} onClick={()=>onToggle(c.id)} aria-label={`${cn(c.id,c.name)}, ${t('removeCrop')}`}>
+                      {cn(c.id,c.name)} {isLegume(c)&&<Sprout size={14} aria-hidden="true"/>}<X size={14} aria-hidden="true"/>
                     </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="muted">Your selected crops will appear here.</p>
-            )}
-
-            {/* Agronomic Legume Requirement Validation Message */}
-            {selected.length < 2 ? (
-              <Status type="warn">
-                Please select at least {2-selected.length} more crop{selected.length===1?'':'s'} to continue.
-              </Status>
-            ) : !hasLegume ? (
-              <Status type="warn">
-                <strong>Add a legume.</strong> Choose at least one legume (e.g. Cowpea, Groundnut, or Soybean) to replenish nitrogen in your soil.
-              </Status>
-            ) : (
-              <Status type="success">
-                <strong>Good rotation mix.</strong> You have chosen {selected.length} crops including soil-restoring legumes.
-              </Status>
-            )}
-          </Panel>
+                  ))}
+                </div>
+              ):<p className="muted">{t('Crops you choose will show here.')}</p>}
+              {tooLong.length?(
+                <Status type="warn">{t('Remove {{names}}. They grow for longer than one rainy season, so this plan cannot place them.',{names:tooLong.map(c=>cn(c.id,c.name)).join(', ')})}</Status>
+              ):chosen.length<2?(
+                <Status type="warn">{t('chooseTwo')}</Status>
+              ):!hasLegume?(
+                <Status type="warn"><strong>{t('Add a legume.')}</strong> {t('Cowpea, groundnut or soybean puts food back into your soil for the next crop.')}</Status>
+              ):(
+                <Status type="success">{t('Good mix. You chose {{count}} crops, and a legume that helps your soil.',{count:chosen.length})}</Status>
+              )}
+            </Panel>
           </div>
-
-          {/* Bottom Actions Bar */}
           <div className="form-actions">
-            <Button kind="outline" onClick={onBack}>← {t('back')}</Button>
-            <Button disabled={!canContinue} onClick={onNext}>
-              {t('continue')}<ArrowRight size={17}/>
-            </Button>
+            <Button kind="outline" onClick={onBack}>{t('back')}</Button>
+            <Button disabled={!ready||busy} onClick={onNext}>{t(busy?'Saving…':'continue')} <ArrowRight size={17} aria-hidden="true"/></Button>
           </div>
         </>
       )}
@@ -306,58 +159,35 @@ export function CropsPage({
   );
 }
 
-function CropTile({
-  crop,
-  chosen,
-  onToggle,
-  seasonLength,
-  showLabel=true
-}: {
-  crop:Crop;
-  chosen:boolean;
-  onToggle:()=>void;
-  seasonLength:number;
-  showLabel?:boolean;
-}){
+function CropTile({crop,chosen,onToggle}:{crop:Crop;chosen:boolean;onToggle:()=>void}){
   const t=useT();
   const cn=useCropName();
-  const local=cn(crop.id,crop.name);
-  const requiresMultiSeason=crop.screening_status==='multi_season_not_ranked'||crop.cycle_days>seasonLength;
-  const legume=isLegumeCrop(crop);
-
+  const local=cn(crop.id,crop.name),long=isLong(crop);
   return (
     <button
       type="button"
-      className={`crop-tile ${chosen?'chosen':''}`}
-      onClick={onToggle}
+      className={`crop-tile ${chosen?'chosen':''} ${long?'is-long':''}`}
       aria-pressed={chosen}
+      aria-disabled={long&&!chosen||undefined}
+      onClick={()=>{if(!long||chosen)onToggle();}}
     >
-      <CropPhoto id={crop.id} legume={legume} className="crop-art"/>
-
+      <CropPhoto id={crop.id} legume={isLegume(crop)} className="crop-art"/>
       <span className="crop-list-content">
         <span className="crop-list-heading">
           <strong>{local}</strong>
           {local!==crop.name&&<small lang="en">{crop.name}</small>}
-          <small>{crop.category.charAt(0).toUpperCase()+crop.category.slice(1)} · ready in {aboutTime(crop.cycle_days)}</small>
+          <small>{t('Ready in {{time}}',{time:aboutTime(crop.cycle_days)})}</small>
         </span>
-
-        <span style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
-          {(showLabel||requiresMultiSeason)&&(
-          <span className={`suitability ${requiresMultiSeason?'s-extended':`s-${crop.suitability.toLowerCase()}`}`}>
-            {requiresMultiSeason?'Needs more than one season':LABELS[crop.suitability as keyof typeof LABELS]||'Recommended'}
-          </span>
-          )}
-          {legume && (
-            <span className="legume-badge">
-              <Sprout size={12}/> Restores soil
-            </span>
-          )}
+        <span className="crop-badges">
+          {long
+            ?<span className="suitability s-extended">{t('Grows for longer than one rainy season, so it cannot be in this plan')}</span>
+            :<span className={`suitability s-${crop.suitability.toLowerCase()}`}>{t(FIT[crop.suitability]||'Not ranked')}</span>}
+          {isLegume(crop)&&<span className="legume-badge"><Sprout size={12} aria-hidden="true"/> {t('Restores soil')}</span>}
         </span>
       </span>
-
       <span className={`crop-tap-state ${chosen?'selected':''}`}>
-        {chosen ? <Check size={20} strokeWidth={2.5}/> : <Leaf size={20}/>}
-        <small>{chosen ? 'Added' : 'Select'}</small>
+        {chosen?<Check size={20} aria-hidden="true"/>:long?<Clock size={20} aria-hidden="true"/>:<Plus size={20} aria-hidden="true"/>}
+        <small>{chosen?t('selected'):long?t('Not now'):t('Select')}</small>
       </span>
     </button>
   );

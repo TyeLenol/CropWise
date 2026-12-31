@@ -11,7 +11,7 @@ const PORT=Number(process.env.E2E_PORT||8765);
 export default defineConfig({
   testDir:'e2e',
   timeout:60_000,
-  workers:2,
+  workers:process.env.CI?2:4,
   fullyParallel:true,
   reporter:'line',
   use:{baseURL:`http://127.0.0.1:${PORT}`,viewport:{width:390,height:844},serviceWorkers:'block'},
@@ -20,6 +20,7 @@ export default defineConfig({
     cwd:'..',
     url:`http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer:false,
+    stderr:'ignore',
     env:{VERCEL:'1',HTTPS_PROXY:'http://127.0.0.1:9',HTTP_PROXY:'http://127.0.0.1:9',NO_PROXY:'127.0.0.1,localhost'}
   }
 });
