@@ -42,3 +42,20 @@ test('a bag price is never used as a price per kg',async({page})=>{
   await page.getByLabel('Costs (GH₵ per acre)').fill('200');
   await expect(page.locator('.calc-result-main dd').first()).toHaveText('GH₵ 2,000');
 });
+
+test('the Ministry prices load, say how old they are, and can all be searched',async({page})=>{
+  await onboard(page);
+  await addFarm(page,{town:'Ho',crops:['Maize','Cowpea']});
+  await page.click('.plan-choose-btn');
+  await nav(page,'Market');
+  await expect(page.locator('.price-table tbody tr')).toHaveCount(60);
+  await expect(page.locator('.market-prices-section')).toContainText('months old');
+  await expect(page.locator('.market-prices-section')).toContainText('does not say what amount');
+  await page.getByLabel('Filter prices by crop name').fill('maize');
+  await page.getByLabel('Filter prices by market').fill('garu');
+  await expect(page.locator('.price-table tbody tr').first()).toContainText('Garu');
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByLabel('Filter prices by crop name').fill('dragon fruit');
+  await expect(page.getByText('No prices match those filters.')).toBeVisible();
+  await expect(page.getByLabel('Filter prices by crop name')).toBeVisible();
+});

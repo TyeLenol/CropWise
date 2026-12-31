@@ -13,12 +13,14 @@ import re
 import time
 
 import httpx
-from backend import config, storage
+from backend import config, ministry_prices, storage
 
 DB = config.get_data_dir() / 'ghana_market_prices.sqlite3'
+BUNDLED = config.ROOT / 'data' / 'prices' / 'official.csv'
 MOFA_URL = 'https://srid.mofa.gov.gh/sites/default/files/uploaded_resources/Commodity%20prices%20_04.11.25.csv'
 MOFA_SOURCE = 'Ghana Ministry of Food and Agriculture — SRID'
 MOFA_DOCUMENT_DATE = '2025-11-04'  # Date published in this specific official filename.
+UNIT_NOTICE = 'The Ministry\'s file does not say what amount each price is for. We read it as 1 kg, because that agrees with the Ministry\'s yearbook. Always ask buyers for today\'s price.'
 ATTEMPT_TTL = 7 * 86400
 MAX_BYTES = 3_000_000
 
@@ -80,6 +82,10 @@ def normalize_rows(content: str, *, source=MOFA_SOURCE, document_date=MOFA_DOCUM
     """
     content = content.lstrip('\ufeff').strip()
     if not content: raise ValueError('The market-price CSV is empty.')
+    if ministry_prices.is_ministry_file(content):
+        found = ministry_prices.read(content)
+        if not found: raise ValueError('No verifiable market-price rows found in the Ministry file.')
+        return found
     try:
         dialect = csv.Sniffer().sniff(content[:6000], delimiters=',;\t')
     except csv.Error:
@@ -115,16 +121,30 @@ def normalize_rows(content: str, *, source=MOFA_SOURCE, document_date=MOFA_DOCUM
 
 
 def import_csv(contents: str, *, document_date=MOFA_DOCUMENT_DATE, source=MOFA_SOURCE):
-    rows = normalize_rows(contents, document_date=document_date, source=source)
+    return _save(normalize_rows(contents, document_date=document_date, source=source))
+
+
+def _save(rows):
     fetched = datetime.now(timezone.utc).isoformat()
+    # Many rows per statement, because a hosted database is far away.
     with _db() as db:
-        for r in rows:
-            db.execute('INSERT INTO price_observations (source,crop,market,observed,price,unit,price_type,currency,fetched) VALUES (?,?,?,?,?,?,?,?,?) '
-                'ON CONFLICT(source,crop,market,observed,unit,price_type) DO UPDATE SET price=excluded.price, currency=excluded.currency, fetched=excluded.fetched',
-                (r['source'],r['crop'],r['market'],r['observed'],r['price'],r['unit'],r['priceType'],r['currency'],fetched))
+        for start in range(0, len(rows), 100):
+            part = rows[start:start + 100]
+            values = [v for r in part for v in (r['source'],r['crop'],r['market'],r['observed'],r['price'],r['unit'],r['priceType'],r['currency'],fetched)]
+            db.execute('INSERT INTO price_observations (source,crop,market,observed,price,unit,price_type,currency,fetched) VALUES '
+                + ','.join(['(?,?,?,?,?,?,?,?,?)'] * len(part)) +
+                ' ON CONFLICT(source,crop,market,observed,unit,price_type) DO UPDATE SET price=excluded.price, currency=excluded.currency, fetched=excluded.fetched', values)
         db.execute(SET_META,('last_success',fetched))
         db.execute(SET_META,('last_row_count',str(len(rows))))
-    return {'imported':len(rows),'source':source,'fetchedAt':fetched}
+    return {'imported':len(rows),'source':rows[0]['source'],'fetchedAt':fetched}
+
+
+def load_bundled():
+    """Fill an empty store from the copy of the Ministry's prices that ships with the app."""
+    with BUNDLED.open(encoding='utf-8', newline='') as file:
+        return _save([{'source': ministry_prices.SOURCE, 'crop': r['crop'], 'market': r['market'], 'observed': r['date'],
+                       'price': float(r['price_ghs']), 'unit': r['unit'], 'priceType': r['price_type'], 'currency': 'GHS'}
+                      for r in csv.DictReader(file)])
 
 
 def has_any_prices():
@@ -150,7 +170,7 @@ def get_prices(crop='', market='', limit=80):
               'stale':(today-date.fromisoformat(o)).days>30} for s,c,m,o,p,u,t,k,f in rows]
     return {'status':'available' if records else 'unavailable','records':records,'lastImportedAt':metadata.get('last_success'),
             'sourcePage':'https://srid.mofa.gov.gh/node/18',
-            'notice':'Published observations are historical. Market prices differ from farmgate prices. Values retain their original units; no bag-to-kg conversion or profit estimate is assumed.',
+            'notice':UNIT_NOTICE if any(r['source']==ministry_prices.SOURCE for r in records) else 'Published observations are historical. Market prices differ from farmgate prices. Values retain their original units; no bag-to-kg conversion or profit estimate is assumed.',
             'setup':'If this service cannot reach MoFA, download their official CSV and run python tools/import_mofa_prices.py path/to/official.csv.'}
 
 

@@ -2,9 +2,9 @@
 
 Agronex does not use sample values in normal operation. Historical price data is used only if actual source records have been downloaded and validated.
 
-## Option A: from the server
+## Prices that ship with the app
 
-The server tries the **official MoFA SRID** file at most once a week:
+`data/prices/official.csv` holds the latest crop prices from the Ministry's file, and the server loads it when it has no prices yet. [Its README](../data/prices/README.md) says what was kept and why prices are read as GH₵ per kg, although the Ministry's file states no unit.
 
 - Catalog page: <https://srid.mofa.gov.gh/node/18>
 - File: <https://srid.mofa.gov.gh/sites/default/files/uploaded_resources/Commodity%20prices%20_04.11.25.csv>
@@ -23,7 +23,7 @@ The listing was dated November 2025 when checked. These are **historical observa
 
 4. Reopen Agronex, then open **Market** and search for a crop or a market.
 
-The importer accepts common long-format columns equivalent to `commodity,market,price,unit,date,price_type,currency`. **The current official file's actual CSV column schema could not be downloaded and verified in this development environment.** If MoFA uses a different layout (e.g., a multi-row header or cross-tab), the importer will reject it with a clear message instead of inventing prices. In that case, adapt the mapping only after inspecting the real data.
+The importer reads the Ministry's layout, and other files with columns such as `commodity,market,price,unit,date,price_type`. It rejects anything else with a clear message instead of guessing.
 
 ## Financial comparison and quality requirements
 

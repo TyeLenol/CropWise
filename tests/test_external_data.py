@@ -45,26 +45,32 @@ def test_market_database_and_endpoints(monkeypatch,tmp_path):
 
 def test_market_no_data_safe(monkeypatch,tmp_path):
     monkeypatch.setattr(market_data,'DB',tmp_path/'missing.sqlite3')
-    async def source_down(force=False):
-        return {'status':'source_unavailable'}
-    monkeypatch.setattr(market_data,'refresh_official',source_down)
+    monkeypatch.setattr(market_data,'load_bundled',lambda:None)
     result=TestClient(main.app).get('/api/markets').json()
     assert result['status']=='unavailable' and result['records']==[]
 
 
-def test_empty_store_imports_official_prices_on_first_request(monkeypatch,tmp_path):
+def test_empty_store_is_filled_from_the_bundled_ministry_prices(monkeypatch,tmp_path):
     # Serverless cold starts begin with an empty /tmp database.
     monkeypatch.setattr(market_data,'DB',tmp_path/'cold.sqlite3')
-    calls=[]
-    async def official(force=False):
-        calls.append(force)
-        return {'status':'imported',**market_data.import_csv(SAMPLE_CSV)}
-    monkeypatch.setattr(market_data,'refresh_official',official)
-    c=TestClient(main.app)
-    rows=c.get('/api/markets',params={'crop':'cowpea'}).json()['records']
-    assert [r['market'] for r in rows]==['Techiman']
-    c.get('/api/markets',params={'crop':'maize'})
-    assert len(calls)==1  # Only an empty store triggers an import.
+    body=TestClient(main.app).get('/api/markets',params={'crop':'maize','limit':150}).json()
+    assert {'Techiman','Wa','Makola, Accra'} <= {r['market'] for r in body['records']}
+    assert all(r['unit']=='kg' and 1<r['price']<25 and r['observedAt'].startswith('2025-') for r in body['records'])
+    assert 'does not say what amount' in body['notice']
+
+
+MINISTRY_CSV="""region,district,date,Market,source,_geolocation,commodity,Price,market_day,Year,month,week,Type
+Upper West,Wa Municipal,01-10-2025,WA MARKET ,retail,,white maize,6.0,2025-10-01,2025,10,1,retail
+Upper West,Wa Municipal,08-10-2025,Wa  Market ,retail,,white maize,6.5,2025-10-08,2025,10,2,retail
+Upper West,Wa Municipal,15-10-2025,Wa market,retail,,white maize,650,2025-10-15,2025,10,3,retail
+Bono East,Techiman Municipal,15-10-2025,210,retail,,white maize,5.0,2025-10-15,2025,10,3,retail
+Bono East,Techiman Municipal,15-10-2025,Techiman,retail,,Egg Commercial,60,2025-10-15,2025,10,3,retail
+"""
+
+
+def test_ministry_file_keeps_the_latest_believable_price_of_crops_in_named_markets():
+    rows=market_data.normalize_rows(MINISTRY_CSV)
+    assert [(r['crop'],r['market'],r['price'],r['observed']) for r in rows]==[('Maize, white','Wa',6.5,'2025-10-08')]
 
 
 def test_satellite_needs_setup(monkeypatch):

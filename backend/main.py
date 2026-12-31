@@ -388,18 +388,12 @@ def rotation_pdf(payload: RotationPdfRequest):
 # Evidence-backed optional integrations. No replacement of Stage 1–5 science.
 
 @app.get('/api/markets')
-async def market_observations(crop: str = Query(default='',max_length=60),
+def market_observations(crop: str = Query(default='',max_length=60),
                         market: str = Query(default='',max_length=60),
                         limit: int = Query(default=80,ge=1,le=150)):
-    """Source-attributed, dated records. A missing dataset is an empty result.
-
-    Serverless hosts (Vercel) start with an empty /tmp database, so nothing had
-    ever been imported in production and every crop showed "No verified record
-    yet". When the store is completely empty, try the official import once
-    (still limited to one attempt per week per instance by refresh_official).
-    """
+    """Dated records with their source. An empty store is filled from the copy that ships with the app."""
     if not market_data.has_any_prices():
-        await market_data.refresh_official()
+        market_data.load_bundled()
     return market_data.get_prices(crop,market,limit)
 
 @app.post('/api/markets/refresh')

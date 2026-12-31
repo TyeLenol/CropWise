@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {ArrowLeft,Volume2,Search,Info} from 'lucide-react';
 import {api} from '../api';
 import {useLanguage,useT} from '../i18n';
@@ -27,6 +27,7 @@ type MarketsResponse = {
   lastImportedAt: string | null;
 };
 
+const LIMIT = 60;
 /** Prices are only comparable per kilogram. Bags and bunches are never converted by guesswork. */
 const perKg = (unit: string) => /^(kg|ghs\/kg|perkg|1kg|kilogram)$/.test(unit.toLowerCase().replace(/\s+/g, ''));
 const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GH', {day: 'numeric', month: 'short', year: 'numeric'});
@@ -48,36 +49,42 @@ export function MarketPage({onBack}: {onBack: () => void}) {
   const [costs, setCosts] = useState('');
   const [price, setPrice] = useState('');
 
-  async function loadPrices() {
+  const latestAsk = useRef(0);
+  const crop = searchCrop.trim(), market = searchMarket.trim(), searching = Boolean(crop || market);
+
+  const loadPrices = useCallback(async () => {
+    const ask = ++latestAsk.current;
     setBusy(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (searchCrop.trim()) params.set('crop', searchCrop.trim());
-      if (searchMarket.trim()) params.set('market', searchMarket.trim());
-      params.set('limit', '60');
+      const params = new URLSearchParams({limit: String(LIMIT)});
+      if (crop) params.set('crop', crop);
+      if (market) params.set('market', market);
       const res = await api<MarketsResponse>(`/api/markets?${params.toString()}`);
+      if (ask !== latestAsk.current) return;
       setMarkets(res.records || []);
       setNotice(res.records?.length ? res.notice : '');
     } catch {
+      if (ask !== latestAsk.current) return;
       setMarkets([]);
       setError('We could not load market prices. Check your connection and try again.');
     } finally {
-      setBusy(false);
+      if (ask === latestAsk.current) setBusy(false);
     }
-  }
+  }, [crop, market]);
 
+  // Wait for a pause in typing, so each letter is not a request.
   useEffect(() => {
-    void loadPrices();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- first load only, later ones follow the search button
-  }, []);
+    const timer = setTimeout(() => void loadPrices(), searching ? 350 : 0);
+    return () => clearTimeout(timer);
+  }, [loadPrices, searching]);
 
   function pick(item: PriceRecord) {
     setSelected(item);
     if (perKg(item.unit)) setPrice(String(item.price));
   }
 
-  const spoken = () => `Market prices recorded on ${latestLabel}: ` + shown
+  const spoken = () => `These are past prices, last recorded on ${latestLabel}: ` + markets
     .slice(0, 4)
     .map(p => `${p.crop} in ${p.market} is ${p.price.toFixed(2)} Ghana cedis per ${p.unit}`)
     .join('. ');
@@ -90,13 +97,9 @@ export function MarketPage({onBack}: {onBack: () => void}) {
 
   const cedi = (n: number, digits = 0) =>
     `GH₵ ${n.toLocaleString('en-GH', {minimumFractionDigits: digits, maximumFractionDigits: digits})}`;
-  const shown = useMemo(() => markets.filter(p => {
-    const matchCrop = !searchCrop || p.crop.toLowerCase().includes(searchCrop.trim().toLowerCase());
-    const matchMarket = !searchMarket || p.market.toLowerCase().includes(searchMarket.trim().toLowerCase());
-    return matchCrop && matchMarket;
-  }), [markets, searchCrop, searchMarket]);
   const latest = markets.reduce((d, p) => (p.observedAt > d ? p.observedAt : d), '');
   const latestLabel = latest ? longDate(latest) : '';
+  const oldMonths = markets.length ? Math.floor(Math.min(...markets.map(p => p.daysOld)) / 30.4) : 0;
 
   return (
     <div className="market-income-page">
@@ -109,7 +112,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
             <h1>{t('marketPrices')}</h1>
             <p className="page-head-sub">
               {latestLabel
-                ? t('Ministry of Food and Agriculture (SRID) market survey, recorded {{date}}.', {date: latestLabel})
+                ? t('Ministry of Food and Agriculture (SRID) market survey, last recorded {{date}}.', {date: latestLabel})
                 : t('Prices recorded at markets in Ghana, and a calculator for your own figures.')}
             </p>
           </div>
@@ -125,7 +128,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
         <section className="home-card market-prices-section" aria-labelledby="commodity-prices-title">
           <div className="market-section-head">
             <h2 id="commodity-prices-title">{t('marketPricesTitle')}</h2>
-            {markets.length > 0 && <div className="market-filter-bar">
+            {(markets.length > 0 || searching) && <div className="market-filter-bar">
               <label className="filter-input-wrap">
                 <Search size={16} className="search-icon" aria-hidden="true" />
                 <input
@@ -148,9 +151,10 @@ export function MarketPage({onBack}: {onBack: () => void}) {
             </div>}
           </div>
 
-          {notice && <p className="market-source-note">{notice}</p>}
+          {oldMonths >= 2 && <Status type="warn">{t('The newest price here is {{months}} months old. Prices have changed since then.', {months: oldMonths})}</Status>}
+          {notice && <p className="market-source-note">{t(notice)}</p>}
           {error && <Status type="error" onRetry={() => void loadPrices()}>{t(error)}</Status>}
-          {!busy && !error && !markets.length && (
+          {!busy && !error && !searching && !markets.length && (
             <div className="market-empty">
               <strong>{t('No recorded prices to show yet')}</strong>
               <p>
@@ -160,7 +164,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
             </div>
           )}
 
-          {(busy || markets.length > 0) && <div className="price-table-wrap">
+          {(busy || searching || markets.length > 0) && <div className="price-table-wrap">
             <table className="price-table">
               <caption className="sr-only">{t('Crop prices by market. Choose a row to use its price in the profit estimate.')}</caption>
               <thead>
@@ -173,7 +177,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((item, idx) => {
+                {markets.map((item, idx) => {
                   const active = selected === item;
                   return (
                     <tr key={`${item.crop}-${item.market}-${idx}`} className={active ? 'is-active' : ''}>
@@ -194,7 +198,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
                     </tr>
                   );
                 })}
-                {!shown.length && (
+                {!markets.length && (
                   <tr>
                     <td colSpan={5} className="muted">{t(busy ? 'Loading prices…' : 'No prices match those filters.')}</td>
                   </tr>
@@ -202,6 +206,7 @@ export function MarketPage({onBack}: {onBack: () => void}) {
               </tbody>
             </table>
           </div>}
+          {markets.length >= LIMIT && <p className="market-source-note">{t('These are the newest {{count}} prices. Search for a crop or a market to see others.', {count: LIMIT})}</p>}
         </section>
 
         <section className="home-card margin-calculator-section" aria-labelledby="calc-title">

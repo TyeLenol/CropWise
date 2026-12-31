@@ -37,7 +37,7 @@
 All 15 critical issues and 32 recommendations below were worked through in code. What code alone could not finish:
 
 - **C6:** needs a hosted database. Set `DATABASE_URL` in Vercel. Until then farms come back from the farmer's phone.
-- **C5:** prices stay empty until the official MoFA file is imported.
+- **C5:** 793 crop prices from the official MoFA file are included, dated April to October 2025. The file states no unit. Reading them as GH₵ per kg is our judgement, explained in `data/prices/README.md`, and MoFA should confirm it.
 - **C14, C15:** the voice key must be stored in Vercel as `AGRONEX_KHAYA_SUBSCRIPTION_KEY`, if it is not already.
 - **R4:** crop order is improved, but the scores still need an agronomist.
 - **R7:** screens say "partly translated". `docs/translation-review.csv` is ready for native speakers.

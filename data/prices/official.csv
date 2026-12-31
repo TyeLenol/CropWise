@@ -1,0 +1,793 @@
+crop,market,date,price_type,price_ghs,unit
+Amaranth greens (alefu),"Agbogbloshie, Accra",2025-08-25,retail,33.33,kg
+Amaranth greens (alefu),Goaso,2025-10-30,retail,10.28,kg
+Amaranth greens (alefu),Ho Central,2025-07-15,retail,12.5,kg
+Amaranth greens (alefu),Koforidua Central,2025-07-30,retail,7.54,kg
+Amaranth greens (alefu),"Makola, Accra",2025-07-23,retail,50.0,kg
+Amaranth greens (alefu),"Nana Bosomah, Sunyani",2025-10-23,retail,20.0,kg
+Amaranth greens (alefu),Techiman,2025-10-15,retail,8.89,kg
+Amaranth greens (alefu),Tema Community One,2025-10-22,retail,50.0,kg
+Amaranth greens (alefu),"Tuesday Market, Accra",2025-08-18,retail,38.89,kg
+Amaranth greens (alefu),Wa,2025-08-17,retail,20.42,kg
+Bambara groundnut,Bamboi,2025-08-17,wholesale,25.0,kg
+Bambara groundnut,Bolgatanga,2025-08-10,retail,18.74,kg
+Bambara groundnut,Bolgatanga,2025-07-27,wholesale,12.35,kg
+Bambara groundnut,Garu,2025-10-12,retail,20.0,kg
+Bambara groundnut,Gbintiri,2025-10-21,retail,15.09,kg
+Bambara groundnut,Gbintiri,2025-08-07,wholesale,15.02,kg
+Bambara groundnut,Ho Central,2025-07-24,retail,25.0,kg
+Bambara groundnut,Koforidua Central,2025-09-26,wholesale,22.22,kg
+Bambara groundnut,Mankessim,2025-10-29,retail,30.2,kg
+Bambara groundnut,"Nana Bosomah, Sunyani",2025-10-23,retail,28.85,kg
+Bambara groundnut,Nkwanta,2025-10-21,retail,20.89,kg
+Bambara groundnut,Nkwanta,2025-10-06,wholesale,20.0,kg
+Bambara groundnut,Obuasi Central,2025-10-30,retail,19.97,kg
+Bambara groundnut,Techiman,2025-10-15,retail,23.5,kg
+Bambara groundnut,Techiman,2025-10-15,wholesale,22.53,kg
+Bambara groundnut,Tema Community One,2025-10-29,retail,27.62,kg
+Bambara groundnut,Tema Community One,2025-10-25,wholesale,33.33,kg
+Bambara groundnut,Wa,2025-10-30,retail,19.64,kg
+Bambara groundnut,Wa,2025-10-31,wholesale,44.0,kg
+"Banana, exotic",Bibiani,2025-07-17,retail,10.0,kg
+"Banana, exotic",Bibiani,2025-09-19,wholesale,7.92,kg
+"Banana, exotic",Goaso,2025-09-21,wholesale,5.22,kg
+"Banana, exotic",Koforidua Central,2025-09-11,retail,11.5,kg
+"Banana, exotic",Koforidua Central,2025-09-26,wholesale,17.39,kg
+"Banana, exotic",Mankessim,2025-10-29,retail,13.8,kg
+"Banana, exotic","Nana Bosomah, Sunyani",2025-10-23,retail,33.33,kg
+"Banana, exotic","Nana Bosomah, Sunyani",2025-10-08,wholesale,7.53,kg
+"Banana, exotic",Nkwanta,2025-08-18,retail,6.6,kg
+"Banana, exotic",Nkwanta,2025-10-06,wholesale,5.21,kg
+"Banana, exotic",Obuasi Central,2025-10-30,retail,23.33,kg
+"Banana, exotic",Techiman,2025-10-15,retail,20.87,kg
+"Banana, exotic",Techiman,2025-08-04,wholesale,13.42,kg
+"Banana, exotic",Tema Community One,2025-10-29,retail,25.0,kg
+"Banana, exotic",Wa,2025-10-30,retail,25.0,kg
+"Banana, local",Bibiani,2025-10-17,retail,6.31,kg
+"Banana, local",Bibiani,2025-10-30,wholesale,7.39,kg
+"Banana, local",Bolgatanga,2025-07-27,retail,6.39,kg
+"Banana, local",Goaso,2025-08-08,retail,6.56,kg
+"Banana, local",Goaso,2025-09-21,wholesale,6.59,kg
+"Banana, local",Ho Central,2025-07-24,retail,18.34,kg
+"Banana, local",Koforidua Central,2025-09-11,retail,15.32,kg
+"Banana, local",Koforidua Central,2025-09-26,wholesale,12.28,kg
+"Banana, local",Mankessim,2025-10-29,retail,12.83,kg
+"Banana, local","Nana Bosomah, Sunyani",2025-10-23,retail,33.33,kg
+"Banana, local","Nana Bosomah, Sunyani",2025-10-28,wholesale,3.4,kg
+"Banana, local",Nkwanta,2025-09-08,retail,6.38,kg
+"Banana, local",Nkwanta,2025-10-06,wholesale,5.47,kg
+"Banana, local",Obuasi Central,2025-10-30,retail,30.0,kg
+"Banana, local",Techiman,2025-10-15,retail,18.79,kg
+"Banana, local",Techiman,2025-08-04,wholesale,10.87,kg
+"Banana, local",Tema Community One,2025-10-29,retail,25.0,kg
+"Banana, local",Wa,2025-10-30,retail,50.0,kg
+Cabbage,"Agatha Market, Koforidua",2025-08-07,retail,9.09,kg
+Cabbage,"Agbogbloshie, Accra",2025-08-25,retail,15.32,kg
+Cabbage,Bibiani,2025-10-31,retail,17.68,kg
+Cabbage,Bibiani,2025-10-23,wholesale,10.69,kg
+Cabbage,Goaso,2025-08-14,retail,8.12,kg
+Cabbage,Goaso,2025-07-21,wholesale,9.07,kg
+Cabbage,Ho Central,2025-07-24,retail,13.23,kg
+Cabbage,Koforidua Central,2025-09-11,retail,9.54,kg
+Cabbage,Koforidua Central,2025-08-22,wholesale,5.22,kg
+Cabbage,"Makola, Accra",2025-07-23,retail,14.0,kg
+Cabbage,Mankessim,2025-10-29,retail,8.98,kg
+Cabbage,"Nana Bosomah, Sunyani",2025-10-08,retail,5.0,kg
+Cabbage,Nkwanta,2025-10-21,retail,10.46,kg
+Cabbage,Obuasi Central,2025-10-23,retail,8.78,kg
+Cabbage,Techiman,2025-10-15,retail,10.05,kg
+Cabbage,Techiman,2025-10-15,wholesale,6.83,kg
+Cabbage,Tema Community One,2025-10-29,retail,33.33,kg
+Cabbage,"Tuesday Market, Accra",2025-08-18,retail,22.22,kg
+Cabbage,Wa,2025-09-28,retail,23.75,kg
+Carrot,"Agatha Market, Koforidua",2025-08-07,retail,16.67,kg
+Carrot,"Agbogbloshie, Accra",2025-08-25,retail,27.78,kg
+Carrot,Bibiani,2025-10-31,retail,23.33,kg
+Carrot,Goaso,2025-10-30,retail,16.8,kg
+Carrot,Ho Central,2025-07-24,retail,27.78,kg
+Carrot,Koforidua Central,2025-10-30,retail,18.89,kg
+Carrot,Koforidua Central,2025-10-30,wholesale,11.67,kg
+Carrot,"Makola, Accra",2025-07-23,retail,50.0,kg
+Carrot,Mankessim,2025-10-29,retail,33.33,kg
+Carrot,Nkwanta,2025-10-21,retail,20.0,kg
+Carrot,Obuasi Central,2025-10-23,retail,25.0,kg
+Carrot,Techiman,2025-10-15,retail,11.67,kg
+Carrot,Tema Community One,2025-10-29,retail,50.0,kg
+Carrot,"Tuesday Market, Accra",2025-08-18,retail,30.55,kg
+Carrot,Wa,2025-10-06,retail,18.89,kg
+Cassava,Bibiani,2025-10-31,retail,2.26,kg
+Cassava,Bibiani,2025-10-30,wholesale,2.71,kg
+Cassava,Goaso,2025-09-14,retail,3.37,kg
+Cassava,Goaso,2025-07-11,wholesale,4.11,kg
+Cassava,Ho Central,2025-07-24,retail,4.97,kg
+Cassava,Kintampo,2025-10-27,retail,3.08,kg
+Cassava,Kintampo,2025-08-04,wholesale,7.86,kg
+Cassava,Koforidua Central,2025-07-30,retail,4.72,kg
+Cassava,Koforidua Central,2025-07-30,wholesale,5.0,kg
+Cassava,Mankessim,2025-10-29,retail,7.83,kg
+Cassava,"Nana Bosomah, Sunyani",2025-10-23,retail,4.38,kg
+Cassava,"Nana Bosomah, Sunyani",2025-09-24,wholesale,2.0,kg
+Cassava,Nkwanta,2025-10-21,retail,5.14,kg
+Cassava,Nkwanta,2025-10-06,wholesale,3.33,kg
+Cassava,Obuasi Central,2025-10-30,retail,3.54,kg
+Cassava,Techiman,2025-10-15,retail,2.29,kg
+Cassava,Techiman,2025-10-15,wholesale,1.62,kg
+Cassava,"Tuesday Market, Accra",2025-07-03,retail,8.51,kg
+"Chilli pepper, dried Legon 18","Agbogbloshie, Accra",2025-07-17,retail,41.67,kg
+"Chilli pepper, dried Legon 18",Bamboi,2025-09-16,retail,44.6,kg
+"Chilli pepper, dried Legon 18",Bamboi,2025-09-15,wholesale,46.67,kg
+"Chilli pepper, dried Legon 18",Bibiani,2025-10-17,retail,30.0,kg
+"Chilli pepper, dried Legon 18",Bibiani,2025-08-29,wholesale,40.26,kg
+"Chilli pepper, dried Legon 18",Garu,2025-10-10,retail,48.0,kg
+"Chilli pepper, dried Legon 18",Gbintiri,2025-10-21,retail,28.81,kg
+"Chilli pepper, dried Legon 18",Gbintiri,2025-08-07,wholesale,30.91,kg
+"Chilli pepper, dried Legon 18",Goaso,2025-06-19,wholesale,36.05,kg
+"Chilli pepper, dried Legon 18",Ho Central,2025-07-24,retail,100.0,kg
+"Chilli pepper, dried Legon 18",Kintampo,2025-10-27,retail,82.22,kg
+"Chilli pepper, dried Legon 18",Kintampo,2025-10-22,wholesale,73.33,kg
+"Chilli pepper, dried Legon 18","Makola, Accra",2025-04-16,wholesale,120.0,kg
+"Chilli pepper, dried Legon 18",Mankessim,2025-10-29,retail,92.66,kg
+"Chilli pepper, dried Legon 18","Nana Bosomah, Sunyani",2025-10-23,retail,133.33,kg
+"Chilli pepper, dried Legon 18","Nana Bosomah, Sunyani",2025-10-01,wholesale,74.07,kg
+"Chilli pepper, dried Legon 18",Nkwanta,2025-10-21,retail,60.0,kg
+"Chilli pepper, dried Legon 18",Nkwanta,2025-10-06,wholesale,70.0,kg
+"Chilli pepper, dried Legon 18",Obuasi Central,2025-10-30,retail,103.64,kg
+"Chilli pepper, dried Legon 18",Techiman,2025-10-15,retail,123.33,kg
+"Chilli pepper, dried Legon 18",Techiman,2025-10-15,wholesale,118.89,kg
+"Chilli pepper, dried Legon 18",Tema Community One,2025-10-29,retail,64.45,kg
+"Chilli pepper, dried Legon 18",Tema Community One,2025-10-25,wholesale,63.65,kg
+"Chilli pepper, dried Legon 18",Wa,2025-10-30,retail,61.54,kg
+"Chilli pepper, fresh Legon 18","Agbogbloshie, Accra",2025-08-25,retail,25.0,kg
+"Chilli pepper, fresh Legon 18","Agbogbloshie, Accra",2025-07-03,wholesale,22.83,kg
+"Chilli pepper, fresh Legon 18",Bibiani,2025-10-17,retail,15.76,kg
+"Chilli pepper, fresh Legon 18",Bibiani,2025-10-23,wholesale,18.75,kg
+"Chilli pepper, fresh Legon 18",Garu,2025-10-10,retail,40.0,kg
+"Chilli pepper, fresh Legon 18",Goaso,2025-07-20,retail,18.06,kg
+"Chilli pepper, fresh Legon 18",Goaso,2025-07-21,wholesale,14.58,kg
+"Chilli pepper, fresh Legon 18",Kintampo,2025-10-27,retail,23.38,kg
+"Chilli pepper, fresh Legon 18",Kintampo,2025-10-22,wholesale,18.43,kg
+"Chilli pepper, fresh Legon 18",Koforidua Central,2025-10-16,wholesale,23.59,kg
+"Chilli pepper, fresh Legon 18","Makola, Accra",2025-07-23,retail,25.0,kg
+"Chilli pepper, fresh Legon 18","Makola, Accra",2025-04-16,wholesale,27.95,kg
+"Chilli pepper, fresh Legon 18",Mankessim,2025-10-29,retail,61.11,kg
+"Chilli pepper, fresh Legon 18","Nana Bosomah, Sunyani",2025-09-10,retail,87.5,kg
+"Chilli pepper, fresh Legon 18",Obuasi Central,2025-10-23,retail,34.26,kg
+"Chilli pepper, fresh Legon 18",Tema Community One,2025-10-29,retail,40.0,kg
+"Chilli pepper, fresh Legon 18",Tema Community One,2025-10-25,wholesale,33.33,kg
+"Chilli pepper, fresh Legon 18","Tuesday Market, Accra",2025-08-18,retail,16.67,kg
+"Chilli pepper, fresh Legon 18",Wa,2025-10-30,retail,22.22,kg
+"Chilli pepper, fresh bonnet","Agatha Market, Koforidua",2025-08-07,wholesale,16.73,kg
+"Chilli pepper, fresh bonnet","Agbogbloshie, Accra",2025-08-25,retail,23.33,kg
+"Chilli pepper, fresh bonnet","Agbogbloshie, Accra",2025-07-03,wholesale,22.12,kg
+"Chilli pepper, fresh bonnet",Bamboi,2025-10-11,retail,11.25,kg
+"Chilli pepper, fresh bonnet",Bamboi,2025-09-16,wholesale,23.08,kg
+"Chilli pepper, fresh bonnet",Bibiani,2025-10-24,retail,9.47,kg
+"Chilli pepper, fresh bonnet",Bibiani,2025-10-30,wholesale,22.25,kg
+"Chilli pepper, fresh bonnet",Goaso,2025-10-30,retail,31.67,kg
+"Chilli pepper, fresh bonnet",Goaso,2025-10-30,wholesale,38.79,kg
+"Chilli pepper, fresh bonnet",Ho Central,2025-07-24,retail,40.0,kg
+"Chilli pepper, fresh bonnet",Kintampo,2025-09-28,retail,21.48,kg
+"Chilli pepper, fresh bonnet",Kintampo,2025-10-13,wholesale,17.68,kg
+"Chilli pepper, fresh bonnet",Koforidua Central,2025-10-23,retail,11.07,kg
+"Chilli pepper, fresh bonnet",Koforidua Central,2025-10-30,wholesale,10.56,kg
+"Chilli pepper, fresh bonnet","Makola, Accra",2025-07-23,retail,25.0,kg
+"Chilli pepper, fresh bonnet","Makola, Accra",2025-07-01,wholesale,57.69,kg
+"Chilli pepper, fresh bonnet",Mankessim,2025-10-29,retail,17.86,kg
+"Chilli pepper, fresh bonnet","Nana Bosomah, Sunyani",2025-10-23,retail,37.5,kg
+"Chilli pepper, fresh bonnet","Nana Bosomah, Sunyani",2025-10-01,wholesale,7.58,kg
+"Chilli pepper, fresh bonnet",Nkwanta,2025-10-21,retail,11.67,kg
+"Chilli pepper, fresh bonnet",Nkwanta,2025-10-06,wholesale,10.78,kg
+"Chilli pepper, fresh bonnet",Obuasi Central,2025-09-20,retail,72.43,kg
+"Chilli pepper, fresh bonnet",Techiman,2025-10-15,retail,15.74,kg
+"Chilli pepper, fresh bonnet",Techiman,2025-10-15,wholesale,48.28,kg
+"Chilli pepper, fresh bonnet",Tema Community One,2025-10-29,retail,40.0,kg
+"Chilli pepper, fresh bonnet",Tema Community One,2025-10-25,wholesale,49.7,kg
+"Chilli pepper, fresh bonnet","Tuesday Market, Accra",2025-08-04,retail,19.45,kg
+"Chilli pepper, fresh bonnet",Wa,2025-10-30,retail,32.14,kg
+"Chilli pepper, fresh bonnet",Wa,2025-10-31,wholesale,10.67,kg
+Cocoyam,Bibiani,2025-10-31,retail,28.22,kg
+Cocoyam,Bibiani,2025-10-30,wholesale,22.24,kg
+Cocoyam,Goaso,2025-10-30,retail,10.74,kg
+Cocoyam,Goaso,2025-10-30,wholesale,24.56,kg
+Cocoyam,Ho Central,2025-07-24,retail,18.79,kg
+Cocoyam,Koforidua Central,2025-07-30,retail,8.34,kg
+Cocoyam,Koforidua Central,2025-07-30,wholesale,15.28,kg
+Cocoyam,Mankessim,2025-10-29,retail,19.37,kg
+Cocoyam,"Nana Bosomah, Sunyani",2025-10-23,retail,19.14,kg
+Cocoyam,Nkwanta,2025-10-21,retail,9.05,kg
+Cocoyam,Obuasi Central,2025-10-30,retail,28.56,kg
+Cocoyam,Techiman,2025-10-15,retail,18.18,kg
+Cocoyam,Techiman,2025-10-15,wholesale,16.82,kg
+Cocoyam,Tema Community One,2025-10-07,retail,30.77,kg
+"Cowpea, white",Bamboi,2025-10-11,retail,16.34,kg
+"Cowpea, white",Bamboi,2025-09-16,wholesale,15.84,kg
+"Cowpea, white",Bibiani,2025-10-31,retail,20.9,kg
+"Cowpea, white",Bibiani,2025-10-30,wholesale,22.64,kg
+"Cowpea, white",Bolgatanga,2025-09-07,retail,12.07,kg
+"Cowpea, white",Bolgatanga,2025-09-07,wholesale,9.0,kg
+"Cowpea, white",Garu,2025-10-12,retail,12.29,kg
+"Cowpea, white",Garu,2025-06-25,wholesale,21.0,kg
+"Cowpea, white",Gbintiri,2025-10-21,retail,14.65,kg
+"Cowpea, white",Gbintiri,2025-08-07,wholesale,14.05,kg
+"Cowpea, white",Goaso,2025-10-30,retail,13.33,kg
+"Cowpea, white",Goaso,2025-10-30,wholesale,14.64,kg
+"Cowpea, white",Ho Central,2025-07-24,retail,21.96,kg
+"Cowpea, white",Kintampo,2025-10-27,retail,12.27,kg
+"Cowpea, white",Kintampo,2025-10-22,wholesale,8.75,kg
+"Cowpea, white",Koforidua Central,2025-07-24,retail,31.3,kg
+"Cowpea, white",Koforidua Central,2025-10-10,wholesale,25.83,kg
+"Cowpea, white",Mankessim,2025-10-29,retail,26.84,kg
+"Cowpea, white","Nana Bosomah, Sunyani",2025-10-23,retail,16.67,kg
+"Cowpea, white",Nkwanta,2025-10-21,retail,20.51,kg
+"Cowpea, white",Nkwanta,2025-10-06,wholesale,17.68,kg
+"Cowpea, white",Obuasi Central,2025-10-30,retail,21.41,kg
+"Cowpea, white",Techiman,2025-10-15,retail,18.52,kg
+"Cowpea, white",Techiman,2025-10-15,wholesale,17.14,kg
+"Cowpea, white",Tema Community One,2025-10-29,retail,23.33,kg
+"Cowpea, white",Tema Community One,2025-10-25,wholesale,15.97,kg
+"Cowpea, white",Wa,2025-10-30,retail,21.74,kg
+"Cowpea, white",Wa,2025-10-31,wholesale,40.0,kg
+Garden egg,"Agatha Market, Koforidua",2025-08-07,wholesale,14.63,kg
+Garden egg,"Agbogbloshie, Accra",2025-08-01,retail,13.89,kg
+Garden egg,"Agbogbloshie, Accra",2025-07-03,wholesale,12.21,kg
+Garden egg,Bamboi,2025-10-11,retail,14.82,kg
+Garden egg,Bamboi,2025-09-16,wholesale,20.0,kg
+Garden egg,Bibiani,2025-10-31,retail,10.82,kg
+Garden egg,Bibiani,2025-10-30,wholesale,10.84,kg
+Garden egg,Bolgatanga,2025-08-30,retail,6.67,kg
+Garden egg,Goaso,2025-10-30,retail,11.67,kg
+Garden egg,Goaso,2025-10-30,wholesale,8.34,kg
+Garden egg,Ho Central,2025-07-24,retail,12.5,kg
+Garden egg,Kintampo,2025-10-27,retail,12.82,kg
+Garden egg,Kintampo,2025-10-22,wholesale,14.52,kg
+Garden egg,Koforidua Central,2025-10-23,retail,7.54,kg
+Garden egg,Koforidua Central,2025-10-30,wholesale,5.0,kg
+Garden egg,"Makola, Accra",2025-04-21,retail,33.33,kg
+Garden egg,"Makola, Accra",2025-07-01,wholesale,16.85,kg
+Garden egg,Mankessim,2025-10-29,retail,11.43,kg
+Garden egg,"Nana Bosomah, Sunyani",2025-10-23,retail,10.07,kg
+Garden egg,Nkwanta,2025-10-21,retail,10.0,kg
+Garden egg,Nkwanta,2025-10-06,wholesale,13.64,kg
+Garden egg,Obuasi Central,2025-10-30,retail,11.7,kg
+Garden egg,Techiman,2025-10-15,retail,8.89,kg
+Garden egg,Techiman,2025-10-15,wholesale,7.64,kg
+Garden egg,Tema Community One,2025-10-22,retail,33.33,kg
+Garden egg,Tema Community One,2025-10-25,wholesale,36.94,kg
+Garden egg,"Tuesday Market, Accra",2025-08-04,retail,23.33,kg
+Garden egg,Wa,2025-10-30,retail,5.56,kg
+Ginger,"Agatha Market, Koforidua",2025-08-07,wholesale,68.97,kg
+Ginger,"Agbogbloshie, Accra",2025-07-23,retail,41.11,kg
+Ginger,Bamboi,2025-09-16,retail,65.39,kg
+Ginger,Bamboi,2025-09-16,wholesale,30.73,kg
+Ginger,Bibiani,2025-10-31,retail,46.56,kg
+Ginger,Bibiani,2025-10-30,wholesale,66.18,kg
+Ginger,Goaso,2025-10-30,retail,19.45,kg
+Ginger,Goaso,2025-10-30,wholesale,26.37,kg
+Ginger,Ho Central,2025-07-24,retail,77.23,kg
+Ginger,Kintampo,2025-10-22,wholesale,33.33,kg
+Ginger,Koforidua Central,2025-10-30,retail,44.44,kg
+Ginger,Koforidua Central,2025-10-30,wholesale,77.33,kg
+Ginger,"Makola, Accra",2025-04-21,retail,50.0,kg
+Ginger,"Makola, Accra",2025-04-16,wholesale,80.0,kg
+Ginger,Mankessim,2025-10-08,retail,65.96,kg
+Ginger,"Nana Bosomah, Sunyani",2025-10-23,retail,18.79,kg
+Ginger,"Nana Bosomah, Sunyani",2025-10-01,wholesale,31.25,kg
+Ginger,Nkwanta,2025-10-21,retail,50.0,kg
+Ginger,Nkwanta,2025-10-06,wholesale,20.0,kg
+Ginger,Obuasi Central,2025-10-30,retail,75.64,kg
+Ginger,Techiman,2025-10-15,retail,46.67,kg
+Ginger,Techiman,2025-10-15,wholesale,43.45,kg
+Ginger,Tema Community One,2025-10-29,retail,116.67,kg
+Ginger,Tema Community One,2025-10-25,wholesale,100.11,kg
+Ginger,"Tuesday Market, Accra",2025-08-04,retail,47.62,kg
+Ginger,Wa,2025-08-17,retail,33.33,kg
+"Groundnut, in the shell",Bibiani,2025-10-24,retail,12.14,kg
+"Groundnut, in the shell",Bibiani,2025-10-30,wholesale,20.02,kg
+"Groundnut, in the shell",Garu,2025-10-12,retail,8.0,kg
+"Groundnut, in the shell",Gbintiri,2025-09-24,retail,6.44,kg
+"Groundnut, in the shell",Goaso,2025-10-20,retail,18.32,kg
+"Groundnut, in the shell",Goaso,2025-09-28,wholesale,34.21,kg
+"Groundnut, in the shell",Koforidua Central,2025-09-11,retail,16.0,kg
+"Groundnut, in the shell",Koforidua Central,2025-09-26,wholesale,20.0,kg
+"Groundnut, in the shell","Nana Bosomah, Sunyani",2025-09-05,retail,19.29,kg
+"Groundnut, in the shell",Techiman,2025-10-15,retail,23.25,kg
+"Groundnut, in the shell",Techiman,2025-08-27,wholesale,15.63,kg
+"Groundnut, in the shell",Wa,2025-10-30,retail,8.77,kg
+"Groundnut, in the shell",Wa,2025-10-31,wholesale,12.0,kg
+"Groundnut, red","Agatha Market, Koforidua",2025-08-07,wholesale,30.16,kg
+"Groundnut, red",Bamboi,2025-10-11,retail,16.34,kg
+"Groundnut, red",Bamboi,2025-09-16,wholesale,18.45,kg
+"Groundnut, red",Bibiani,2025-10-31,retail,30.69,kg
+"Groundnut, red",Bibiani,2025-10-30,wholesale,20.31,kg
+"Groundnut, red",Bolgatanga,2025-09-07,retail,15.4,kg
+"Groundnut, red",Bolgatanga,2025-09-07,wholesale,14.0,kg
+"Groundnut, red",Garu,2025-10-12,retail,12.95,kg
+"Groundnut, red",Gbintiri,2025-09-24,retail,10.85,kg
+"Groundnut, red",Goaso,2025-10-30,retail,20.0,kg
+"Groundnut, red",Goaso,2025-10-30,wholesale,19.53,kg
+"Groundnut, red",Ho Central,2025-07-24,retail,24.33,kg
+"Groundnut, red",Kintampo,2025-10-27,retail,12.22,kg
+"Groundnut, red",Kintampo,2025-10-13,wholesale,9.31,kg
+"Groundnut, red",Mankessim,2025-10-29,retail,26.12,kg
+"Groundnut, red","Nana Bosomah, Sunyani",2025-10-23,retail,20.0,kg
+"Groundnut, red",Obuasi Central,2025-10-30,retail,18.08,kg
+"Groundnut, red",Techiman,2025-10-15,retail,16.89,kg
+"Groundnut, red",Techiman,2025-10-15,wholesale,15.83,kg
+"Groundnut, red",Tema Community One,2025-10-29,retail,30.0,kg
+"Groundnut, red",Tema Community One,2025-10-25,wholesale,32.0,kg
+"Groundnut, red",Wa,2025-10-30,retail,12.0,kg
+"Groundnut, red",Wa,2025-10-31,wholesale,24.0,kg
+Lettuce,"Agbogbloshie, Accra",2025-08-25,retail,33.33,kg
+Lettuce,Bibiani,2025-10-31,retail,23.33,kg
+Lettuce,Ho Central,2025-07-24,retail,12.5,kg
+Lettuce,Koforidua Central,2025-08-22,retail,43.33,kg
+Lettuce,"Makola, Accra",2025-07-23,retail,50.0,kg
+Lettuce,Mankessim,2025-10-29,retail,29.46,kg
+Lettuce,"Nana Bosomah, Sunyani",2025-10-01,retail,50.0,kg
+Lettuce,Nkwanta,2025-10-21,retail,16.67,kg
+Lettuce,Obuasi Central,2025-10-23,retail,23.17,kg
+Lettuce,Techiman,2025-10-15,retail,20.0,kg
+Lettuce,Tema Community One,2025-10-29,retail,36.67,kg
+Lettuce,"Tuesday Market, Accra",2025-08-18,retail,50.0,kg
+Lettuce,Wa,2025-10-06,retail,25.56,kg
+"Maize, white","Agbogbloshie, Accra",2025-08-25,retail,10.8,kg
+"Maize, white","Agbogbloshie, Accra",2025-07-03,wholesale,9.33,kg
+"Maize, white",Bamboi,2025-10-11,retail,6.06,kg
+"Maize, white",Bamboi,2025-09-16,wholesale,4.33,kg
+"Maize, white",Bibiani,2025-10-31,retail,7.05,kg
+"Maize, white",Bibiani,2025-10-30,wholesale,7.37,kg
+"Maize, white",Bolgatanga,2025-09-07,retail,5.17,kg
+"Maize, white",Bolgatanga,2025-09-07,wholesale,4.5,kg
+"Maize, white",Garu,2025-10-12,retail,2.7,kg
+"Maize, white",Garu,2025-06-25,wholesale,7.0,kg
+"Maize, white",Gbintiri,2025-10-21,retail,3.36,kg
+"Maize, white",Gbintiri,2025-08-07,wholesale,4.88,kg
+"Maize, white",Goaso,2025-10-30,retail,4.94,kg
+"Maize, white",Goaso,2025-10-30,wholesale,5.43,kg
+"Maize, white",Ho Central,2025-07-24,retail,9.1,kg
+"Maize, white",Ho Central,2025-06-22,wholesale,8.48,kg
+"Maize, white",Kintampo,2025-10-27,retail,4.05,kg
+"Maize, white",Kintampo,2025-10-22,wholesale,3.38,kg
+"Maize, white",Koforidua Central,2025-08-14,wholesale,5.56,kg
+"Maize, white","Makola, Accra",2025-07-23,retail,12.5,kg
+"Maize, white","Makola, Accra",2025-07-01,wholesale,9.33,kg
+"Maize, white",Mankessim,2025-10-29,retail,4.72,kg
+"Maize, white","Nana Bosomah, Sunyani",2025-10-23,retail,4.26,kg
+"Maize, white","Nana Bosomah, Sunyani",2025-10-28,wholesale,4.0,kg
+"Maize, white",Nkwanta,2025-10-21,retail,5.43,kg
+"Maize, white",Nkwanta,2025-10-13,wholesale,4.33,kg
+"Maize, white",Obuasi Central,2025-10-30,retail,9.61,kg
+"Maize, white",Techiman,2025-10-15,retail,4.69,kg
+"Maize, white",Techiman,2025-10-15,wholesale,4.23,kg
+"Maize, white",Tema Community One,2025-10-29,retail,10.0,kg
+"Maize, white",Tema Community One,2025-10-25,wholesale,8.0,kg
+"Maize, white","Tuesday Market, Accra",2025-08-18,retail,12.0,kg
+"Maize, white",Wa,2025-10-30,retail,4.94,kg
+"Maize, white",Wa,2025-10-31,wholesale,9.67,kg
+"Maize, yellow","Agbogbloshie, Accra",2025-08-25,retail,12.0,kg
+"Maize, yellow","Agbogbloshie, Accra",2025-07-03,wholesale,9.67,kg
+"Maize, yellow",Bamboi,2025-10-11,retail,6.0,kg
+"Maize, yellow",Bamboi,2025-09-16,wholesale,4.33,kg
+"Maize, yellow",Bibiani,2025-10-31,retail,8.1,kg
+"Maize, yellow",Bibiani,2025-10-30,wholesale,9.95,kg
+"Maize, yellow",Bolgatanga,2025-09-07,retail,5.17,kg
+"Maize, yellow",Bolgatanga,2025-09-07,wholesale,4.5,kg
+"Maize, yellow",Garu,2025-10-12,retail,3.21,kg
+"Maize, yellow",Garu,2025-06-25,wholesale,7.0,kg
+"Maize, yellow",Gbintiri,2025-10-21,retail,3.3,kg
+"Maize, yellow",Gbintiri,2025-08-07,wholesale,4.75,kg
+"Maize, yellow",Goaso,2025-10-30,retail,6.98,kg
+"Maize, yellow",Goaso,2025-10-30,wholesale,5.41,kg
+"Maize, yellow",Ho Central,2025-07-24,retail,8.93,kg
+"Maize, yellow",Kintampo,2025-10-27,retail,4.0,kg
+"Maize, yellow",Kintampo,2025-10-13,wholesale,3.86,kg
+"Maize, yellow",Koforidua Central,2025-07-30,retail,8.33,kg
+"Maize, yellow",Koforidua Central,2025-09-26,wholesale,6.53,kg
+"Maize, yellow","Makola, Accra",2025-07-23,retail,14.0,kg
+"Maize, yellow","Makola, Accra",2025-07-01,wholesale,9.67,kg
+"Maize, yellow",Mankessim,2025-10-29,retail,5.51,kg
+"Maize, yellow","Nana Bosomah, Sunyani",2025-10-23,retail,4.26,kg
+"Maize, yellow","Nana Bosomah, Sunyani",2025-10-28,wholesale,4.0,kg
+"Maize, yellow",Nkwanta,2025-10-21,retail,7.6,kg
+"Maize, yellow",Obuasi Central,2025-10-30,retail,8.56,kg
+"Maize, yellow",Techiman,2025-10-15,retail,5.49,kg
+"Maize, yellow",Techiman,2025-10-15,wholesale,5.0,kg
+"Maize, yellow",Tema Community One,2025-10-29,retail,11.25,kg
+"Maize, yellow",Tema Community One,2025-10-25,wholesale,8.67,kg
+"Maize, yellow","Tuesday Market, Accra",2025-08-18,retail,14.19,kg
+"Maize, yellow",Wa,2025-10-30,retail,5.06,kg
+"Maize, yellow",Wa,2025-10-31,wholesale,10.0,kg
+"Okra, fresh","Agatha Market, Koforidua",2025-08-07,wholesale,24.0,kg
+"Okra, fresh","Agbogbloshie, Accra",2025-08-25,retail,12.5,kg
+"Okra, fresh","Agbogbloshie, Accra",2025-07-03,wholesale,15.14,kg
+"Okra, fresh",Bamboi,2025-10-11,retail,15.0,kg
+"Okra, fresh",Bamboi,2025-09-16,wholesale,29.3,kg
+"Okra, fresh",Bibiani,2025-10-31,retail,9.81,kg
+"Okra, fresh",Bibiani,2025-10-30,wholesale,12.67,kg
+"Okra, fresh",Bolgatanga,2025-09-07,retail,6.67,kg
+"Okra, fresh",Garu,2025-10-10,retail,14.29,kg
+"Okra, fresh",Goaso,2025-10-30,retail,18.06,kg
+"Okra, fresh",Goaso,2025-10-30,wholesale,16.7,kg
+"Okra, fresh",Ho Central,2025-07-24,retail,10.0,kg
+"Okra, fresh",Kintampo,2025-10-27,retail,25.79,kg
+"Okra, fresh",Kintampo,2025-10-22,wholesale,22.96,kg
+"Okra, fresh",Koforidua Central,2025-10-30,retail,9.39,kg
+"Okra, fresh",Koforidua Central,2025-10-30,wholesale,11.69,kg
+"Okra, fresh","Makola, Accra",2025-07-23,retail,15.56,kg
+"Okra, fresh","Makola, Accra",2025-07-01,wholesale,10.87,kg
+"Okra, fresh",Mankessim,2025-10-29,retail,21.83,kg
+"Okra, fresh","Nana Bosomah, Sunyani",2025-10-23,retail,9.54,kg
+"Okra, fresh",Nkwanta,2025-10-21,retail,10.0,kg
+"Okra, fresh",Nkwanta,2025-10-06,wholesale,14.26,kg
+"Okra, fresh",Obuasi Central,2025-10-23,retail,25.56,kg
+"Okra, fresh",Techiman,2025-10-15,retail,16.19,kg
+"Okra, fresh",Techiman,2025-10-15,wholesale,15.28,kg
+"Okra, fresh",Tema Community One,2025-07-27,retail,50.0,kg
+"Okra, fresh","Tuesday Market, Accra",2025-08-18,retail,18.89,kg
+"Okra, fresh",Wa,2025-10-30,retail,38.89,kg
+Onion,"Agatha Market, Koforidua",2025-08-07,retail,12.5,kg
+Onion,"Agatha Market, Koforidua",2025-08-07,wholesale,20.88,kg
+Onion,"Agbogbloshie, Accra",2025-08-01,retail,14.16,kg
+Onion,"Agbogbloshie, Accra",2025-07-03,wholesale,16.21,kg
+Onion,Bamboi,2025-10-11,retail,9.69,kg
+Onion,Bamboi,2025-09-16,wholesale,15.15,kg
+Onion,Bibiani,2025-10-31,retail,29.05,kg
+Onion,Bibiani,2025-10-30,wholesale,27.46,kg
+Onion,Bolgatanga,2025-08-30,retail,6.67,kg
+Onion,Bolgatanga,2025-06-28,wholesale,18.16,kg
+Onion,Garu,2025-10-10,retail,20.0,kg
+Onion,Goaso,2025-09-14,retail,16.67,kg
+Onion,Goaso,2025-07-11,wholesale,14.26,kg
+Onion,Ho Central,2025-07-24,retail,23.95,kg
+Onion,Kintampo,2025-10-27,retail,14.1,kg
+Onion,Kintampo,2025-10-22,wholesale,15.53,kg
+Onion,Koforidua Central,2025-10-30,retail,9.09,kg
+Onion,Koforidua Central,2025-10-30,wholesale,10.42,kg
+Onion,"Makola, Accra",2025-07-23,retail,14.48,kg
+Onion,"Makola, Accra",2025-07-01,wholesale,15.82,kg
+Onion,Mankessim,2025-10-29,retail,13.5,kg
+Onion,"Nana Bosomah, Sunyani",2025-10-23,retail,15.31,kg
+Onion,Nkwanta,2025-10-21,retail,14.29,kg
+Onion,Nkwanta,2025-10-06,wholesale,12.5,kg
+Onion,Obuasi Central,2025-10-30,retail,30.26,kg
+Onion,Techiman,2025-10-15,retail,7.1,kg
+Onion,Techiman,2025-10-10,wholesale,9.55,kg
+Onion,Tema Community One,2025-10-29,retail,28.57,kg
+Onion,Tema Community One,2025-10-25,wholesale,23.77,kg
+Onion,"Tuesday Market, Accra",2025-08-18,retail,23.81,kg
+Onion,Wa,2025-10-15,retail,15.28,kg
+Pearl millet,"Agbogbloshie, Accra",2025-08-25,retail,16.67,kg
+Pearl millet,"Agbogbloshie, Accra",2025-07-03,wholesale,15.59,kg
+Pearl millet,Bamboi,2025-10-11,retail,14.58,kg
+Pearl millet,Bamboi,2025-09-16,wholesale,18.27,kg
+Pearl millet,Bibiani,2025-10-31,retail,20.0,kg
+Pearl millet,Bibiani,2025-10-30,wholesale,16.35,kg
+Pearl millet,Bolgatanga,2025-09-07,retail,10.34,kg
+Pearl millet,Bolgatanga,2025-09-07,wholesale,8.87,kg
+Pearl millet,Garu,2025-10-12,retail,4.69,kg
+Pearl millet,Garu,2025-06-25,wholesale,14.0,kg
+Pearl millet,Gbintiri,2025-10-21,retail,7.69,kg
+Pearl millet,Gbintiri,2025-08-07,wholesale,7.54,kg
+Pearl millet,Goaso,2025-10-30,retail,15.5,kg
+Pearl millet,Goaso,2025-10-30,wholesale,13.24,kg
+Pearl millet,Ho Central,2025-07-24,retail,14.19,kg
+Pearl millet,Kintampo,2025-10-27,retail,11.87,kg
+Pearl millet,Kintampo,2025-10-22,wholesale,5.93,kg
+Pearl millet,"Makola, Accra",2025-07-23,retail,19.2,kg
+Pearl millet,"Makola, Accra",2025-07-01,wholesale,15.05,kg
+Pearl millet,Mankessim,2025-10-29,retail,20.78,kg
+Pearl millet,"Nana Bosomah, Sunyani",2025-10-23,retail,14.58,kg
+Pearl millet,Nkwanta,2025-10-21,retail,11.11,kg
+Pearl millet,Nkwanta,2025-10-06,wholesale,9.09,kg
+Pearl millet,Obuasi Central,2025-10-30,retail,10.83,kg
+Pearl millet,Techiman,2025-10-15,retail,12.17,kg
+Pearl millet,Techiman,2025-10-15,wholesale,11.2,kg
+Pearl millet,Tema Community One,2025-10-29,retail,20.0,kg
+Pearl millet,Tema Community One,2025-10-25,wholesale,14.58,kg
+Pearl millet,"Tuesday Market, Accra",2025-08-18,retail,18.75,kg
+Pearl millet,Wa,2025-10-30,retail,10.45,kg
+Pearl millet,Wa,2025-10-31,wholesale,24.0,kg
+Pineapple,"Agbogbloshie, Accra",2025-08-01,retail,9.38,kg
+Pineapple,Bibiani,2025-10-17,retail,13.79,kg
+Pineapple,Ho Central,2025-07-24,retail,10.77,kg
+Pineapple,Koforidua Central,2025-10-23,retail,11.11,kg
+Pineapple,Koforidua Central,2025-10-30,wholesale,7.78,kg
+Pineapple,"Makola, Accra",2025-07-23,retail,21.67,kg
+Pineapple,Mankessim,2025-10-29,retail,7.86,kg
+Pineapple,"Nana Bosomah, Sunyani",2025-10-23,retail,6.25,kg
+Pineapple,Nkwanta,2025-10-21,retail,6.85,kg
+Pineapple,Obuasi Central,2025-10-30,retail,12.78,kg
+Pineapple,Techiman,2025-10-15,retail,8.96,kg
+Pineapple,Techiman,2025-10-15,wholesale,7.72,kg
+Pineapple,Tema Community One,2025-10-29,retail,16.99,kg
+Pineapple,Tema Community One,2025-10-25,wholesale,10.13,kg
+Pineapple,"Tuesday Market, Accra",2025-08-04,retail,14.06,kg
+"Plantain, apem","Agbogbloshie, Accra",2025-04-21,retail,33.33,kg
+"Plantain, apem","Agbogbloshie, Accra",2025-07-03,wholesale,21.66,kg
+"Plantain, apem",Bibiani,2025-10-31,retail,6.13,kg
+"Plantain, apem",Bibiani,2025-09-19,wholesale,9.73,kg
+"Plantain, apem",Bolgatanga,2025-08-10,retail,10.0,kg
+"Plantain, apem",Bolgatanga,2025-07-27,wholesale,12.65,kg
+"Plantain, apem",Goaso,2025-10-30,retail,10.83,kg
+"Plantain, apem",Goaso,2025-09-28,wholesale,7.37,kg
+"Plantain, apem",Ho Central,2025-07-24,retail,18.18,kg
+"Plantain, apem",Kintampo,2025-10-27,retail,13.37,kg
+"Plantain, apem",Kintampo,2025-09-15,wholesale,47.22,kg
+"Plantain, apem",Koforidua Central,2025-10-23,retail,36.36,kg
+"Plantain, apem",Koforidua Central,2025-10-23,wholesale,12.3,kg
+"Plantain, apem","Makola, Accra",2025-07-23,retail,37.78,kg
+"Plantain, apem",Mankessim,2025-10-29,retail,8.37,kg
+"Plantain, apem","Nana Bosomah, Sunyani",2025-10-23,retail,9.7,kg
+"Plantain, apem","Nana Bosomah, Sunyani",2025-10-28,wholesale,7.67,kg
+"Plantain, apem",Nkwanta,2025-10-21,retail,6.42,kg
+"Plantain, apem",Nkwanta,2025-09-08,wholesale,5.47,kg
+"Plantain, apem",Obuasi Central,2025-09-20,retail,12.25,kg
+"Plantain, apem",Techiman,2025-10-15,retail,11.43,kg
+"Plantain, apem",Techiman,2025-10-15,wholesale,9.82,kg
+"Plantain, apem",Tema Community One,2025-10-29,retail,50.0,kg
+"Plantain, apem",Tema Community One,2025-10-25,wholesale,40.45,kg
+"Plantain, apem","Tuesday Market, Accra",2025-08-18,retail,25.0,kg
+"Plantain, apentu","Agatha Market, Koforidua",2025-08-07,retail,26.79,kg
+"Plantain, apentu","Agbogbloshie, Accra",2025-08-01,retail,48.89,kg
+"Plantain, apentu","Agbogbloshie, Accra",2025-07-03,wholesale,31.25,kg
+"Plantain, apentu",Bibiani,2025-10-17,retail,10.07,kg
+"Plantain, apentu",Bibiani,2025-10-30,wholesale,10.32,kg
+"Plantain, apentu",Bolgatanga,2025-08-10,retail,10.28,kg
+"Plantain, apentu",Bolgatanga,2025-07-27,wholesale,9.23,kg
+"Plantain, apentu",Goaso,2025-10-30,retail,8.19,kg
+"Plantain, apentu",Goaso,2025-10-30,wholesale,6.39,kg
+"Plantain, apentu",Ho Central,2025-07-24,retail,18.79,kg
+"Plantain, apentu",Kintampo,2025-10-27,retail,29.97,kg
+"Plantain, apentu",Kintampo,2025-09-15,wholesale,33.07,kg
+"Plantain, apentu",Koforidua Central,2025-10-30,retail,13.4,kg
+"Plantain, apentu",Koforidua Central,2025-10-30,wholesale,10.23,kg
+"Plantain, apentu","Makola, Accra",2025-07-23,retail,37.78,kg
+"Plantain, apentu","Makola, Accra",2025-07-01,wholesale,39.53,kg
+"Plantain, apentu",Mankessim,2025-10-29,retail,7.78,kg
+"Plantain, apentu","Nana Bosomah, Sunyani",2025-10-23,retail,9.39,kg
+"Plantain, apentu","Nana Bosomah, Sunyani",2025-10-28,wholesale,7.61,kg
+"Plantain, apentu",Nkwanta,2025-10-21,retail,9.39,kg
+"Plantain, apentu",Obuasi Central,2025-10-30,retail,10.37,kg
+"Plantain, apentu",Techiman,2025-10-15,retail,9.97,kg
+"Plantain, apentu",Techiman,2025-10-15,wholesale,8.42,kg
+"Plantain, apentu",Tema Community One,2025-10-29,retail,28.57,kg
+"Plantain, apentu",Tema Community One,2025-10-25,wholesale,21.99,kg
+"Plantain, apentu","Tuesday Market, Accra",2025-08-18,retail,24.07,kg
+"Rice, local not perfumed","Agbogbloshie, Accra",2025-08-25,retail,14.0,kg
+"Rice, local not perfumed","Agbogbloshie, Accra",2025-07-03,wholesale,14.0,kg
+"Rice, local not perfumed",Bamboi,2025-10-11,retail,12.5,kg
+"Rice, local not perfumed",Bamboi,2025-09-16,wholesale,7.2,kg
+"Rice, local not perfumed",Bibiani,2025-10-31,retail,24.22,kg
+"Rice, local not perfumed",Bibiani,2025-10-30,wholesale,10.64,kg
+"Rice, local not perfumed",Bolgatanga,2025-08-30,retail,9.77,kg
+"Rice, local not perfumed",Bolgatanga,2025-08-16,wholesale,21.33,kg
+"Rice, local not perfumed",Garu,2025-10-10,retail,8.04,kg
+"Rice, local not perfumed",Garu,2025-06-25,wholesale,18.0,kg
+"Rice, local not perfumed",Gbintiri,2025-10-21,retail,12.67,kg
+"Rice, local not perfumed",Gbintiri,2025-08-07,wholesale,9.98,kg
+"Rice, local not perfumed",Kintampo,2025-10-13,retail,10.59,kg
+"Rice, local not perfumed","Makola, Accra",2025-07-23,retail,18.0,kg
+"Rice, local not perfumed","Makola, Accra",2025-07-01,wholesale,16.67,kg
+"Rice, local not perfumed",Mankessim,2025-10-29,retail,17.65,kg
+"Rice, local not perfumed","Nana Bosomah, Sunyani",2025-10-23,retail,10.37,kg
+"Rice, local not perfumed","Nana Bosomah, Sunyani",2025-10-28,wholesale,10.83,kg
+"Rice, local not perfumed",Nkwanta,2025-10-21,retail,9.19,kg
+"Rice, local not perfumed",Nkwanta,2025-10-06,wholesale,8.33,kg
+"Rice, local not perfumed",Obuasi Central,2025-10-30,retail,13.81,kg
+"Rice, local not perfumed",Techiman,2025-10-15,retail,10.84,kg
+"Rice, local not perfumed",Techiman,2025-10-15,wholesale,9.76,kg
+"Rice, local not perfumed","Tuesday Market, Accra",2025-08-18,retail,14.0,kg
+"Rice, local not perfumed",Wa,2025-10-30,retail,12.07,kg
+"Rice, local not perfumed",Wa,2025-10-31,wholesale,28.0,kg
+"Rice, local perfumed","Agbogbloshie, Accra",2025-08-25,retail,17.33,kg
+"Rice, local perfumed","Agbogbloshie, Accra",2025-07-03,wholesale,16.0,kg
+"Rice, local perfumed",Bamboi,2025-10-11,retail,14.58,kg
+"Rice, local perfumed",Bamboi,2025-09-16,wholesale,11.3,kg
+"Rice, local perfumed",Bibiani,2025-10-31,retail,32.78,kg
+"Rice, local perfumed",Bibiani,2025-10-30,wholesale,12.64,kg
+"Rice, local perfumed",Bolgatanga,2025-08-30,retail,9.65,kg
+"Rice, local perfumed",Gbintiri,2025-08-07,wholesale,10.06,kg
+"Rice, local perfumed",Goaso,2025-10-30,retail,13.33,kg
+"Rice, local perfumed",Goaso,2025-10-30,wholesale,14.64,kg
+"Rice, local perfumed",Ho Central,2025-07-24,retail,17.86,kg
+"Rice, local perfumed",Kintampo,2025-10-27,retail,12.34,kg
+"Rice, local perfumed",Kintampo,2025-10-22,wholesale,10.35,kg
+"Rice, local perfumed","Makola, Accra",2025-07-23,retail,20.0,kg
+"Rice, local perfumed","Makola, Accra",2025-07-01,wholesale,17.5,kg
+"Rice, local perfumed",Mankessim,2025-10-29,retail,24.38,kg
+"Rice, local perfumed","Nana Bosomah, Sunyani",2025-10-23,retail,12.96,kg
+"Rice, local perfumed","Nana Bosomah, Sunyani",2025-10-28,wholesale,11.67,kg
+"Rice, local perfumed",Nkwanta,2025-10-21,retail,11.97,kg
+"Rice, local perfumed",Nkwanta,2025-10-06,wholesale,10.67,kg
+"Rice, local perfumed",Obuasi Central,2025-09-20,retail,14.59,kg
+"Rice, local perfumed",Techiman,2025-10-15,retail,11.67,kg
+"Rice, local perfumed",Techiman,2025-10-15,wholesale,10.89,kg
+"Rice, local perfumed",Tema Community One,2025-10-29,retail,23.89,kg
+"Rice, local perfumed",Tema Community One,2025-10-25,wholesale,25.79,kg
+"Rice, local perfumed","Tuesday Market, Accra",2025-08-18,retail,20.0,kg
+"Rice, local perfumed",Wa,2025-10-30,retail,13.79,kg
+"Rice, local perfumed",Wa,2025-10-31,wholesale,32.0,kg
+Sorghum,"Agbogbloshie, Accra",2025-08-25,retail,11.11,kg
+Sorghum,"Agbogbloshie, Accra",2025-07-03,wholesale,4.29,kg
+Sorghum,Bamboi,2025-10-11,retail,10.42,kg
+Sorghum,Bamboi,2025-09-16,wholesale,10.44,kg
+Sorghum,Bibiani,2025-07-18,wholesale,18.68,kg
+Sorghum,Bolgatanga,2025-09-07,retail,7.59,kg
+Sorghum,Bolgatanga,2025-09-07,wholesale,5.0,kg
+Sorghum,Garu,2025-10-12,retail,5.41,kg
+Sorghum,Garu,2025-06-25,wholesale,11.0,kg
+Sorghum,Gbintiri,2025-10-21,retail,7.76,kg
+Sorghum,Gbintiri,2025-08-07,wholesale,7.09,kg
+Sorghum,Goaso,2025-10-30,retail,13.17,kg
+Sorghum,Goaso,2025-10-30,wholesale,11.26,kg
+Sorghum,Ho Central,2025-07-24,retail,14.58,kg
+Sorghum,Kintampo,2025-10-27,retail,9.63,kg
+Sorghum,Kintampo,2025-10-22,wholesale,7.05,kg
+Sorghum,"Makola, Accra",2025-07-23,retail,12.86,kg
+Sorghum,"Makola, Accra",2025-07-01,wholesale,4.59,kg
+Sorghum,"Nana Bosomah, Sunyani",2025-10-23,retail,12.0,kg
+Sorghum,Nkwanta,2025-10-21,retail,10.28,kg
+Sorghum,Nkwanta,2025-10-06,wholesale,7.27,kg
+Sorghum,Techiman,2025-10-15,retail,9.38,kg
+Sorghum,Techiman,2025-10-15,wholesale,8.52,kg
+Sorghum,Tema Community One,2025-10-29,retail,20.0,kg
+Sorghum,Tema Community One,2025-10-25,wholesale,14.58,kg
+Sorghum,"Tuesday Market, Accra",2025-08-18,retail,14.58,kg
+Sorghum,Wa,2025-10-30,retail,6.67,kg
+Sorghum,Wa,2025-10-31,wholesale,14.4,kg
+Soybean,Bamboi,2025-10-11,retail,12.0,kg
+Soybean,Bamboi,2025-09-16,wholesale,13.05,kg
+Soybean,Bibiani,2025-10-31,retail,21.95,kg
+Soybean,Bibiani,2025-10-30,wholesale,15.29,kg
+Soybean,Bolgatanga,2025-09-07,retail,10.34,kg
+Soybean,Bolgatanga,2025-09-07,wholesale,5.47,kg
+Soybean,Garu,2025-10-12,retail,5.51,kg
+Soybean,Garu,2025-06-25,wholesale,13.0,kg
+Soybean,Gbintiri,2025-10-21,retail,6.33,kg
+Soybean,Gbintiri,2025-08-07,wholesale,7.12,kg
+Soybean,Ho Central,2025-07-24,retail,14.39,kg
+Soybean,Kintampo,2025-10-13,retail,10.35,kg
+Soybean,Kintampo,2025-10-22,wholesale,8.0,kg
+Soybean,Mankessim,2025-10-29,retail,20.0,kg
+Soybean,"Nana Bosomah, Sunyani",2025-10-23,retail,12.5,kg
+Soybean,Nkwanta,2025-10-21,retail,9.17,kg
+Soybean,Nkwanta,2025-10-06,wholesale,11.87,kg
+Soybean,Obuasi Central,2025-10-30,retail,9.93,kg
+Soybean,Techiman,2025-10-15,retail,9.38,kg
+Soybean,Techiman,2025-10-15,wholesale,8.27,kg
+Soybean,Tema Community One,2025-10-29,retail,18.67,kg
+Soybean,Tema Community One,2025-10-25,wholesale,15.6,kg
+Soybean,Wa,2025-10-30,retail,6.0,kg
+Soybean,Wa,2025-10-31,wholesale,14.4,kg
+"Sweet potato, orange",Koforidua Central,2025-09-11,retail,8.46,kg
+"Sweet potato, orange","Nana Bosomah, Sunyani",2025-10-01,retail,40.0,kg
+"Sweet potato, white or pink",Ho Central,2025-07-24,retail,17.17,kg
+"Sweet potato, white or pink",Koforidua Central,2025-07-30,retail,7.23,kg
+"Sweet potato, white or pink",Koforidua Central,2025-09-11,wholesale,6.67,kg
+"Sweet potato, white or pink",Mankessim,2025-10-29,retail,7.89,kg
+"Sweet potato, white or pink","Nana Bosomah, Sunyani",2025-10-01,retail,10.72,kg
+"Sweet potato, white or pink",Techiman,2025-10-15,retail,9.81,kg
+"Sweet potato, white or pink",Tema Community One,2025-10-29,retail,39.53,kg
+"Tomato, Navrongo","Agatha Market, Koforidua",2025-08-07,retail,20.0,kg
+"Tomato, Navrongo","Agatha Market, Koforidua",2025-08-07,wholesale,26.47,kg
+"Tomato, Navrongo","Agbogbloshie, Accra",2025-08-25,retail,15.28,kg
+"Tomato, Navrongo","Agbogbloshie, Accra",2025-07-03,wholesale,26.43,kg
+"Tomato, Navrongo",Bamboi,2025-08-17,retail,45.83,kg
+"Tomato, Navrongo",Bamboi,2025-08-17,wholesale,13.2,kg
+"Tomato, Navrongo",Bibiani,2025-10-01,retail,22.92,kg
+"Tomato, Navrongo",Bibiani,2025-10-16,wholesale,23.18,kg
+"Tomato, Navrongo",Bolgatanga,2025-08-30,retail,8.33,kg
+"Tomato, Navrongo",Goaso,2025-10-30,retail,16.2,kg
+"Tomato, Navrongo",Goaso,2025-10-30,wholesale,16.1,kg
+"Tomato, Navrongo",Ho Central,2025-07-15,retail,23.34,kg
+"Tomato, Navrongo",Kintampo,2025-09-28,retail,16.24,kg
+"Tomato, Navrongo",Kintampo,2025-10-13,wholesale,15.02,kg
+"Tomato, Navrongo",Koforidua Central,2025-10-23,wholesale,28.33,kg
+"Tomato, Navrongo","Makola, Accra",2025-07-23,retail,27.79,kg
+"Tomato, Navrongo","Makola, Accra",2025-07-01,wholesale,23.03,kg
+"Tomato, Navrongo",Mankessim,2025-10-29,retail,30.75,kg
+"Tomato, Navrongo","Nana Bosomah, Sunyani",2025-10-23,retail,20.2,kg
+"Tomato, Navrongo","Nana Bosomah, Sunyani",2025-10-01,wholesale,23.89,kg
+"Tomato, Navrongo",Nkwanta,2025-10-21,retail,20.0,kg
+"Tomato, Navrongo",Nkwanta,2025-10-06,wholesale,12.5,kg
+"Tomato, Navrongo",Obuasi Central,2025-08-25,retail,21.49,kg
+"Tomato, Navrongo",Techiman,2025-10-15,retail,27.42,kg
+"Tomato, Navrongo",Techiman,2025-10-15,wholesale,25.97,kg
+"Tomato, Navrongo",Tema Community One,2025-10-22,retail,46.67,kg
+"Tomato, Navrongo",Tema Community One,2025-10-25,wholesale,35.65,kg
+"Tomato, Navrongo","Tuesday Market, Accra",2025-08-18,retail,18.86,kg
+"Tomato, Navrongo",Wa,2025-10-30,retail,11.67,kg
+"Tomato, local","Agatha Market, Koforidua",2025-08-07,retail,9.48,kg
+"Tomato, local","Agbogbloshie, Accra",2025-08-25,retail,12.7,kg
+"Tomato, local","Agbogbloshie, Accra",2025-07-03,wholesale,21.03,kg
+"Tomato, local",Bamboi,2025-10-11,retail,8.14,kg
+"Tomato, local",Bamboi,2025-09-16,wholesale,14.42,kg
+"Tomato, local",Bibiani,2025-10-17,retail,29.13,kg
+"Tomato, local",Bibiani,2025-10-30,wholesale,32.09,kg
+"Tomato, local",Gbintiri,2025-10-21,retail,11.44,kg
+"Tomato, local",Goaso,2025-10-30,retail,13.89,kg
+"Tomato, local",Goaso,2025-10-30,wholesale,13.04,kg
+"Tomato, local",Ho Central,2025-07-24,retail,12.68,kg
+"Tomato, local",Kintampo,2025-10-27,retail,20.38,kg
+"Tomato, local",Kintampo,2025-10-22,wholesale,33.98,kg
+"Tomato, local",Koforidua Central,2025-10-30,retail,9.39,kg
+"Tomato, local",Koforidua Central,2025-10-30,wholesale,15.69,kg
+"Tomato, local","Makola, Accra",2025-07-23,retail,20.4,kg
+"Tomato, local","Makola, Accra",2025-07-01,wholesale,13.62,kg
+"Tomato, local",Mankessim,2025-10-29,retail,23.21,kg
+"Tomato, local","Nana Bosomah, Sunyani",2025-09-05,retail,15.0,kg
+"Tomato, local","Nana Bosomah, Sunyani",2025-09-05,wholesale,7.98,kg
+"Tomato, local",Nkwanta,2025-10-21,retail,10.0,kg
+"Tomato, local",Nkwanta,2025-10-06,wholesale,5.56,kg
+"Tomato, local",Obuasi Central,2025-10-30,retail,26.1,kg
+"Tomato, local",Techiman,2025-07-30,retail,11.03,kg
+"Tomato, local",Techiman,2025-08-27,wholesale,16.1,kg
+"Tomato, local",Tema Community One,2025-09-10,retail,10.0,kg
+"Tomato, local",Tema Community One,2025-10-25,wholesale,19.65,kg
+"Tomato, local","Tuesday Market, Accra",2025-08-18,retail,14.86,kg
+"Tomato, local",Wa,2025-10-30,retail,10.0,kg
+Watermelon,"Agbogbloshie, Accra",2025-08-01,retail,10.35,kg
+Watermelon,Bibiani,2025-09-18,retail,10.52,kg
+Watermelon,Bibiani,2025-10-23,wholesale,9.37,kg
+Watermelon,Goaso,2025-08-21,retail,6.66,kg
+Watermelon,Goaso,2025-06-27,wholesale,4.95,kg
+Watermelon,Ho Central,2025-07-24,retail,5.6,kg
+Watermelon,Koforidua Central,2025-10-30,retail,7.14,kg
+Watermelon,Koforidua Central,2025-07-30,wholesale,5.0,kg
+Watermelon,"Makola, Accra",2025-04-21,retail,13.64,kg
+Watermelon,Mankessim,2025-10-29,retail,6.92,kg
+Watermelon,"Nana Bosomah, Sunyani",2025-10-23,retail,4.38,kg
+Watermelon,Nkwanta,2025-10-13,retail,8.09,kg
+Watermelon,Techiman,2025-09-25,retail,6.05,kg
+Watermelon,Techiman,2025-08-04,wholesale,3.44,kg
+Watermelon,Tema Community One,2025-10-29,retail,10.65,kg
+Watermelon,"Tuesday Market, Accra",2025-08-18,retail,13.06,kg
+"Yam, puna","Agatha Market, Koforidua",2025-08-07,retail,16.88,kg
+"Yam, puna","Agbogbloshie, Accra",2025-07-23,retail,13.55,kg
+"Yam, puna",Bamboi,2025-10-11,retail,15.3,kg
+"Yam, puna",Bamboi,2025-09-16,wholesale,14.5,kg
+"Yam, puna",Bibiani,2025-10-17,retail,9.05,kg
+"Yam, puna",Bibiani,2025-10-30,wholesale,10.02,kg
+"Yam, puna",Bolgatanga,2025-08-10,retail,4.66,kg
+"Yam, puna",Gbintiri,2025-10-21,retail,18.5,kg
+"Yam, puna",Goaso,2025-10-26,retail,8.71,kg
+"Yam, puna",Goaso,2025-10-26,wholesale,10.87,kg
+"Yam, puna",Kintampo,2025-10-27,retail,26.87,kg
+"Yam, puna",Kintampo,2025-09-19,wholesale,10.12,kg
+"Yam, puna",Koforidua Central,2025-10-30,retail,16.77,kg
+"Yam, puna",Koforidua Central,2025-10-30,wholesale,11.11,kg
+"Yam, puna","Makola, Accra",2025-07-23,retail,12.17,kg
+"Yam, puna",Mankessim,2025-10-29,retail,13.4,kg
+"Yam, puna","Nana Bosomah, Sunyani",2025-10-23,retail,10.0,kg
+"Yam, puna","Nana Bosomah, Sunyani",2025-10-01,wholesale,7.29,kg
+"Yam, puna",Nkwanta,2025-10-21,retail,12.31,kg
+"Yam, puna",Nkwanta,2025-10-06,wholesale,9.09,kg
+"Yam, puna",Obuasi Central,2025-10-30,retail,12.55,kg
+"Yam, puna",Techiman,2025-10-15,retail,12.18,kg
+"Yam, puna",Techiman,2025-10-15,wholesale,9.5,kg
+"Yam, puna",Tema Community One,2025-10-29,retail,34.12,kg
+"Yam, puna",Tema Community One,2025-10-25,wholesale,29.41,kg
+"Yam, puna","Tuesday Market, Accra",2025-08-18,retail,17.04,kg
+"Yam, puna",Wa,2025-10-30,retail,12.01,kg
+"Yam, puna",Wa,2025-10-31,wholesale,3.75,kg
+"Yam, white",Bamboi,2025-10-11,retail,15.68,kg
+"Yam, white",Bamboi,2025-09-16,wholesale,13.5,kg
+"Yam, white",Bibiani,2025-10-17,retail,11.38,kg
+"Yam, white",Bibiani,2025-10-30,wholesale,8.01,kg
+"Yam, white",Bolgatanga,2025-08-10,retail,5.79,kg
+"Yam, white",Ho Central,2025-07-24,retail,9.69,kg
+"Yam, white",Kintampo,2025-10-27,retail,20.67,kg
+"Yam, white",Kintampo,2025-08-31,wholesale,8.47,kg
+"Yam, white",Koforidua Central,2025-10-10,retail,6.76,kg
+"Yam, white",Koforidua Central,2025-07-03,wholesale,16.26,kg
+"Yam, white",Mankessim,2025-08-20,retail,15.12,kg
+"Yam, white","Nana Bosomah, Sunyani",2025-10-23,retail,8.33,kg
+"Yam, white","Nana Bosomah, Sunyani",2025-10-01,wholesale,6.85,kg
+"Yam, white",Nkwanta,2025-10-21,retail,6.29,kg
+"Yam, white",Nkwanta,2025-10-06,wholesale,5.82,kg
+"Yam, white",Obuasi Central,2025-07-16,retail,12.65,kg
+"Yam, white",Techiman,2025-10-15,retail,8.23,kg
+"Yam, white",Techiman,2025-10-15,wholesale,6.98,kg
+"Yam, white","Tuesday Market, Accra",2025-08-18,retail,15.32,kg
+"Yam, white",Wa,2025-10-30,retail,7.75,kg
+"Yam, white",Wa,2025-10-31,wholesale,3.12,kg

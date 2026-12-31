@@ -109,7 +109,7 @@ Agronex is a student prototype built for NASA Space Apps. It supports a farmer's
 - Crop suitability scores use unvalidated prototype thresholds. They compare options and do not predict harvests.
 - Income figures use dated prices and numbers the farmer enters. They are scenarios, not forecasts.
 - Twi and Ewe are draft translations that native speakers have not reviewed. Most texts are not translated yet and show in English, and the app says so. Safety advice is written in English. When someone presses Listen in Twi or Ewe, a computer translates the text before reading it aloud. The list for reviewers is [docs/translation-review.csv](docs/translation-review.csv).
-- SMAP and GPM need Google Earth Engine authentication. MoFA prices need a network refresh or a manual import. Until a record is loaded, the Market page shows no prices.
+- SMAP and GPM need Google Earth Engine authentication. Market prices are from April to October 2025. The Ministry's file states no unit, so reading them as GH₵ per kg is our own judgement, and the app says so.
 
 **Not yet claimed:** native-validated Twi and Ewe text and audio, push notifications, disease detection, verified Ghana crop yield ranges, price forecasting, crop-specific water-stress diagnosis, full perennial modelling, and a cloud-hosted multi-account service.
 
@@ -171,7 +171,7 @@ Authorize a Google Earth Engine project and set `AGRONEX_EE_PROJECT` in your ter
 <details>
 <summary><b>Turn on Ghana market prices</b></summary>
 
-The server can fetch the official MoFA price file at most once a week. If MoFA blocks that, download the file and run `python tools/import_mofa_prices.py path/to/prices.csv`. The importer rejects an unfamiliar format instead of guessing crops, markets, units or prices. See [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md).
+Crop prices from the Ministry's file ship with the app in [`data/prices`](data/prices/README.md). To add a newer file, run `python tools/import_mofa_prices.py path/to/prices.csv --bundle`. See [`docs/GHANA_MARKETS_SETUP.md`](docs/GHANA_MARKETS_SETUP.md).
 </details>
 
 <details>
