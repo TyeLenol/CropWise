@@ -48,17 +48,43 @@ async function home(page:Page){
 }
 const reacts=async(page:Page)=>expect(await dull(page)).toEqual([]);
 
-test('there is room between the land questions and their button',async({page})=>{
-  await toCrops(page);
-  await page.click('.form-actions .cw-primary');
-  await page.click('.farmer-optional summary');
-  const gap=async()=>{
-    const last=(await page.locator('.farmer-conditional select').last().boundingBox())!;
-    return (await page.getByRole('button',{name:'Update my results'}).boundingBox())!.y-last.y-last.height;
+/** Buttons and boxes that touch what is above them, or the edge of the box they are in. */
+const squeezed=(page:Page)=>page.evaluate(()=>{
+  const name=(e:Element)=>`${e.tagName.toLowerCase()} "${((e as HTMLElement).innerText||e.id).slice(0,24).replace(/\n/g,' ')}"`;
+  const shown=[...document.querySelectorAll('main button,main select,main input,main .rotation-timeline,main .price-table-wrap')]
+    .filter(e=>e.checkVisibility()&&!e.closest('.leaflet-container,.stage-nav')).map(e=>({e,r:e.getBoundingClientRect()})).filter(x=>x.r.width>1);
+  const out:string[]=[];
+  for(const a of shown){
+    for(const b of shown){
+      if(a===b||a.e.contains(b.e)||b.e.contains(a.e))continue;
+      const gap=b.r.top-a.r.bottom,beside=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left);
+      if(beside>4&&gap>-20&&gap<6)out.push(`${gap.toFixed()}px: ${name(a.e)} then ${name(b.e)}`);
+    }
+    const box=a.e.closest('details[open],.home-card,.cw-panel');
+    if(box&&a.r.left-box.getBoundingClientRect().left<8)out.push(`at the edge: ${name(a.e)}`);
+  }
+  return out;
+});
+for(const [size,viewport] of [['computer',{width:1440,height:900}],['phone',{width:390,height:844}]] as const)test.describe(`nothing is squeezed on a ${size}`,()=>{
+  test.use({viewport});
+  const roomy=async(page:Page)=>{
+    await page.evaluate(()=>document.querySelectorAll('details').forEach(d=>{d.open=true;}));
+    await expect.poll(()=>squeezed(page)).toEqual([]);
   };
-  expect(await gap()).toBeGreaterThanOrEqual(16);
-  await page.setViewportSize({width:390,height:844});
-  expect(await gap()).toBeGreaterThanOrEqual(16);
+  test('crops',async({page})=>{
+    await toCrops(page);await page.click('.form-actions .cw-primary');
+    await page.locator('.crop-tile').first().waitFor();await roomy(page);
+  });
+  test('the corners of a field',async({page})=>{
+    await onboard(page);await page.click('.action-tile--satellite');await page.click('.map-corners summary');
+    await page.getByLabel('Latitude').fill('7.59');await page.getByLabel('Longitude').fill('-1.93');
+    await page.getByRole('button',{name:'Add this corner'}).click();await page.locator('.map-corners li').waitFor();await roomy(page);
+  });
+  test('the plan, home and the market',async({page})=>{
+    await withPlan(page);await roomy(page);await page.locator('.finance-compare').waitFor({state:'attached'});await roomy(page);
+    await page.click('.plan-choose-btn');await page.locator('.wx-days').waitFor();await roomy(page);
+    await nav(page,'Market');await page.locator('.price-row-btn').first().waitFor();await roomy(page);
+  });
 });
 
 test.describe('everything reacts to the mouse',()=>{

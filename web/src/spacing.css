@@ -1,0 +1,211 @@
+/*
+  Space between things, in one place.
+  Steps of 4: 8 between parts of one thing, 12 between items, 16 between groups
+  and cards, 20 to 24 before a new question or an action.
+  Same `overrides` layer as states.css, so high contrast and large text still win.
+*/
+@layer overrides {
+  /* Cards in a grid use the grid's gap only. Their own margin doubled it. */
+  .eco-home > .home-card,
+  .farm-detail > .home-card {
+    margin: 0;
+  }
+  .farm-detail,
+  .detail-grid,
+  .eco-home {
+    gap: 16px;
+  }
+  .detail-grid {
+    gap: 12px;
+  }
+
+  /* Icons beside text that wraps keep their size. */
+  :is(p, summary, li, label) > svg {
+    flex: none;
+  }
+
+  /* ---------- Titles with something beside them ---------- */
+  .section-head-simple {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .section-head-simple > .quiet-action {
+    margin-left: auto;
+  }
+
+  /* ---------- Welcome ---------- */
+  .language-leaves {
+    margin-bottom: 16px;
+  }
+  .farmer-language-gate h1 {
+    max-width: none;
+    font-size: clamp(2.3rem, 7vw, 3.2rem);
+  }
+  .language-legal {
+    margin-top: 24px;
+  }
+
+  /* ---------- Setup ---------- */
+  .demo-towns {
+    margin-bottom: 20px;
+  }
+  .grid-two {
+    gap: 16px;
+  }
+  @media (min-width: 48rem) {
+    .plan-options {
+      column-gap: 28px;
+    }
+  }
+  /* These sit inside half a card, so side by side they cut their own words off. */
+  .plan-detail.grid-two {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 0 0;
+  }
+  @media (max-width: 39.99rem) {
+    .form-actions:not(.plan-form-actions) .cw-btn {
+      flex: 1 1 auto;
+      white-space: nowrap;
+    }
+  }
+
+  /* ---------- Map ---------- */
+  .map-corners[open] > ol {
+    padding: 16px 16px 0;
+  }
+  .map-corners[open] > ol:empty {
+    padding: 0;
+  }
+  .map-typed {
+    gap: 12px;
+  }
+  .map-typed > .cw-btn {
+    /* Level with the boxes, below the height of their labels. */
+    margin-top: calc(1.5em + 2.5px);
+  }
+  .map-typed input {
+    min-height: 46px;
+  }
+  @media (max-width: 39.99rem) {
+    .map-typed > .cw-btn {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+    }
+    /* Each corner's buttons sit closer to its own numbers than to the next corner. */
+    .map-corners ol {
+      gap: 16px;
+    }
+    .map-corners li {
+      row-gap: 4px;
+    }
+  }
+
+  /* ---------- Plan ---------- */
+  .choices-featured > p {
+    margin-bottom: 12px;
+  }
+  .compare-options {
+    gap: 12px;
+  }
+  .rotation-timeline + .cw-btn {
+    margin-top: 16px;
+  }
+  .timeline-card > .reason {
+    margin-top: 8px;
+  }
+  .timeline-tags {
+    gap: 8px;
+  }
+  .why-crop .data-source {
+    margin-top: 12px;
+  }
+  .swap-crop {
+    display: grid;
+    gap: 8px;
+  }
+  .swap-crop .field-label {
+    margin: 8px 0 0;
+  }
+  .expand-details summary > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* The box inside already has an arrow, so it does not need the outer box's label too. */
+  .farmer-optional .expand-details summary::after {
+    content: none;
+  }
+  .finance-compare {
+    gap: 16px;
+  }
+  .finance-compare .market-source-note {
+    margin: 0;
+  }
+  .finance-crop {
+    padding: 16px;
+  }
+  .finance-compare > .cw-btn {
+    margin-top: 4px;
+  }
+  .scenario-fields {
+    gap: 12px;
+  }
+
+  /* ---------- Home ---------- */
+  @media (min-width: 64rem) {
+    /* The shortcuts fill the space beside the forecast, level with its edges. */
+    .eco-home > .eco-quick-actions {
+      align-self: stretch;
+      align-content: stretch;
+      grid-auto-rows: 1fr;
+      gap: 12px;
+    }
+  }
+  .plan-preview-list li,
+  .how-sources div {
+    align-content: start;
+  }
+
+  /* ---------- One farm ---------- */
+  .farm-detail-hero .button-row {
+    margin-top: 20px;
+  }
+  .farm-detail-hero .cw-btn {
+    margin-top: 0;
+  }
+
+  /* ---------- Market ---------- */
+  .market-filter-bar {
+    flex: 1 1 20rem;
+    max-width: 30rem;
+  }
+  .market-filter-bar .filter-input-wrap {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .market-filter-bar input {
+    width: 100%;
+    min-width: 0;
+  }
+  .price-table-wrap + .market-source-note {
+    margin: 16px 0 0;
+  }
+  .calc-fields {
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .market-filter-bar {
+      max-width: none;
+    }
+    /* Long crop names must not push the market and the sale type apart. */
+    .price-table tbody tr {
+      grid-template-columns: max-content minmax(0, 1fr) max-content;
+      padding: 8px 4px;
+    }
+  }
+
+  /* ---------- Settings ---------- */
+  .settings-toggles {
+    gap: 12px;
+  }
+}

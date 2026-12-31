@@ -27,6 +27,7 @@ The design principles below are informed by [Taste Skill](https://github.com/Leo
 
 - Warm off-white app canvas, white cards, forest-green text, one deep-green main button.
 - Use soft green for selected options and warm amber for real caution.
+- Space comes in steps: 8px inside one thing, 12px between items, 16px between cards and groups, 20 to 24px before a new question or an action. It lives in `web/src/spacing.css`, and a browser test fails when a button touches what is above it.
 - Headlines should be legible at 390px width, with consistent left/right edges and breathing room.
 - Colours are named in `web/src/styles.css`. Use those names, not new colour codes. High contrast lives in `web/src/contrast.css`, which loads last, so nothing needs `!important`.
 - Use Tailwind utility classes for new components. Avoid inventing one-off design tokens and gradients.
