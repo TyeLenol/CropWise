@@ -119,7 +119,7 @@ The location step offers three demo towns with saved NASA POWER data: Tamale (on
 
 ## Run it in five minutes
 
-You need Python 3.10 or newer, Node.js 20.19 or newer, and an internet connection.
+You need Python 3.11 or newer, Node.js 20.19 or newer, and an internet connection.
 
 **Linux and macOS**
 

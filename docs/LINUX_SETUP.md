@@ -4,7 +4,7 @@ Agronex uses **two processes in development**. The Python **FastAPI backend** li
 
 ## One-time install
 
-Install Python 3.10+ (3.11 recommended), `python3-venv`, Git, Node.js 20+ (22 recommended) and npm. Then:
+Install Python 3.11+ (3.12 recommended), `python3-venv`, Git, Node.js 20+ (22 recommended) and npm. Then:
 
 ```bash
 git clone https://github.com/tyelenol/cropwise.git

@@ -32,6 +32,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements-dev.txt
+      # Vercel works out the packages from pyproject.toml and stops if they do not fit together.
+      - run: pip install uv && uv lock
       - run: ruff check backend tests tools
       - run: python -m pytest -q -n auto
 

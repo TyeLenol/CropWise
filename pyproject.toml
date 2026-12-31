@@ -3,7 +3,7 @@ name = "Agronex"
 version = "0.6.0"
 description = "Agronex - Ghanaian Farmer-First Crop Rotation & Monitoring"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.170.8",
     "uvicorn==0.58.0",
