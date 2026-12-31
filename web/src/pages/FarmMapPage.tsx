@@ -209,9 +209,9 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
       </section>
 
       <section className="home-card">
-        <div className="section-head-simple">
+        <div className="saved-farms-head">
           <h2><LocateFixed size={22} aria-hidden="true"/> {t('mySavedFarms')}</h2>
-          <button type="button" className="quiet-action" onClick={onAddFarm}>{t('addNewFarm')}</button>
+          <Button onClick={onAddFarm}><Plus size={18} aria-hidden="true"/> {t('addNewFarm')}</Button>
         </div>
         {!farms.length&&<p>{t('noFarms')}</p>}
         <ul className="saved-farm-list">
@@ -229,8 +229,8 @@ export function FarmMapPage({location,farms,onChanged,activeFarmId,existingPlann
                   </small>
                 </div>
                 <div className="saved-farm-actions">
-                  <button type="button" onClick={()=>edit(f)}><MapPin size={15} aria-hidden="true"/><span>{t(f.hasBoundary?'Change its edge':'Draw its edge')}</span></button>
-                  {!open&&<button type="button" className="primary-farm-btn" onClick={()=>onOpenFarm(f)}><span>{t('openFarm')}</span><ArrowRight size={15} aria-hidden="true"/></button>}
+                  {!open&&<button type="button" className="open-farm-btn" onClick={()=>onOpenFarm(f)}>{t('openFarm')}<ArrowRight size={15} aria-hidden="true"/></button>}
+                  <button type="button" onClick={()=>edit(f)}>{t(f.hasBoundary?'Change its edge':'Draw its edge')}</button>
                   <button type="button" onClick={()=>onViewFarm(f)}>{t('details')}</button>
                   <button type="button" className="delete-farm" onClick={()=>deletion.ask(f)} aria-haspopup="dialog" aria-label={`${t('delete')} ${f.name}`}><Trash2 size={16}/></button>
                 </div>

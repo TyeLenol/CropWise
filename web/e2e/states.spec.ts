@@ -90,6 +90,19 @@ test.describe('everything reacts to the mouse',()=>{
     await onboard(page);
     await page.click('.action-tile--satellite');await page.click('.map-corners summary');await reacts(page);
   });
+  test('map with a saved farm',async({page})=>{
+    await onboard(page);
+    await page.click('.action-tile--satellite');await page.click('.map-corners summary');
+    await page.getByLabel('What do you call this farm?').fill('My farm');
+    for(const [lat,lon] of [['7.590','-1.930'],['7.590','-1.928'],['7.592','-1.928']]){
+      await page.getByLabel('Latitude').fill(lat);await page.getByLabel('Longitude').fill(lon);
+      await page.getByRole('button',{name:'Add this corner'}).click();
+    }
+    await page.locator('.farm-drawing .cw-primary').click();
+    await page.locator('.saved-farm-list li').waitFor();
+    await expect(page.locator('.saved-farms-head .cw-primary')).toHaveText('Add New Farm');
+    await reacts(page);
+  });
   test('market',async({page})=>{
     await home(page);
     await nav(page,'Market');await page.getByLabel('Filter prices by crop name').fill('Cassava');

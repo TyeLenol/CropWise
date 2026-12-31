@@ -38,7 +38,7 @@
   .cw-high-contrast .wizard-card,
   .cw-high-contrast .plan-question,
   .cw-high-contrast .farm-drawing,
-  .cw-high-contrast .saved-farm-list article,
+  .cw-high-contrast .saved-farm-list li,
   .cw-high-contrast .detail-grid article,
   .cw-high-contrast .timeline-card,
   .cw-high-contrast .summary-tile,
@@ -128,7 +128,7 @@
   }
   .cw-high-contrast .cw-primary,
   .cw-high-contrast .eco-primary,
-  .cw-high-contrast .primary-farm-btn,
+  .cw-high-contrast .open-farm-btn,
   .cw-high-contrast .settings-done {
     background-color: #000000;
     color: #ffffff;
@@ -138,7 +138,7 @@
   }
   .cw-high-contrast .cw-primary *,
   .cw-high-contrast .eco-primary *,
-  .cw-high-contrast .primary-farm-btn *,
+  .cw-high-contrast .open-farm-btn *,
   .cw-high-contrast .settings-done * {
     background-color: #000000;
     color: #ffffff;
