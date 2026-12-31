@@ -114,12 +114,20 @@
       background: var(--side);
       border-right: 1px solid var(--line);
     }
-    .cw-app.has-sidenav .brand {
-      color: var(--ink);
+  }
+
+  /* Full sidebar: the logo starts where the menu icons start, with the name beside it.
+     The slimmer menus only have room for the logo. */
+  @media (min-width: 80rem) {
+    .cw-app.has-sidenav:not(.nav-collapsed) .brand {
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 0 16px 0 28px;
+      font-size: 1.4rem;
+      line-height: 1;
     }
-    .cw-app.has-sidenav .brand img {
-      background: transparent;
-      padding: 0;
+    .cw-app.has-sidenav:not(.nav-collapsed) .brand span {
+      display: block;
     }
   }
 

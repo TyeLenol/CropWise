@@ -18,7 +18,7 @@ FOREVER = 'public, max-age=31536000, immutable'
 MONTH = 'public, max-age=2592000'
 RECHECK = 'no-cache'
 FOLDERS = {'assets': FOREVER, 'crops': MONTH, 'photos': MONTH, 'audio': MONTH, 'landing': MONTH}
-FILES = ('agronex_link.png', 'agronex-app-screen.jpg', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png',
+FILES = ('agronex-mark.png', 'agronex-app-screen.jpg', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png',
          'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'cropwise-icon.svg')
 
 router = APIRouter(include_in_schema=False)

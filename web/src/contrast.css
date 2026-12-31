@@ -7,6 +7,7 @@
     --ink-soft: #000000;
     --forest: #000000;
     --leaf: #000000;
+    --brand: #000000;
     --lime: #ffff00;
     --lime-soft: #ffff00;
     --paper: #ffffff;
@@ -414,6 +415,9 @@
     backdrop-filter: none;
   }
 
+  .cw-high-contrast .cw-app.has-sidenav .app-header:before {
+    background: #ffffff;
+  }
   .cw-high-contrast .brand {
     color: #000000;
     font-weight: 900;

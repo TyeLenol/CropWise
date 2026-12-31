@@ -17,7 +17,7 @@ export function Onboarding({prefs,onDone,onBackToLanguage}:{prefs:Preferences;on
     <main className="onboarding">
       <section className="onboarding-shell">
         <div className="onboarding-top">
-          <span className="ob-logo"><img src="/agronex_link.png" alt="" width={24} height={24}/><b>agronex.</b></span>
+          <span className="ob-logo"><img src="/agronex-mark.png" alt="" width={30} height={30}/><b>AGRONEX</b></span>
         </div>
         <div className="ob-progress" role="img" aria-label={t('Step {{step}} of {{total}}',{step:step+1,total:2})}>
           {[0,1].map(n=><i key={n} className={n<=step?'done':''}/>)}
