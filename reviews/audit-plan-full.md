@@ -32,6 +32,21 @@
 
 ---
 
+## Status after the fixes (31 December 2026)
+
+All 15 critical issues and 32 recommendations below were worked through in code. What code alone could not finish:
+
+- **C6:** needs a hosted database. Set `DATABASE_URL` in Vercel. Until then farms come back from the farmer's phone.
+- **C5:** prices stay empty until the official MoFA file is imported.
+- **C14, C15:** the voice key must be stored in Vercel as `AGRONEX_KHAYA_SUBSCRIPTION_KEY`, if it is not already.
+- **R4:** crop order is improved, but the scores still need an agronomist.
+- **R7:** screens say "partly translated". `docs/translation-review.csv` is ready for native speakers.
+- **R14:** errors are logged. No outside error tracker was added.
+
+The rest of this document describes the code before the fixes.
+
+---
+
 ## Master Verdict: NEEDS REWORK
 
 The app looks finished, its tests pass and its handling of climate data is careful, but the part farmers rely on most, the plan, can be wrong. A second farm receives the first farm's plan, changed answers do not change the plan, and the chosen plan is not the one used on Home. In production, saved farms can also vanish, the Market page cuts off its price column on phones, and some statements about prices, privacy and deletion do not match what the app does.
